@@ -154,7 +154,7 @@ function format(width){
  if(screen==='settings')toMap()
  else{
   drawDock()
-  $('#atlas').inert=!!screen&&!isWide()&&!shell.classList.contains('storySheet')
+  $('#atlas').inert=!!screen&&!isWide()&&(!shell.classList.contains('storySheet')||shell.classList.contains('paperFull'))
  }
  map.resize()
 }
@@ -166,9 +166,25 @@ function drawDock(){
  shell.classList.toggle('compact',mini&&!isWide())
  drawMap();refreshStatus()
 }
+function sizeStage(full){
+ shell.classList.toggle('paperFull',full)
+ const b=panel.querySelector('.sheetSize')
+ if(b){
+  b.setAttribute('aria-expanded',String(full))
+  b.setAttribute('aria-label',full?'Свернуть к карте':'Развернуть на весь экран')
+ }
+ $('#atlas').inert=!isWide()&&full
+ if(!full)requestAnimationFrame(()=>{map.resize();if(target())map.frameGoal(byId[target().anchor])})
+}
+function mapFromStage(){
+ if(!shell.classList.contains('storySheet')||Stage.quiet()||!panel.animate||isWide())return toMap()
+ const id=screen
+ const motion=panel.animate([{transform:'translateY(0)'},{transform:'translateY(88%)',opacity:0}],{duration:240,easing:'ease-in'})
+ motion.onfinish=()=>{if(screen===id)toMap()}
+}
 function toMap(reset=false){
  if(Desk.view())Desk.hide()
- Trail.hush()
+
  if(reset)overview=false
  shell.classList.remove('storySheet','paperFull')
  releasePlayer()
@@ -189,12 +205,12 @@ function openPanel(what,replace=false){
  screen=what;renderPanel()
 }
 function back(){
- if(!stack.length)return toMap()
+ if(!stack.length)return mapFromStage()
  const [what,top]=stack.pop();screen=what;renderPanel();panel.scrollTop=top
 }
 function renderPanel(keep=false){
- Trail.hush()
- shell.classList.remove("paperFull")
+
+ const inStage=shell.classList.contains('storySheet'),full=shell.classList.contains('paperFull')
  releasePlayer()
  const scroll=keep?panel.scrollTop:0
  const [type,id]=screen.split(':'),p=byId[id]
@@ -203,23 +219,24 @@ function renderPanel(keep=false){
  panel.dataset.type=type
  const folding=running()&&['task','result'].includes(type)
  shell.classList.toggle('storySheet',!!folding)
+ shell.classList.toggle('paperFull',!!folding&&(!keep||full))
  if(running()&&type==='task')s.view=screen
  else if(type==='result'&&s.inspect===id)s.view=screen
  if(folding)save()
  panel.hidden=false;shell.classList.add('reading')
  dock.inert=true;document.querySelector('header').inert=true
  document.querySelector('#atlas').inert=!isWide()&&!folding
- panel.innerHTML=`<div class="panelbar">${ctl('back','back','Назад')}${folding?btn('paperSize','<span>'+heading+'</span>','sheetSize','up'):('<b>'+heading+'</b>')}${ctl('close',folding?'down':'close','К карте')}</div><div class="body">${content}${!storeOK?tip('Браузер заблокировал хранилище. Состояние доступно только до закрытия страницы.','warn'):''}</div>`
+ panel.innerHTML=`<div class="panelbar">${ctl('back','back','Назад')}${folding?btn('paperSize','<span>'+heading+'</span>','sheetSize','up'):('<b>'+heading+'</b>')}${ctl('close',folding?'map':'close','К карте')}</div><div class="body">${content}${!storeOK?tip('Браузер заблокировал хранилище. Состояние доступно только до закрытия страницы.','warn'):''}</div>`
+ if(folding){
+  sizeStage(!keep||full)
+  if(!inStage&&!keep)Stage.enter(panel)
+ }
  const bar24=panel.querySelector('.body>.sticky24')
  if(bar24)panel.appendChild(bar24)
  if(type==='recordings')LocalClips.bind()
  if(type==='postcard')bindCard()
  if(type==='book')listPlaces()
- if(type==='task'){
-  bindTask()
-  const t=stepBy(id)
-  Trail.bindRead(t.stopId,t.story+' '+(t.reveal?'':t.clue||'')+' '+t.task.question,s,save,toast)
- }
+ if(type==='task')bindTask()
  if(type==='note')bindNote(id)
  bindAudio();refreshStatus()
  panel.scrollTop=scroll
@@ -252,7 +269,7 @@ function page(type,id,p,r){
   case 'task':return ['Записка из прошлого',taskView(stepBy(id))]
   case 'result':return ['Записка из прошлого',resultView(stepBy(id))]
   case 'past':return ['Открытые главы',`<h2>${p.name}</h2>${steps.filter(t=>t.anchor===id&&s.answers[t.stopId]).map(t=>row('result:'+t.stopId,'check',t.title)).join('')}${row('place:'+id,'book','История места')}`]
-  case 'waypoint':return ['Остановка',`<div class="place-title">${emblem(p)}<h2>${p.name}</h2></div><p>${txt(p.location)}</p><p data-distance="${p.id}"></p>${Visit.route(p)}${p.warning?tip(txt(p.warning)):''}${Visit.photo(p.id,true)}<p>Расстояние указано по прямой. Сверяйтесь с указателями и переходами. Если GPS неточен, откройте задание кнопкой.</p>${Visit.report(p.name,'Записка из прошлого')}${sources(p)}<div class="sticky24">${btn('task','Открыть задание','primary','book')}</div>`]
+  case 'waypoint':return ['Остановка',`<div class="place-title">${emblem(p)}<h2>${p.name}</h2></div><p>${txt(p.location)}</p><p data-distance="${p.id}"></p>${Visit.route(p)}${p.warning?tip(txt(p.warning)):''}${Visit.photo(p.id,true)}<p>Расстояние указано по прямой. Сверяйтесь с указателями и переходами. Если GPS неточен, нажмите «Показать цель».</p>${Visit.report(p.name,'Записка из прошлого')}${sources(p)}<div class="sticky24">${btn('task','Показать цель','primary','book')}</div>`]
   case 'recordings':return ['Мои записи',LocalClips.page(id)]
   case 'removeClip':return ['Мои записи',`<h2>Отключить запись?</h2><p>Копия и её расшифровка исчезнут из путеводителя. Сам файл на телефоне останется.</p>${btn('eraseClip:'+id,'Удалить копию','danger')}${btn('back','Отмена','plain')}`]
   case 'settings':return ['О путеводителе',settings()]
@@ -306,7 +323,7 @@ function placeView(p){
  return `${placeCover(p,p.era,p.name,'place-cover')}
  <div class="location">${escapeHTML(p.location)} <span data-distance="${p.id}"></span></div>
  <div class="actions">${btn('focus:'+p.id,'На карте','soft','map')}${ctl('star:'+p.id,'bookmark',star?'Убрать из избранного':'В избранное','soft iconbtn '+(star?'sel':''))}${ctl('note:'+p.id,'note','Заметка','soft iconbtn')}</div>
- ${t?.anchor===p.id?btn('task','Открыть задание','primary','flag'):''}${Visit.photo(p.id)}
+ ${t?.anchor===p.id?btn('task','Показать цель','primary','flag'):''}${Visit.photo(p.id)}
  <p class="reading-text">${txt(p.history)}</p>${album(p)}
  ${Visit.route(p)}${Visit.report(p.name,p.location)}${photo?`<small>Снимок из брендбука «Тропы Мурома» · с. ${photo.endsWith('.jpg')?5:9}</small>`:''}
  ${p.warning?tip(txt(p.warning)):''}${audioLink(p)}${row('read:'+p.id,LocalClips.src(p)?'headphone':'book',p.chapter,LocalClips.src(p)?'Слушать и читать':'Читать главу гида') }${sources(p)}
@@ -358,7 +375,7 @@ function timeline(){
  <p class="smallprint">Виден только пройденный путь и одна цель. Пунктир показывает порядок открытий. Новая цель появится после разгадки.</p>
  ${steps.filter(v=>s.answers[v.stopId]||v===t).map(v=>{
  const done=s.answers[v.stopId],now=t===v
- return `${v.volume!==steps[v.order-2]?.volume?'<h3 class="volume">'+v.volume+'</h3>':''}<button class="stage ${now?'active':''}" ${done?'data-act="result:'+v.stopId+'"':now?'data-act="resume"':'disabled'}><span>${v.order}</span><div>${v.title}<small>${done?(done==='ok'?'Разгадано':'Пропущено')+' · '+byId[v.anchor].short:now?'Сейчас · '+byId[v.anchor].short:'Закрыто'}</small></div>${icon(done==='skip'?'forward':done?'check':now?'flag':'lock')}</button>`
+ return `<button class="stage ${now?'active':''}" ${done?'data-act="result:'+v.stopId+'"':now?'data-act="resume"':'disabled'}><span>${v.order}</span><div>${v.title}<small>${done?(done==='ok'?'Разгадано':'Пропущено')+' · '+byId[v.anchor].short:now?'Сейчас · '+byId[v.anchor].short:'Закрыто'}</small></div>${icon(done==='skip'?'forward':done?'check':now?'flag':'lock')}</button>`
  }).join('')}${btn('replay','Пройти заново','plain','repeat')}`
 }
 function taskView(t){
@@ -370,23 +387,17 @@ function taskView(t){
  const clue=t.clue?`<details class="clue" ${t.order===6||t.order===2?'open':''}><summary>${t.clueTitle||'Путевая заметка'}</summary><blockquote>${txt(t.clue)}</blockquote></details>`:''
  const reveal=t.reveal?`<section class="reveal">${btn('reveal','Проявить чернила','soft','sun')}<blockquote hidden>${txt(t.clue)}</blockquote></section>`:clue
  return `${cover(t.scene,(demo?'Демо · ':'')+'Задание '+number2(t.order)+' / '+steps.length+' · '+p.short,t.title,'','taskcover')}
- ${(!steps[t.order-2]||steps[t.order-2].anchor!==p.id)?observe(p):''}
- ${!LocalClips.src(t)?Trail.readButton(t.stopId):''}
- <div class="narrative"><div class="story-tools">${eyebrow('Сюжет · '+t.volume)}${typeSwitch()}</div><p>${txt(t.order===1?t.story.split('»')[0]+'».':t.story)}</p></div>
- ${t.order===1?openLetter(t):''}<div id="afterMail" ${t.order===1&&draft!=='unsealed'?'hidden':''}>
- ${t.image?`<figure><img alt="${escapeHTML(t.alt)}" src="${asset(t.image)}"><figcaption>Приложение А · с. 5</figcaption></figure>`:''}
- ${reveal}${LocalClips.src(t)?audioBox(t):''}<h3 class="question">${txt(a.question)}</h3>
+ ${audioBox(t)}${Stage.narrative(t.excerpt)}
+ <h3 class="question">${txt(a.question)}</h3>
+ ${t.image?`<figure><img alt="${escapeHTML(t.alt)}" src="${asset(t.image)}"></figure>`:''}
+ ${reveal}
  <div class="options ${t.image?'number-options':''}">${controls}</div>
  <div role="status" id="feedback"></div>
  <div class="actions">${btn('hint','Подсказка','plain','hint')}${btn('skip','Пропустить','plain')}</div>
  <div id="help" ${s.hints[t.stopId]?'':'hidden'}>${tip(txt(a.hint))}</div>
- ${!LocalClips.src(t)?audioBox(t):''}<p class="smallprint">${pos&&distance(p)<=t.opening.radiusM&&pos.accuracy<=35?'Точка рядом.':'Ручное открытие · можно проходить из дома.'} ${t.adapted?'Задание адаптировано для веб-версии.':''}</p>
- ${btn('note:'+p.id,'Моя заметка','plain','note')}</div>${Visit.report(t.title,'Записка из прошлого · '+p.name)}`
+ ${Visit.report(t.title,'Записка из прошлого · '+p.name)}`
 }
 function bindTask(){
- if($('#manuscript')&&s.drafts[steps[0].stopId]==='unsealed'){
-  $('#manuscript').hidden=false;$('.seal-it').hidden=true
- }
  const f=$('#answerForm');if(!f)return
  function input(){return $('#answer')?$('#answer').value:$$('#answerForm select').map(x=>x.value)}
  f.oninput=()=>{s.drafts[step().stopId]=input();save()}
@@ -402,7 +413,7 @@ function answer(value,skip=false){
   if(t.task.kind==='match')$$('.pair select').forEach((el,i)=>el.classList.toggle('wrong',String(t.task.key[i])!==el.value))
   $('#feedback').scrollIntoView({block:'nearest'});return
  }
- Trail.hush();Core.solve(s,t,skip);s.view='result:'+t.stopId
+ Core.solve(s,t,skip);s.view='result:'+t.stopId
  save();drawDock();openPanel(s.view,true)
  if(!skip)Trail.signal()
 }
@@ -415,19 +426,21 @@ function resultView(t){
  <h3>Разгадка и контекст</h3><p>${txt(t.solution)}</p>
  ${current?btn('advance',demo&&t.order===3?'Завершить демо':next?(next.anchor===t.anchor?'Следующее задание':'Дальше · '+byId[next.anchor].short):'Завершить расследование','primary','flag'):btn('back','Вернуться','soft')}
  ${row('place:'+t.anchor,'book',byId[t.anchor].name,byId[t.anchor].media.audio?'Слушать об этом месте и смотреть фотографии':'История и источники')}
- <details><summary>Прочитать задание</summary><p>${txt(t.story)}</p>${t.clue?`<blockquote>${txt(t.clue)}</blockquote>`:''}${t.image?`<img src="${asset(t.image)}" alt="${escapeHTML(t.alt)}">`:''}<p>${txt(t.task.question)}</p></details>
- ${audioBox(t)}${Visit.report(t.title,'Записка из прошлого · '+byId[t.anchor].name)}${sources(t)}${btn('note:'+t.anchor,'Записать мысль','plain','note')}`
+ <details><summary>Прочитать задание</summary><p>${txt(t.excerpt)}</p>${t.clue?`<blockquote>${txt(t.clue)}</blockquote>`:''}${t.image?`<img src="${asset(t.image)}" alt="${escapeHTML(t.alt)}">`:''}<p>${txt(t.task.question)}</p></details>
+ ${audioBox(t)}${Visit.report(t.title,'Записка из прошлого · '+byId[t.anchor].name)}${sources(t)}`
 }
 function openTask(){
  const t=target()
  if(!t)return
  clearTimeout(noticeTimer);$('#snack').classList.remove('visible');dismiss();remember(t.anchor);drawDock()
- if(screen==='task:'+t.stopId||screen==='result:'+t.stopId)return
+ if(screen==='task:'+t.stopId||screen==='result:'+t.stopId){sizeStage(true);return}
+ bindGoal()
  openPanel((s.inspect?'result:':'task:')+t.stopId)
 }
 function advance(){
  const last=stepBy(s.inspect)
  if(!last||screen!=='result:'+last.stopId)return
+ releasePlayer(true)
  if(demo&&last.order>=3)return Plans.finish('sample')
  s.inspect=null;s.active=true;s.view=''
  if(!step()){
@@ -435,7 +448,7 @@ function advance(){
   stopGPS();toMap();openPanel('end');return
  }
  save();toMap()
- if(step().anchor===last.anchor||Prep.pref.where==='home'||demo)openTask()
+ if(watch===null||step().anchor===last.anchor||Prep.pref.where==='home'||demo)openTask()
  else{focusTarget();checkNearby();Trail.signal()}
 }
 function finishView(){
@@ -457,7 +470,7 @@ function signalDescription(){
 function gpsView(id){
  return `<div class="hero">${art(8)}</div><h2>Где я на карте?</h2>
  <p>Координаты остаются на устройстве. Траектория не записывается и не отправляется. Звук сам не включится.</p>
- <p>На карте появятся ваша позиция и круг точности. Рядом с целью вы сможете открыть задание или главу.</p>
+ <p>На карте появятся ваша позиция и круг точности. Рядом с целью задание или глава откроется автоматически.</p>
  ${tip('<span id="signal"></span>')}
  <p>Пока экран заблокирован или браузер свёрнут, GPS может не обновляться.</p>
  <div class="sticky24">${demo?btn('exitDemo','Выйти из демо','primary'):watch!==null?btn('stop','Выключить GPS','soft','gps'):btn('allow'+(id==='start'?':start':''),'Разрешить геолокацию','primary','gps')}
@@ -486,8 +499,8 @@ function settings(){
  <p>Числа со знаком «+» объединяют места. В квесте оранжевая метка отмечает текущую остановку, а галочки — пройденные. Пунктир показывает порядок открытий. Следующая цель появляется после разгадки.</p>
  ${tip('Дорожки на карте взяты из OpenStreetMap. Путь между заданиями ещё не проверен. Переходите дороги только по разрешённым переходам. Закрытые участки и неудобные спуски можно пропустить.')}
  <h3>Без сети</h3><p id="offline"></p><p>В полной версии на iPhone откройте ссылку в Safari и выберите «Поделиться» → «На экран Домой». На Android в меню Chrome выберите установку или добавление на главный экран.</p>
- <h3>Материалы</h3><p>Пять авторских приложений «Тропы Мурома». Повествование адаптировано для телефона. В карточках приведены источники. Обложки и рисунки созданы для игры. Они не изображают точный вид памятников. В аудиогиде использованы оригинальные записи, снимки и тексты «Троп Мурома». Для фотографий и звука нужен интернет.</p>
- <p>Карта центра и привязки — ${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}, ${link('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')}. Геозоны 35–45 м пока не проверены на месте. Логотип — из брендбука. Kurale и Manrope · SIL OFL.</p><small class="release24">Тропы Мурома · 2.5</small>`
+ <h3>Материалы</h3><p>Пять авторских приложений «Тропы Мурома». В квестах звучат фрагменты аудиопрогулки «Муром сквозь века». Сцены из авторского сценария можно прочитать под плеером. В карточках приведены источники. Обложки и рисунки созданы для игры. Они не изображают точный вид памятников. В аудиогиде использованы оригинальные записи, снимки и тексты «Троп Мурома». Для работы без сети скачайте материалы заранее.</p>
+ <p>Карта центра и привязки — ${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}, ${link('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')}. Геозоны 35–45 м пока не проверены на месте. Логотип — из брендбука. Kurale и Manrope · SIL OFL.</p><small class="release24">Тропы Мурома · 2.6</small>`
 }
 function dismiss(){pending=null;$('#arrival').innerHTML=''}
 function stopGPS(state='off'){
@@ -536,9 +549,9 @@ function checkNearby(){
  if(!pos||running()||overview){
   dismiss()
   const t=target()
-  if(t&&!s.inspect&&localFix()&&Core.invitation(seen,t.stopId,pos,byId[t.anchor],t.opening)){
+  if(t&&!s.inspect&&(!screen||screen==='task:'+t.stopId||screen==='waypoint:'+t.anchor)&&localFix()&&Core.invitation(seen,t.stopId,pos,byId[t.anchor],t.opening)){
    Trail.signal()
-   if(!screen&&!demo)openTask()
+   if(!demo)openTask()
   }
   return
  }
@@ -559,7 +572,7 @@ function focusTarget(){
 }
 function newQuest(){
  Desk.end();Desk.rememberTrip('note')
- releasePlayer(true);Trail.hush();overview=false;s.view='';s.said={}
+ releasePlayer(true);overview=false;s.view='';s.said={}
  walkMode=false;selected='';Core.replay(s);save();mini=false;dismiss();seen.clear();toMap();bindGoal()
 }
 function startDemo(){
@@ -588,10 +601,9 @@ function action(button){
  switch(a){
   case 'format':return format(+id)
   case 'home':if(Desk.preview)return Desk.endPreview();if(running()){toMap();return focusTarget()}walkMode=false;mini=false;return toMap(true)
-  case 'paperSize':shell.classList.toggle('paperFull');button.setAttribute('aria-expanded',shell.classList.contains('paperFull'));return
+  case 'paperSize':return sizeStage(!shell.classList.contains('paperFull'))
   case 'myRoute':if(s.finished){overview=true;selected='';mini=false;toMap();map.resize();Trail.fit(map,donePlaces())}return
   case 'finishMap':overview=false;toMap(true);openPanel('end');return
-  case 'unseal':return unseal(button)
   case 'postcard':if(s.finished)return openPanel('postcard');return
   case 'audioClose':return releasePlayer('mini')
   case 'audioShow':return showPlaying(id)
@@ -613,8 +625,8 @@ function action(button){
    return
   }
   case 'tab':return changeTab(id)
-  case 'fold':mini=true;return drawDock()
-  case 'expand':mini=false;return drawDock()
+  case 'fold':return Stage.fold(dock,()=>{mini=true;drawDock()})
+  case 'expand':return Stage.fold(dock,()=>{mini=false;drawDock()})
   case 'search':changeTab('book');$('#query').focus();return
   case 'settings':case 'timeline':case 'replay':case 'delete':case 'end':return openPanel(a)
   case 'mode':return changeTab('book')
@@ -629,12 +641,12 @@ function action(button){
   case 'related':filter=id;era=q='';markTab('book');return openPanel('book')
   case 'reset':q=filter=era='';return renderPanel()
   case 'near':if(!accurate())return openPanel('gps');listPlaces();toast('Ближайшие места показаны первыми');return
-  case 'close':if(Desk.active&&!Desk.preview&&!running())return changeTab('map');return toMap()
+  case 'close':if(Desk.active&&!Desk.preview&&!running())return changeTab('map');return mapFromStage()
   case 'back':return back()
-  case 'free':overview=false;Trail.hush();return goWalk()
+  case 'free':overview=false;return goWalk()
   case 'walkEnd':if(hasQuest())return resumeQuest();return changeTab('routes')
-  case 'manual':if(!demo)stopGPS();newQuest();if(demo)fakeFix(false,true);return
-  case 'confirmReplay':return Curtain.start(()=>{newQuest();if(demo)fakeFix(false,true)})
+  case 'manual':if(!demo)stopGPS();newQuest();if(demo)fakeFix(false,true);return openTask()
+  case 'confirmReplay':return Curtain.start(()=>{newQuest();if(demo)fakeFix(false,true);if(watch===null||demo)openTask()})
   case 'resume':return resumeQuest()
   case 'task':return openTask()
   case 'answer':return answer(id)
@@ -642,7 +654,8 @@ function action(button){
   case 'skip':return openPanel('skipCheck')
   case 'skipYes':if(screen==='skipCheck'){back();return answer(null,true)}return
   case 'advance':return advance()
-  case 'target':toMap();map.track=false;return focusTarget()
+  case 'target':return openTask()
+  case 'goalMap':toMap();map.track=false;return focusTarget()
   case 'place':return showPlace(id)
   case 'pin':return pinClick(id)
   case 'focus':{
@@ -663,14 +676,14 @@ function action(button){
   case 'fit':if(screen)toMap();if(Desk.preview)return map.frameGoal(Desk.previewSpot());selected='';drawDock();if(overview||running())Trail.fit(map,currentPoints());else map.fit();return
   case 'arrive':if(pending){const p=pending.id;dismiss();if(running())openTask();else showPlace(p)}return
   case 'dismiss':return dismiss()
-  case 'speed':case 'play':case 'seek':return playerAction(button,a,id)
+  case 'cycle26':case 'speed':case 'play':case 'seek':return playerAction(button,a,id)
  }
 }
 async function boot(){
  const [base,walk,anchors,data,rr,st]=await Promise.all(['map.json','walk.geojson','anchors.json','places.json','routes.json','note.json'].map(get))
  places=data.places.map(p=>{
   const d=TOUR.city[mappedAudio[p.id]-1]
-  return {...p,...anchors[p.id],...(d?{media:{...p.media,audio:d.src},transcript:d.text,recordingTitle:d.name}:{})}
+  return {...p,...anchors[p.id],...(d?{media:{...p.media,audio:d.src},transcript:d.text,recordingTitle:d.name,sec:d.sec}:{})}
  });source=data.sources;routes=rr;steps=st
  byId=Object.fromEntries(places.map(p=>[p.id,p]))
  s=restore()
@@ -690,8 +703,8 @@ async function boot(){
  panel.addEventListener('touchstart',e=>{touch=e.touches.length===1&&e.target.closest('.panelbar')?e.touches[0].clientY:null},{passive:true})
  panel.addEventListener('touchend',e=>{if(touch==null||!shell.classList.contains('storySheet'))return
   const dy=e.changedTouches[0].clientY-touch;touch=null
-  if(dy < -42)shell.classList.add('paperFull')
-  if(dy > 42&&!shell.classList.toggle('paperFull',false)&&panel.scrollTop<3)toMap()
+  if(dy < -42)sizeStage(true)
+  if(dy > 42&&panel.scrollTop<3)shell.classList.contains('paperFull')?sizeStage(false):mapFromStage()
  },{passive:true})
  if(!window.BUNDLE&&location.hash==='#note'){
   history.replaceState(null,'',location.pathname+location.search)

@@ -90,47 +90,6 @@ const Trail=(()=>{
   print('◆    '+history[0].short+'    →    '+history.at(-1).short+'    ◆',1402,27,'#f5e8d1','Manrope')
   return cv.toDataURL('image/png')
  }
- let voiceToken=0,reading=''
- function hush(){
-  if(!reading)return
-  ++voiceToken;reading=''
-  window.speechSynthesis?.cancel()
-  document.querySelectorAll('[data-narrate]').forEach(x=>{x.innerHTML=icon('play')+'Продолжить чтение'})
- }
- function readButton(id){
-  if(!('speechSynthesis' in window&&'SpeechSynthesisUtterance' in window))return ''
-  return `<button type="button" class="listenText" data-narrate="${id}">${icon('headphone')}Прочитать вслух</button>`
- }
- function bindRead(id,text,state,save,notify){
-  const button=document.querySelector('[data-narrate="'+id+'"]')
-  if(!button)return
-  const synth=window.speechSynthesis
-  const choose=()=>synth.getVoices().find(v=>v.localService&&/^ru\b/i.test(v.lang))
-  choose()
-  const pieces=text.match(/[^.?!…\n]{1,190}(?:[.?!…»]+|\s|$)/g)||[text]
-  state.said??={}
-  if(state.said[id])button.innerHTML=icon('play')+'Продолжить чтение'
-  button.onclick=()=>{
-   if(reading)return hush()
-   const voice=choose()
-   if(!voice){notify('Не найден русский голос на устройстве. Текст можно прочитать на экране.');return}
-   for(const audio of document.querySelectorAll('audio'))audio.pause()
-   const ticket=++voiceToken;reading=id
-   function play(i){
-    if(voiceToken!==ticket)return
-    if(i>=pieces.length){delete state.said[id];save();reading='';button.innerHTML=icon('repeat')+'Прочитать ещё раз';return}
-    const part=new SpeechSynthesisUtterance(pieces[i].trim());part.lang=voice.lang;part.voice=voice;part.rate=1
-    state.said[id]=i;save()
-    part.onend=()=>play(i+1)
-    part.onerror=()=>{if(ticket===voiceToken){hush();notify('Устройству не удалось прочитать фрагмент.')}}
-    button.innerHTML=icon('pause')+'Пауза · голос устройства'
-    synth.speak(part)
-   }
-   play(state.said[id]||0)
-  }
- }
- window.addEventListener('pagehide',hush)
-
- return {readButton,bindRead,hush,points,unique,pin,line,fit,signal,souvenir}
+ return {points,unique,pin,line,fit,signal,souvenir}
 })()
 

@@ -136,5 +136,24 @@ const PACK24={
  "voice32.mp3": 1556480,
  "voice33-level.mp3": 3586656,
  "voice34.mp3": 5555095,
- "voice35.mp3": 2784444
-}
+ "voice35.mp3": 2784444,
+ "stage01.mp3": 290786,
+ "stage02.mp3": 294809,
+ "stage03.mp3": 210329,
+ "stage04.mp3": 316752,
+ "stage05.mp3": 151449,
+ "stage06.mp3": 348203,
+ "stage07.mp3": 254580,
+ "stage08.mp3": 335037,
+ "stage09.mp3": 376729,
+ "stage10.mp3": 178877,
+ "stage11.mp3": 245437,
+ "stage12.mp3": 248729,
+ "stage13.mp3": 242512,
+ "stage14.mp3": 154009,
+ "stage15.mp3": 369780,
+ "stage16.mp3": 293346,
+ "stage17.mp3": 377826,
+ "stage18.mp3": 225689,
+ "stage19.mp3": 435243
+};

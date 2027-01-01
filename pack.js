@@ -5,15 +5,15 @@ const Pocket=(()=>{
  const absolute=n=>new URL(n,base).href
  const fmt=n=>(n/1e6).toLocaleString('ru-RU',{maximumFractionDigits:1})+' МБ'
  const supported=()=>window.isSecureContext&&'caches' in window&&'serviceWorker' in navigator
- const groups={sound:'Аудио · 35 глав',photos:'Фотографии и улики'}
+ const groups={sound:'Аудио · 35 глав',quests:'Квесты · 19 фрагментов',photos:'Фотографии и улики'}
  let have=new Set(),busy='',cancel=null,error='',ready=false,visibleSubset=[]
- const names=g=>Object.keys(PACK24).filter(n=>n.endsWith('.mp3')===(g==='sound'))
+ const names=g=>Object.keys(PACK24).filter(n=>g==='photos'?!n.endsWith('.mp3'):n.startsWith(g==='sound'?'voice':'stage')&&n.endsWith('.mp3'))
  const size=ls=>ls.reduce((a,n)=>a+PACK24[n],0)
  function block(g){
   const media=names(g),done=media.filter(n=>have.has(n)),all=done.length===media.length,part=done.length>0
   const label=all?'Доступно офлайн':busy===g?'Загрузка…':part?'Скачано частично':'Нужен интернет'
   const prog=size(done)/size(media)
-  const name=g==='sound'?'Скачать аудио заранее':'Скачать фотографии и улики'
+  const name=g==='sound'?'Скачать аудио заранее':g==='quests'?'Скачать аудио квестов':'Скачать фотографии и улики'
   return `<div class="pack24" data-pack="${g}"><b>${groups[g]}</b><span>${label}</span>
    <progress max="1" value="${prog}" aria-label="${groups[g]}"></progress>
    <small>${done.length} из ${media.length} · ${fmt(size(done))} из ${fmt(size(media))}</small>
@@ -24,8 +24,8 @@ const Pocket=(()=>{
   return `<section class="offline24"><h2>Прогулка без сети</h2><p id="offline">${offlineText()}</p>${supported()?`<div id="packRows">${Object.keys(groups).map(block).join('')}</div><small>Сохранение на этом устройстве. Загружайте по Wi-Fi и оставьте вкладку открытой. Браузер может освободить место автоматически.</small>`:''}</section>`
  }
  function summary(){
-  const n=names('sound').filter(k=>have.has(k)).length
-  return (ready?'Карта и тексты доступны офлайн':'Подготовка к прогулке')+' · '+(n===35?'аудио скачано':n?'аудио '+n+'/35':'аудио '+fmt(size(names('sound'))))
+  const all=[...names('sound'),...names('quests')],n=all.filter(k=>have.has(k)).length
+  return (ready?'Карта и тексты доступны офлайн':'Подготовка к прогулке')+' · '+(n===all.length?'аудио скачано':n?'аудио '+n+'/'+all.length:'аудио '+fmt(size(all)))
  }
  function subset(list,later){
   visibleSubset=list

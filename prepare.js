@@ -56,7 +56,7 @@ const Prep=(()=>{
   <h2 id="time25">Сколько есть времени?</h2>${options('time',periods,'hours25')}`
   return `<h1>Настроить удобство</h1>
    <h2 id="big25">Размер текста</h2>${options('big',{false:'Обычный',true:'Крупный'})}
-   <div class="sample25" aria-live="polite">${art(5)}<p>На краю записки видна помета «XI в.».</p></div>
+   <div class="sample25" aria-live="polite">${art(5)}<p>Туман расстилался над рекой, когда вы, как исследователь-историк, прибыли в Муром.</p></div>
    <h2 id="theme25">Оформление</h2>${options('theme',{day:'Светлое',night:'Вечернее',auto:'Как на телефоне'})}
    <h2 id="less25">Анимации</h2>${options('less',{false:'Обычные',true:'Уменьшенные'})}
    <button type="button" data-prep="quiet" class="silence25" role="switch" aria-checked="${draft.quiet}"><span><b>Не включать звук автоматически</b><small>${draft.quiet?'Каждую главу запускаете вы.':'После первого нажатия записи идут подряд в свободном аудиогиде.'}</small></span><i></i></button>`

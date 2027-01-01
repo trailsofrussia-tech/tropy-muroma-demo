@@ -78,7 +78,6 @@ const localFix=()=>accurate()&&map.inside(pos)
 const stopLabel=t=>'Остановка '+(stops().indexOf(t.anchor)+1)+'/'+stops().length
 const canHear=()=>places.some(p=>LocalClips.src(p))
 const hasQuest=()=>s.started&&!s.finished
-const locateTitle=()=>localFix()?'Я и цель':'Показать цель'
 let walkMode=false
 function enableSwipe(){
  let down=null
@@ -91,7 +90,7 @@ function enableSwipe(){
   if(!down)return
   const t=e.changedTouches[0],dy=t.clientY-down.y,dx=t.clientX-down.x;down=null
   if(Math.abs(dy)<42||Math.abs(dx)>.7*Math.abs(dy)||mini!==(dy<0))return
-  mini=!mini;drawDock()
+  Stage.fold(dock,()=>{mini=!mini;drawDock()})
  },{passive:true})
 }
 function walkDock(){
@@ -115,31 +114,27 @@ function goWalk(plan=null){
 }
 function journeyDock(t){
  const p=byId[t.anchor],after=!!s.inspect,weak=!!pos&&!accurate(),near=!after&&accurate()&&distance(p)<=t.opening.radiusM
- const simulate=demo&&!near&&!after&&!weak
- const was=steps[t.order-2],last=was&&byId[was.anchor],arrived=s.view==='task:'+t.stopId||near
- const primary=after?'К разгадке':simulate?'Я у точки':'Открыть задание'
+ const was=steps[t.order-2],last=was&&byId[was.anchor],arrived=near
+ const primary=after?'К разгадке':'Показать цель'
  const prev=last&&last.id!==p.id?fmt(Core.distance(last,p))+' от прошлой точки по прямой':''
- const note=weak?'Позиция неточная. Если вы на месте, откройте задание вручную.':
-  near?(p.id==='bank'?'Вы у берега Оки':'Вы у цели'):(simulate?'Демо · Нажмите «Я у точки», чтобы подойти.':
-  ['spring','slope'].includes(p.id)?'Спускаться не нужно.':'')
+ const note=weak?'Позиция неточная. На месте нажмите «Показать цель».':['spring','slope'].includes(p.id)?'Спускаться не нужно.':''
  const meters=`<span data-distance="${p.id}" data-empty="${prev}">${localFix()?distanceText(p):prev}</span>`
  return `<div class="feature progress ${near?'here':''}">
- <div class="wide">${cover(t.scene,t.volume,t.title,"","stage-cover")}</div>
- <button class="stage-head" data-act="timeline">${eyebrow((demo?'Демо · ':'')+(after?'Разгадка':arrived?'На месте':was?'Цель открыта':'Начало тропы')+' · '+t.order+' из '+steps.length)}${icon('layers')}</button>
+ <div class="wide">${cover(t.scene,p.short,t.title,"","stage-cover")}</div>
+ <button class="stage-head" data-act="timeline">${eyebrow((demo?'Демо · ':'')+(after?'Разгадка':arrived?'На месте':was?'Остановка':'Начало тропы')+' · '+t.order+' из '+steps.length)}${icon('layers')}</button>
  <div class="bar"><span style="width:${100*count()/steps.length}%"></span></div>
  <div class="targetline"><button class="target" data-act="waypoint:${p.id}"><span>${p.name}</span>${icon('info')}</button></div>
  <div class="landmark">${escapeHTML(p.location)}</div>
  <div class="travel24">${meters}</div>
- <div class="direction">${btn('waypoint:'+p.id,'Как дойти','aim','pin')}${btn('target',locateTitle(),'aim','locate')}</div>
- ${!after&&arrived?`<div class="nowText"><b>${t.title}</b><span>${escapeHTML(t.story.slice(0,92).trim())}${t.story.length>92?'…':''}</span></div>`:''}
  ${note&&!arrived?`<div role="status" class="location-tip ${weak?'weak':''}">${note}</div>`:''}
- <div class="actions">${btn(simulate?'approach':'task',primary,'primary',simulate?'walk':after?'check':'book')}${demo?btn('exitDemo','Выйти','soft exit-demo'):ctl('timeline','routes','Все задания','soft iconbtn')}</div>
+ <div class="actions">${btn('waypoint:'+p.id,'Как дойти','soft','pin')}${btn('target',primary,'primary',after?'check':'headphone')}</div>
+ ${demo?btn('exitDemo','Выйти из демо','plain'):''}
  <div class="wide quick">${row('place:'+p.id,'pin','Об этом месте',p.location)}${row('free','walk','Свободная прогулка','Прогресс сохранится')}</div></div>`
 }
-function resumeQuest(){
+function resumeQuest(useGPS=watch!==null){
  Desk.end();Desk.rememberTrip('note')
  walkMode=false;s.active=true;save();mini=false;selected='';dismiss();toMap();focusTarget()
- if(s.inspect||s.view==='task:'+target()?.stopId)openTask();else checkNearby()
+ if(!useGPS||s.inspect||s.view==='task:'+target()?.stopId)openTask();else checkNearby()
 }
 function bindGoal(){
  const t=target()
@@ -160,23 +155,6 @@ function drawArrival(first=false){
  }
 }
 function observe(p){return `<div class="observation">${icon('compass')}<div><b>Осмотритесь</b><p>${txt(p.observe)}</p></div></div>`}
-function openLetter(t){
- return `<div class="mail"><div class="mail-paper" id="manuscript" hidden><span>Помета на полях</span><strong>XI в.</strong><p>${txt(t.story.slice(t.story.indexOf('XI в.».')+7).trim())}</p></div>
- <button data-act="unseal" class="seal-it" aria-expanded="false" aria-controls="manuscript">${art(0)}<span>Сломать печать<small>Открыть записку</small></span>${icon('more')}</button></div>`
-}
-function unseal(button){
- button.hidden=true;button.setAttribute('aria-expanded','true')
- $('#manuscript').hidden=false
- if($('#afterMail')){
-  s.drafts[steps[0].stopId]='unsealed';save()
-  $('#afterMail').hidden=false
- }
- $('#manuscript').setAttribute('tabindex','-1')
- $('#manuscript').focus({preventScroll:true})
- panel.scrollTop+=document.querySelector('.mail').getBoundingClientRect().top-panel.getBoundingClientRect().top-panel.querySelector('.panelbar').offsetHeight-14
-}
-
-/* Map symbols are visual mnemonics. The coordinates come exclusively from the source atlas. */
 const illustrations={park:0,hill:1,gallery:2,square:3,couple:4,slope:5,spring:6,emb:7,ermak:14,ilya:15,zv:12,exhibit:2}
 function vignette(n){
  return `<span class="art drawing" aria-hidden="true" style="background-position:${n%4*100/3}% ${Math.floor(n/4)*100/3}%"></span>`
@@ -199,7 +177,7 @@ function guideContents(){
  const clip=LocalClips.src(p)
  return `${placeCover(p,goal?stopLabel(target())+' · Сейчас в квесте':s.last?'Продолжить чтение':'Городские истории',p.name,'featured')}
  ${btn('read:'+p.id,(clip?'Слушать':goal?'Читать':s.last?'Продолжить':'Читать')+' · '+p.chapter,'primary',clip?'headphone':'book')}
- ${goal?btn('task',s.inspect?'К разгадке':'Открыть задание','soft','flag'):''}
+ ${goal?btn('task',s.inspect?'К разгадке':'Показать цель','soft','flag'):''}
  ${row('tab:book','search','Найти место','По названию, эпохе или маршруту')}
  <div class="toc"><h3>${goal?'На моей тропе':'Все главы'}</h3><span>${scenes().length} мест</span></div>
  <small>${canHear()?'Наушниками отмечены главы с записью.':'Здесь собраны тексты об отдельных местах.'}</small>
@@ -209,11 +187,11 @@ function arrivalReward(t){
  return `<button class="find-card" data-act="treasure:${t.stopId}">${prizeArt(t)}<span>${eyebrow('Находка в дневнике')}<b>${t.treasure.name}</b><small>${t.order===1?'Развернуть записку':'Рассмотреть'}</small></span>${icon('more')}</button>`
 }
 function openTreasure(t){
- const main=t.order===1?`<div class="mail-paper keepsake"><span>Игровая записка · На берегу Оки</span><strong>XI в.</strong><p>«${txt(t.excerpt.split('. ')[0])}.»</p><small>${t.excerptRef}</small></div>`:
-  `<div class="treasure-art">${prizeArt(t)}</div>${t.image?`<figure><img src="${asset(t.image)}" alt="${escapeHTML(t.alt)}"></figure>`:''}${t.clue?`<blockquote>${txt(t.clue)}</blockquote>`:`<p>${txt(t.story)}</p>`}`
+ const main=t.order===1?`<div class="mail-paper keepsake"><span>Игровая записка · На берегу Оки</span><p>«${txt(t.excerpt.split('. ')[0])}.»</p><small>${t.excerptRef}</small></div>`:
+  `<div class="treasure-art">${prizeArt(t)}</div>${t.image?`<figure><img src="${asset(t.image)}" alt="${escapeHTML(t.alt)}"></figure>`:''}${t.clue?`<blockquote>${txt(t.clue)}</blockquote>`:`<p>${txt(t.excerpt)}</p>`}`
  return `<div class="prize">${eyebrow('Находка · Задание '+t.order+' · '+byId[t.anchor].short)}<h1>${t.treasure.name}</h1></div>
  ${main}${btn('back',stack.at(-1)?.[0]?.startsWith('result:')?'К разгадке':'В дневник','primary','back')}
- ${running()?btn('target','К цели на карте','soft','map'):''}
+ ${running()?btn('goalMap','К цели на карте','soft','map'):''}
  <details><summary>Объяснение ответа</summary><p>${txt(t.solution)}</p></details>${sources(t)}`
 }
 /* Optional souvenir. No name or file leaves the browser. */

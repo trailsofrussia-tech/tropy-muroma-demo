@@ -126,10 +126,10 @@ const Desk=(()=>{
   bar.hidden=!track||!!reading
   shell.classList.toggle('hasTune24',!bar.hidden)
   if(bar.hidden)return
-  const key=track.index
+  const key=track.mode+'-'+track.index
   if(bar.dataset.id!==String(key)){
    bar.dataset.id=key
-   bar.innerHTML=btn('returnSound',`<span>${escapeHTML(TOUR.city[key].name)}<small></small></span>`,'tuneName','headphone')+ctl('playSound','play','Слушать')+ctl('stopSound','close','Закрыть плеер')
+   bar.innerHTML=btn('returnSound',`<span>${escapeHTML(track.name)}<small></small></span>`,'tuneName','headphone')+ctl('playSound','play','Слушать')+ctl('stopSound','close','Закрыть плеер')
   }
   const b=bar.querySelector('[data-act=playSound]')
   b.innerHTML=icon(track.playing?'pause':'play');b.setAttribute('aria-label',track.playing?'Пауза':'Слушать')
@@ -179,7 +179,7 @@ const Desk=(()=>{
     if(!ready){if(pending)toast('Не удалось открыть экскурсию. Проверьте сеть и повторите.');frame.removeAttribute('src');return}
     if(pending){const p=pending;pending=null;open(...p)}
    },{once:true})
-   frame.src='listen.html?frame=24&v=25'
+   frame.src='listen.html?frame=24&v=26'
   }
  }
  function switchTab(k){

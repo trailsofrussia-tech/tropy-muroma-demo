@@ -51,7 +51,9 @@ function save(resetMode=''){
   snapshot=JSON.parse(JSON.stringify(st))
  }catch{if(persist)notice('Хранилище недоступно. Прогресс останется до закрытия страницы.');persist=false}}
 let mainGallery=null,sticky=false
-let timer,mode='city',idx=st.id,scene='home',pane='photos',current=-1,restored=false,activeGallery=[],imageIdx=0,expanded=false
+let timer,mode='city',idx=st.id,scene='home',currentMode='city',current=-1,restored=false,activeGallery=[],imageIdx=0,expanded=false
+const item26=()=>route(currentMode)[current]
+const posKey=()=>currentMode==='story'?'story-'+current:current
 const entry=()=>route(mode)[idx], k=()=>key(mode,idx)
 const answerID=(m,i)=>key(m==='city'&&guided?'trail':m,i)
 const answered=()=>st.answers[answerID(mode,idx)]
@@ -81,10 +83,10 @@ function head(){return `<header class="topbar">${scene==='home'?`<a href="./" ar
  ${scene==='home'?btn('list','Все главы','light','layers'):scene==='page'&&!waiting()?ctl('mark',st.mark[k()]?'bookmark':'bookmark',st.mark[k()]?'Убрать из избранного':'В избранное','round '+(st.mark[k()]?'gold':'')):ctl('list','layers','Открытые главы')}</header>`}
 function nav(){foot.hidden=true}
 function showMini(){
- const on=current>=0&&(sticky||!(scene==='page'&&!isStory()&&idx===current))
+ const on=current>=0&&(sticky||!(scene==='page'&&mode===currentMode&&idx===current))
  mini.hidden=!on
  if(!on){mini.innerHTML='';return}
- mini.innerHTML=btn(sticky?'top':'city:'+current,`<span>${pad(current+1)} · ${city[current].name}<small id="miniTime"></small></span>`,'miniTitle','headphone')+ctl('play',isPlaying()?'pause':'play','Воспроизведение или пауза','mainPlay smallPlay')+(sticky?ctl('top','up','К плееру'):ctl('dismiss','close','Закрыть плеер'))
+ mini.innerHTML=btn(sticky?'top':currentMode+':'+current,`<span>${pad(current+1)} · ${item26().name}<small id="miniTime"></small></span>`,'miniTitle','headphone')+ctl('play',isPlaying()?'pause':'play','Воспроизведение или пауза','mainPlay smallPlay')+(sticky?ctl('top','up','К плееру'):ctl('dismiss','close','Закрыть плеер'))
  tick()
 }
 function landing(){return ''}
@@ -98,30 +100,20 @@ function pageCover(d){
  <div class="heroCopy"><span class="eyeline">Глава ${pad(idx+1)} <em>/ 35</em><i></i> ${time(d.sec)}</span><h1 class="${d.name.length>26?'long':''}">${safe(d.name)}</h1></div></div>`
 }
 function transport(d){
- const n=st.pos[idx]||0
- return `<div class="transport"><div class="rail"><input type="range" min="0" max="${d.sec}" step="0.1" value="${n}" aria-label="Позиция в записи" id="scrub"><div class="timer"><span id="t0">${time(n)}</span><span id="t1">${time(d.sec)}</span></div></div>
- <div class="controls">${btn('speed',st.speed+'×','speed','','aria-label="Скорость воспроизведения"')}
- ${btn('back15','<span>15</span>','jump','repeat','aria-label="Назад на 15 секунд"')}
- ${ctl('play','play','Слушать','mainPlay')}
- ${btn('next15','<span>15</span>','jump ahead','repeat','aria-label="Вперёд на 15 секунд"')}
- ${ctl('skipForward','skipForward',isLast()?'Итоги':'Следующая глава','round')}</div><div id="audioIssue" role="status"></div></div>`
+ return Stage.markup({frame:true,body:d.recordingText||d.text,title:d.recordingTitle||'',n:st.pos[posKey()]||0,sec:d.sec,speed:st.speed})
 }
 function gallery(list,asStory=false){
- activeGallery=list
+ const offset=activeGallery.length
+ activeGallery.push(...list)
  if(!list.length)return ''
- return `<div class="tiles ${asStory?'clues':''} ${list.length===1?'only':''}">${list.map((f,i)=>`<figure><button data-go="image:${i}" aria-label="Увеличить · ${safe(f.cap||('Изображение '+(i+1)))}"><img src="${f.src}" loading="lazy" alt="${safe(f.cap||(f.plan?'Схема пути':asStory?'Улика':entry().name))}"><span>${icon(f.plan?'routes':'picture')}</span></button>${f.cap||f.plan?'<figcaption>'+safe(f.cap||'Схема пути')+'</figcaption>':''}</figure>`).join('')}</div>`
-}
-function bodyNav(){
- let d=entry(),a=[['photos',d.pics.length?'Галерея':'Место',d.pics.length?'picture':'pin'],['read','Текст','book']]
- if(d.quiz)a.push(['quiz','Задание','flag'])
- return `<div class="switch">${a.map(([name,label,i])=>btn('pane:'+name,label,pane===name?'sel':'',i,'aria-pressed="'+(pane===name)+'"')).join('')}</div>`
+ return `<div class="tiles ${asStory?'clues':''} ${list.length===1?'only':''}">${list.map((f,i)=>`<figure><button data-go="image:${offset+i}" aria-label="Увеличить · ${safe(f.cap||('Изображение '+(i+1)))}"><img src="${f.src}" loading="lazy" alt="${safe(f.cap||(f.plan?'Схема пути':asStory?'Улика':entry().name))}"><span>${icon(f.plan?'routes':'picture')}</span></button>${f.cap||f.plan?'<figcaption>'+safe(f.cap||'Схема пути')+'</figcaption>':''}</figure>`).join('')}</div>`
 }
 const sectionEnd=()=>!isStory()&&Host.stopAt(guided?'city':'listen',idx)
 const isLast=()=>idx===route(mode).length-1
 function advance(){
  if(guidedNow()){
-  const testing=entry().quiz&&!answered(),task=testing&&pane!=='quiz'&&!isStory()
-  if(testing)return task?'':btn('skip','Пропустить задание','textLink skip')
+  const testing=entry().quiz&&!answered()
+  if(testing)return btn('skip','Пропустить задание','textLink skip')
   const what=sectionEnd()?'Закончить часть':isLast()?'Подвести итоги':idx<frontier(mode)?'Дальше':isStory()?'Следующая улика':'Следующая глава'
   return `<div class="turns">${idx?ctl('prev','back','Назад','secondary square'):''}${btn('next',what,'primary next','forward')}</div>`
  }
@@ -134,8 +126,8 @@ function quizBody(q){
  const ans=q.opts?q.ok.map(i=>q.opts[i]).join(' · '):q.keys?q.keys[0].join(', '):''
  const pics=[...(isStory()?entry().pics:[]),...(q.pics||[]),...(open?q.after||[]:[])]
  return `<div class="quiz">
+ <h2>${safe(q.q)}</h2>
  ${gallery(pics,true)}
- <div class="qmark">${icon(hasKey?'flag':'search')} ${hasKey?'Вопрос':'Наблюдение'}</div><h2>${safe(q.q)}</h2>
  ${open?`<section class="answer" tabindex="-1"><h3>${got?'Верно!':hasKey?'Разгадка':'Что удалось найти'}</h3>
  ${ans?`<strong>${safe(ans)}</strong>`:''}${para(q.why)}${hasKey?btn('retry','Попробовать ещё раз','textLink','repeat'):''}</section>`:
  (q.opts?`<div class="choices">${q.opts.map((o,i)=>btn('pick:'+i,`<span>${'АБВГДЕЖЗИКЛМ'[i]}</span>${safe(o)}`,'option')).join('')}</div>`:
@@ -146,26 +138,27 @@ function quizBody(q){
 }
 function sectionBody(){
  const d=entry()
- activeGallery=d.pics
- if(isStory())return `<article class="reading">${Trail.readButton(k())}${para(d.text)}</article>${quizBody(d.quiz)}`
- if(pane==='quiz')return quizBody(d.quiz)
+ activeGallery=[]
+ if(isStory())return Stage.narrative(d.text)+quizBody(d.quiz)
  const loc=places[d.poi]
- let info=pane==='read'?`<article class="reading"><div class="readHead"><small>${d.part||'Из текста экскурсии'}</small>${btn('size','Аа','round')}</div>${para(d.text)}</article>`:`${d.hint?'<p class="cue">'+safe(d.hint)+'</p>':''}${loc?`<button class="where" data-go="map">${icon('pin')}<span>${safe(loc.name)}<small>${idx?safe(loc.addr):'Посмотреть на карте'}</small></span>${icon('more')}</button>`:''}${d.pics.length?gallery(d.pics):''}`
- return info+(d.quiz?btn('pane:quiz',answered()?'Посмотреть разгадку':'Ответить на вопрос','secondary roundWide','flag'):'')+advance()
+ const question=d.quiz?quizBody(d.quiz):''
+ const photos=d.pics.filter(p=>!p.plan)
+ const guide=`${d.hint?'<p class="cue">'+safe(d.hint)+'</p>':''}${loc?`<button class="where" data-go="map">${icon('pin')}<span>${safe(loc.name)}<small>${idx?safe(loc.addr):'Посмотреть на карте'}</small></span>${icon('more')}</button>`:''}${gallery(photos)}`
+ return d.quiz?question+`<details class="photos26"><summary>${photos.length?'Место и фотографии':'Место на карте'}</summary>${guide}</details>`:guide+advance()
 }
 function dName(){return entry().name+' · '+places[entry().poi].name}
 function renderPane(jump=false){
  const el=$('#chapterBody')
  if(!el)return
- el.innerHTML=(isStory()?'':bodyNav())+`<div id="readingPane">${sectionBody()}</div>`
+ el.innerHTML=`<div id="readingPane">${sectionBody()}</div>`
  el.insertAdjacentHTML('beforeend',Visit.report(dName(),title(mode)+' · '+caption()+' '+(idx+1)))
- if(isStory())Trail.bindRead(k(),entry().text+'\n'+entry().quiz.q,st,save,notice)
  if(jump){const target=jump==='answer'?$('.answer'):isStory()?el:$('.transport');target?.scrollIntoView({block:'start'});if(jump==='answer')target?.focus({preventScroll:true})}
 }
 function chapter(){
  const d=entry()
- if(waiting())return `<div class="storyTitle"><div class="mural ${isStory()?'letter':'river'}"></div><div class="shade"></div><div class="heroCopy"><span class="eyeline">${caption()} ${pad(idx+1)} / ${route(mode).length}</span><h1>К месту встречи</h1></div></div><div class="inset stageGuide">${targetCard(false)}${Visit.photo(d.poi,true)}${Visit.route(places[d.poi])}${Visit.report(places[d.poi].name,title(mode))}<div class="wait24">${btn('map','На карте','secondary','map')}${btn('arrive',isStory()?'Открыть задание':'Открыть главу','primary','check')}</div><p class="fine">Без GPS откройте этот шаг вручную.</p></div>`
- return (guidedNow()&&idx<frontier(mode)?btn('resume','Вернуться к текущему шагу','backToTrail','pin'):'')+(isStory()?`<div class="storyTitle"><div class="mural letter"></div><div class="shade"></div><div class="heroCopy"><span class="eyeline">Эпизод ${pad(idx+1)} / 10</span><h1>${safe(d.name)}</h1></div></div>`:pageCover(d)+transport(d))+`<section class="inset content" id="chapterBody"></section><div class="tools">${btn('note',st.notes[k()]?'Моя заметка':'Заметка','textLink','note')}${isStory()?btn('size','Размер текста','textLink','size'):guided?btn('map','Место на карте','textLink','pin'):btn('auto',st.continuous?'Главы подряд':'После главы','textLink','headphone')}</div>`
+ if(waiting())return ''
+ const cover=isStory()?`<div class="storyTitle"><div class="mural letter"></div><div class="shade"></div><div class="heroCopy"><span class="eyeline">Эпизод ${pad(idx+1)} / 10</span><h1>${safe(d.name)}</h1></div></div>`:pageCover(d)
+ return (guidedNow()&&idx<frontier(mode)?btn('resume','Вернуться к текущему шагу','backToTrail','pin'):'')+cover+transport(d)+`<section class="inset content" id="chapterBody"></section>`+(guidedNow()?'':`<div class="tools">${btn('auto',st.continuous?'Главы подряд':'После главы','textLink','headphone')}</div>`)
 }
 function finish(){
  const n=counts(mode),z=right(mode),len=route(mode).length
@@ -185,7 +178,7 @@ function render(){
 }
 function go(to,auto=false){
  returnAfterDiary=false
- Trail.hush();closeAll()
+ closeAll()
  const [m,v]=to.split(':')
  if(['home','end','prologue'].includes(m)||m==='story'&&mode!=='story')followTrip=false
  if(m==='city'||m==='story'){
@@ -194,12 +187,13 @@ function go(to,auto=false){
   mode=m;if(isStory())guided=false
   if(guidedNow()){
    if(st.road[m]==null)setStage(m,0)
-   if(isStory()&&Host.homeMode&&phase(m)===frontier(m)*2)setStage(m,phase(m)+1)
+   if(!followTrip&&i>=frontier(m)&&phase(m)===frontier(m)*2)setStage(m,phase(m)+1)
    i=Math.min(i,frontier(m))
   }
-  idx=i;scene='page';pane='photos'
-  if(isStory()||waiting()){if(isStory())st.chapter=i;unloadAudio()}
-  else{if(!guided){st.id=i;st.open=true}selectTrack(idx)}
+  idx=i;scene='page'
+  if(isStory())st.chapter=i
+  if(waiting())unloadAudio()
+  else{if(!guidedNow()){st.id=i;st.open=true}selectTrack(idx)}
  }else if(m==='end'){
   if(guidedNow()&&!complete(mode))return go(mode+':'+frontier(mode))
   scene='end';st.done[mode]=true;unloadAudio()
@@ -216,7 +210,7 @@ function go(to,auto=false){
 }
 function arrive(){
  if(!waiting())return
- setStage(mode,idx*2+1);Trail.signal();go(mode+':'+idx)
+ setStage(mode,idx*2+1);Trail.signal();go(mode+':'+idx);Stage.enter(root)
 }
 function resume(){
  if(complete(mode))return go('end')
@@ -229,7 +223,6 @@ function confirmSkip(skip=true){
 function next(auto=false){
  if(scene!=='page'||waiting())return
  if(guidedNow()&&entry().quiz&&!answered()){
-  if(!isStory()&&pane!=='quiz')return switchPane('quiz')
   return confirmSkip()
  }
  st.read[k()]=true;save()
@@ -245,8 +238,8 @@ function next(auto=false){
 // An audio element stays mounted when the map, a photograph or the diary opens.
 function keepTime(){
  if(current<0||!restored)return
- if(sound.ended)delete st.pos[current]
- else if(Number.isFinite(sound.currentTime))st.pos[current]=Math.floor(sound.currentTime)
+ if(sound.ended)delete st.pos[posKey()]
+ else if(Number.isFinite(sound.currentTime))st.pos[posKey()]=Math.floor(sound.currentTime)
  save()
 }
 function unloadAudio(){
@@ -254,20 +247,20 @@ function unloadAudio(){
  keepTime();sound.pause();current=-1;restored=false;sound.removeAttribute('src');sound.load();Host.sound(null)
 }
 function selectTrack(i){
- if(i===current&&!sound.error)return
- unloadAudio();current=i;restored=false
- sound.preload='metadata';sound.src=city[i].src;sound.playbackRate=st.speed
- if('mediaSession' in navigator&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:city[i].name,artist:title('city'),album:'Тропы Мурома',artwork:[{src:'icon512.png',sizes:'512x512',type:'image/png'}]})
+ if(i===current&&mode===currentMode&&!sound.error)return
+ unloadAudio();current=i;currentMode=mode;restored=false
+ sound.preload='metadata';sound.src=item26().src;sound.playbackRate=st.speed
+ if('mediaSession' in navigator&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:item26().recordingTitle||item26().name,artist:title(currentMode),album:'Тропы Мурома',artwork:[{src:'icon512.png',sizes:'512x512',type:'image/png'}]})
 }
 function tick(){
  if(current<0)return
- const d=sound.duration||city[current].sec,n=sound.ended?Math.round(d):restored?sound.currentTime:st.pos[current]||0
+ const d=sound.duration||item26().sec,n=sound.ended?Math.round(d):restored?sound.currentTime:st.pos[posKey()]||0
  const r=$('#scrub')
  if(r&&current===idx){
   r.max=d;r.value=n;r.style.setProperty('--pos',Math.min(100,n*100/d)+'%')
   r.setAttribute('aria-valuetext',time(n)+' из '+time(Math.round(d)));$('#t0').textContent=time(n);$('#t1').textContent=time(Math.round(d))
  }
- Host.sound({index:current,time:time(n)+' / '+time(Math.round(d)),playing:isPlaying()})
+ Host.sound({index:current,mode:currentMode,name:item26().recordingTitle||item26().name,time:time(n)+' / '+time(Math.round(d)),playing:isPlaying()})
  if($('#mapTimer'))$('#mapTimer').textContent=time(n)+' / '+time(Math.round(d))
  if($('#miniTime'))$('#miniTime').textContent=time(n)+' / '+time(Math.round(d))
 }
@@ -275,7 +268,7 @@ function updateSound(){
  $$('.mainPlay').forEach(b=>{b.innerHTML=icon(isPlaying()?'pause':'play');b.setAttribute('aria-label',isPlaying()?'Пауза':'Слушать');b.title=b.getAttribute('aria-label')})
  tick()
 }
-function problem(){if(current<0)return;const msg='Запись не загрузилась. Нажмите ▶ ещё раз или откройте текст.';if($('#audioIssue'))$('#audioIssue').textContent=msg;else notice(msg);updateSound()}
+function problem(){if(current<0)return;const msg=navigator.onLine?'Запись не загрузилась. Доступна кнопка «Текст».':'Аудио не скачано. Текст доступен.';if($('#audioIssue'))$('#audioIssue').textContent=msg;else notice(msg);updateSound()}
 async function play(){
  if(current<0)return
  if(isPlaying()){sound.pause();return}
@@ -286,29 +279,30 @@ async function play(){
 }
 function seek(sec){
  if(current<0)return
- sec=Math.min(sound.duration||city[current].sec,Math.max(0,sec))
- if(!restored){st.pos[current]=sec;save()}
+ sec=Math.min(sound.duration||item26().sec,Math.max(0,sec))
+ if(!restored){st.pos[posKey()]=sec;save()}
  else{sound.currentTime=sec;keepTime()}
  tick()
 }
 sound.addEventListener('loadedmetadata',()=>{
  if(current<0)return
- let n=st.pos[current]||0
+ let n=st.pos[posKey()]||0
  if(n&&n<sound.duration-.5){try{sound.currentTime=n}catch{}}
  restored=true;sound.playbackRate=st.speed;tick()
 })
 sound.onplay=updateSound
 sound.onpause=()=>{keepTime();updateSound()}
 sound.onerror=problem
-sound.ontimeupdate=()=>{tick();if(restored&&current>=0&&Math.abs((st.pos[current]||0)-sound.currentTime)>2)keepTime()}
+sound.ontimeupdate=()=>{tick();if(restored&&current>=0&&Math.abs((st.pos[posKey()]||0)-sound.currentTime)>2)keepTime()}
 sound.onended=()=>{
  if(current<0)return
- st.read[key('city',current)]=true;delete st.pos[current];save();updateSound()
- if(!guidedNow()&&st.continuous&&current+1<city.length){
-  if(scene==='page'&&!isStory()&&idx===current&&!document.querySelector('dialog[open]'))next(true)
+ if(currentMode==='city')st.read[key('city',current)]=true
+ delete st.pos[posKey()];save();updateSound()
+ if(currentMode==='city'&&!guidedNow()&&st.continuous&&current+1<city.length){
+  if(scene==='page'&&mode===currentMode&&idx===current&&!document.querySelector('dialog[open]'))next(true)
   else if(scene==='home'){selectTrack(current+1);idx=st.id=current;save();render();play()}
   else notice('Глава закончилась. Закройте окно, чтобы перейти дальше.')
- }else if(scene==='page'&&entry().quiz&&pane!=='quiz'){notice('Глава закончилась. Можно перейти к заданию.')}
+ }
 }
 function modal(title,html){
  sheet.innerHTML=`<div class="topbar"><h2 id="modalTitle">${safe(title)}</h2>${ctl('close','close','Закрыть')}</div><div class="inset dialogBody">${html}</div>`
@@ -391,9 +385,9 @@ function zoomPic(){
  expanded=!expanded;photo.classList.toggle('magnify',expanded);viewer.querySelector('[data-go="zoom"]').innerHTML=icon(expanded?'minus':'plus')
  if(expanded){box.scrollLeft=(box.scrollWidth-box.clientWidth)/2;box.scrollTop=0}
 }
-function switchPane(v){pane=v;renderPane(true)}
+function switchPane(v){if(v==='read')Stage.showText();else $('.quiz')?.scrollIntoView({block:'start'})}
 function resolve(result){
- Trail.hush();delete st.draft[k()];st.answers[answerID(mode,idx)]=result
+ delete st.draft[k()];st.answers[answerID(mode,idx)]=result
  if(result==='ok')Trail.signal()
  if(isStory()&&(result==='ok'||result==='seen'))st.read[k()]=true
  save();renderPane('answer')
@@ -435,7 +429,7 @@ function targetCard(withButton=true){
  const i=frontier(mode),d=route(mode)[i],p=places[d.poi]
  return `<section class="destination"><div class="detailKicker">${caption()} ${pad(i+1)} / ${route(mode).length} · ${d.along?'По пути':'Ваша цель'}</div><h2>${safe(p.name)}</h2><p>${safe(d.way||(!isStory()&&d.hint)||p.addr)}</p>
  ${withButton?`<button class="where24" data-go="way24">${icon('pin')}Ориентир и маршрут ${icon('more')}</button>`:''}
- ${withButton?(waiting()?btn('arrive',isStory()?'Открыть задание':'Открыть главу','primary','check'):scene==='page'&&i===idx?btn('close',isStory()?'К заданию':'К главе','secondary','back'):btn('resume','Открыть текущий шаг','primary','forward')):''}</section>`
+ ${withButton?(waiting()?btn('arrive','Показать цель','primary','headphone'):scene==='page'&&i===idx?btn('close','Показать цель','primary','headphone'):btn('resume','Открыть текущий шаг','primary','forward')):''}</section>`
 }
 function mapInfo(ids){
  const path=guidedNow(),currentGoal=firstPOI()
@@ -452,7 +446,7 @@ function mapInfo(ids){
 function mapControls(){
  const bar=$('#mapAudio')
  bar.hidden=current<0
- bar.innerHTML=current<0?'':`<button class="nowTrack" data-go="close"><span>${safe(city[current].name)}</span><small id="mapTimer"></small></button>${btn('back15','<span>15</span>','jump','repeat','aria-label="Назад на 15 секунд"')}${ctl('play','play','Слушать','mainPlay smallPlay')}${btn('next15','<span>15</span>','jump ahead','repeat','aria-label="Вперёд на 15 секунд"')}`
+ bar.innerHTML=current<0?'':`<button class="nowTrack" data-go="close"><span>${safe(item26().name)}</span><small id="mapTimer"></small></button>${btn('back15','<span>15</span>','jump','repeat','aria-label="Назад на 15 секунд"')}${ctl('play','play','Слушать','mainPlay smallPlay')}${btn('next15','<span>15</span>','jump ahead','repeat','aria-label="Вперёд на 15 секунд"')}`
  updateSound()
 }
 async function souvenir(){
@@ -470,7 +464,7 @@ async function souvenir(){
 async function showMap(){
  if(covered24)return
  if(paper.open)paper.close()
- if(!atlas.open)atlas.showModal()
+ if(!atlas.open){atlas.showModal();Stage.enter(atlas,'-12%')}
  Host.modeTab('map')
  const path=guidedNow()
  $('#atlasPane [data-go="fit"]').textContent=path?'Моя тропа':'Вся карта'
@@ -483,7 +477,10 @@ async function showMap(){
   try{
    if(!readerBase){const r=await fetch('./map.json');if(!r.ok)throw Error('map');readerBase=await r.json()}
    if(!atlas.open)return
-   if(!map)map=new MuromMap(readerBase,{features:[]},{pin:pinLabel,open:ids=>mapInfo(ids)})
+   if(!map)map=new MuromMap(readerBase,{features:[]},{pin:pinLabel,open:ids=>{
+    if(guidedNow()&&ids.length===1&&ids[0]===firstPOI())return showGoal()
+    return mapInfo(ids)
+   }})
   }catch{$('#mapDetail').innerHTML='<p>Карта недоступна. Закройте её и попробуйте ещё раз при подключении к сети.</p>';return}
  }
  if(covered24)return
@@ -529,7 +526,7 @@ function explainGPS(){
 }
 function startWatch(){
  if(watch!==null){followTrip=false;return stopWatch()}
- if(!navigator.geolocation)return geoLine('Без GPS можно выбрать главу вручную.')
+ if(!navigator.geolocation){followTrip=false;return geoLine('Без GPS можно выбрать главу вручную.')}
  followTrip=guidedNow()
  let g=++generation
  try{
@@ -548,11 +545,18 @@ function startWatch(){
   geoLine()
  }catch{followTrip=false;stopWatch('Геолокация недоступна')}
 }
+function showGoal(){
+ if(waiting())return arrive()
+ if(guidedNow()&&idx!==frontier(mode)&&!complete(mode))resume()
+ else closeAll()
+ Stage.enter(root)
+}
+atlas.oncancel=e=>{e.preventDefault();if(waiting())arrive();else{closeAll();Stage.enter(root)}}
 atlas.onclose=()=>{if(!atlas.open){stopWatch();if(!covered24)Host.modeTab('routes')}}
 function act(a){
  const [x,arg]=a.split(':'),n=Number(arg)
  switch(x){
- case 'close':if(viewer.open)return viewer.close();if(paper.open)return paper.close();return closeAll()
+ case 'close':if(viewer.open)return viewer.close();if(paper.open)return paper.close();if(atlas.open){if(waiting())return arrive();closeAll();Stage.enter(root);return}return closeAll()
  case 'home':case 'prologue':return Host.go('routes')
  case 'way24':{
   const d=route(mode)[frontier(mode)],p=places[d.poi]
@@ -562,7 +566,7 @@ function act(a){
  case 'sheetClose':return paper.close()
  case 'ask24':paper.close();return startWatch()
  case 'city':case 'story':
-  if(scene==='page'&&mode===x&&idx===n&&atlas.open){closeAll();return}
+  if(scene==='page'&&mode===x&&idx===n&&atlas.open)return showGoal()
   return go(a)
  case 'start':case 'startMap':
   guided=true;mode='city';resume()
@@ -578,7 +582,7 @@ function act(a){
    if(isStory()){delete st.read[key(mode,i)];delete st.said[key(mode,i)];delete st.draft[key(mode,i)]}
   })
   st.road[mode]=0;delete st.done[mode];save(mode);return resume()
- case 'target':return showMap()
+ case 'target':return showGoal()
  case 'arrive':return arrive()
  case 'memory':return memory(arg,a.split(':')[2])
  case 'souvenir':return souvenir()
@@ -599,14 +603,20 @@ function act(a){
  case 'skip':return confirmSkip()
  case 'confirmSkip':closeAll();resolve('shown');return next()
  case 'confirmReveal':closeAll();return resolve('shown')
- case 'back15':case 'next15':return seek((restored?sound.currentTime:st.pos[current]||0)+(x==='next15'?15:-15))
+ case 'back15':case 'next15':return seek((restored?sound.currentTime:st.pos[posKey()]||0)+(x==='next15'?15:-15))
  case 'top':return window.scrollTo(0,0)
  case 'dismiss':unloadAudio();return showMini()
- case 'speed':case 'auto':return settings()
+ case 'speed':{
+  const speeds=[.75,1,1.25,1.5,2]
+  st.speed=speeds[(speeds.indexOf(st.speed)+1)%speeds.length]
+  sound.playbackRate=st.speed;save()
+  $('.rate26').textContent=Stage.speedName(st.speed)
+  $('.rate26').setAttribute('aria-label','Скорость воспроизведения '+Stage.speedName(st.speed));return
+ }
+ case 'auto':return settings()
  case 'rate':st.speed=n;sound.playbackRate=n;save();if($('.speed'))$('.speed').textContent=n+'×';return closeAll()
  case 'autoSet':st.continuous=!!n;Host.audioPref(st.continuous);save();$('.auto')?.classList.toggle('active',!!n);if($('.tools [data-go="auto"]'))$('.tools [data-go="auto"]').innerHTML=icon('headphone')+(n?'Главы подряд':'После главы');closeAll();return notice(n?'Главы будут идти подряд':'Пауза после каждой главы')
  case 'pane':return switchPane(arg)
- case 'size':Host.setLarge(!large24);return
  case 'pick':return selectAnswer(n)
  case 'reveal':return guidedNow()?confirmSkip(false):resolve('shown')
  case 'observe':return resolve('seen')
@@ -634,7 +644,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('submit',e=>{if(e.target.id==='answerForm'){e.preventDefault();answerText($('#guess').value)}})
 document.addEventListener('keydown',e=>{if(viewer.open&&['ArrowRight','ArrowLeft'].includes(e.key))view(imageIdx+(e.key==='ArrowRight'?1:-1))})
 window.addEventListener('scroll',()=>{
- const on=!!(scene==='page'&&!isStory()&&current>=0&&$('.transport')?.getBoundingClientRect().bottom<60)
+ const on=!!(scene==='page'&&mode===currentMode&&current>=0&&$('.transport')?.getBoundingClientRect().bottom<60)
  if(sticky!==on){sticky=on;showMini();updateSound()}
 },{passive:true})
 window.addEventListener('pagehide',()=>{followTrip=false;keepTime();sound.pause();stopWatch()})
@@ -647,8 +657,8 @@ window.Guide24={
   covered24=false
   if(id==='return'){
    if(scene==='home')return go('city:'+st.id)
-   if(scene==='page'&&!isStory()&&!waiting()&&current<0){selectTrack(idx);updateSound()}
-   Host.modeTab(atlas.open?'map':'routes');if(atlas.open)showMap()
+   if(scene==='page'&&!waiting()&&current<0){selectTrack(idx);updateSound()}
+   Host.modeTab(atlas.open?'map':'routes');if(atlas.open||waiting())showMap()
    return
   }
   if(id==='diary'){
@@ -661,7 +671,7 @@ window.Guide24={
   if(id==='city'||id==='brief'){
    guided=id==='city';mode=guided?'city':'story';followTrip=gps
    resume()
-   if(gps&&!waiting()&&!complete(mode))showMap()
+   if(!waiting())Stage.enter(root,'10%')
    return
   }
   if(id==='free'){guided=false;mode='city';go('city:'+st.id);return}
@@ -671,7 +681,7 @@ window.Guide24={
   if(['end-city','end-story','end-trail'].includes(id)){mode=guided?'city':id.slice(4);return go('end')}
   Host.go('routes')
  },
- suspend(){covered24=true;returnAfterDiary=false;stopWatch();Trail.hush();closeAll();keepTime()},
+ suspend(){covered24=true;returnAfterDiary=false;stopWatch();closeAll();keepTime()},
  map(){if(!covered24)showMap()},
  play(){play()},
  pause(){sound.pause()},

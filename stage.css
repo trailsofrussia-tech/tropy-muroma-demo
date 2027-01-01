@@ -1,0 +1,101 @@
+
+:root{--stage-ease:cubic-bezier(.22,.74,.18,1);--player-ink:#474190;--player-tint:#ece9f8;--stage-rule:#ddceb6;--rail-tint:#cfc8ba;--stage-fill:#fffcf6}
+html:is(.night,.night24){--player-ink:#ffd28b;--stage-rule:#51485b;--player-tint:#3b3449;--rail-tint:#585468;--stage-fill:#25243c}
+#shell.storySheet #panel{transition:top .34s var(--stage-ease),border-radius .33s ease}
+#shell.storySheet #panel .panelbar{transition:padding .33s ease}
+#shell.storySheet #atlas{transition:height .34s var(--stage-ease)}
+#shell .sheetSize svg,.continue26 svg{transition:transform .32s var(--stage-ease)}
+#shell .sheetSize{gap:7px;line-height:1.15}
+#shell.onQuest #dock .actions{display:grid;grid-template-columns: minmax(0, .9fr) minmax(0,1.15fr);align-items:stretch}
+#shell.onQuest #dock .actions button{line-height:1.2;font-size:14px;min-width:0;padding:9px 5px}
+#panel .deck.quest26{margin:0 0 16px;padding:0;border:0;background:none;color:var(--ink);box-shadow:none}
+#root .transport.station26,#panel .transport.station26{display:block;color:var(--ink);border:1px solid var(--stage-rule);border-radius:19px;background:var(--stage-fill);box-shadow:0 3px 6px #37284b07,0 1px 2px #37284b08;padding:13px 15px 14px;scroll-margin-top:68px}
+#root .station26{margin:14px var(--pad) 4px}
+#root .storyTitle,#root .chapterArt{height:auto;min-height:clamp(128px,20svh,215px)}
+#root :is(.storyTitle,.chapterArt) .heroCopy{padding-top:23px;padding-bottom:17px}
+#root :is(.storyTitle,.chapterArt) h1{font-size:clamp(26px,7vw,35px);line-height:1.13}
+#chapterBody{padding-top:11px}
+#chapterBody .quiz{margin-top:0}
+#chapterBody .quiz h2,#panel .question{margin:13px 0 14px;font:400 clamp(22px,6.1vw,26px)/1.21 Kurale,Georgia,serif;color:var(--ink);white-space:pre-line}
+#chapterBody .quiz h2{white-space:pre-line}
+#chapterBody .photos26{border-bottom:1px solid var(--stage-rule);padding:11px 0 17px}
+.photos26 summary{color:var(--player-ink);font-weight:700;cursor:pointer}
+.voiceTitle26{color:var(--player-ink);font-size:14px;line-height:1.3;letter-spacing:-.13px;font-weight:750;display:flex;align-items:center;gap:8px;margin:0 0 2px}
+.voiceTitle26 svg.icon{width:19px;height:19px;flex-shrink:0}
+.station26 .rail26{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:11px;color:var(--muted);font:650 12px/1.1 Manrope,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.station26 .rail26 input[type=range],.station26 #scrub{appearance:none;-webkit-appearance:none;width:100%;margin:0;min-width:0;min-height:37px;height:37px;padding:0;background:none;border:0;cursor:pointer;touch-action:pan-y;--bar:linear-gradient(to right,var(--player-ink) var(--pos),var(--rail-tint) var(--pos))}
+.station26 .rail26 input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:var(--bar)}
+.station26 .rail26 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;margin-top:-5.5px;width:15px;height:15px;background:var(--player-ink);border:2px solid var(--stage-fill);box-shadow:0 0 0 1px var(--player-ink);border-radius:50%}
+.station26 .rail26 input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:var(--bar)}
+.station26 .rail26 input[type=range]::-moz-range-thumb{width:15px;height:15px;background:var(--player-ink);border:1px solid var(--stage-fill);border-radius:50%}
+.controls26{display:grid;grid-template-columns:minmax(45px,1fr) minmax(44px,1fr) 64px minmax(44px,1fr) minmax(45px,1fr);justify-items:center;align-items:center;max-width:455px;margin:0 auto}
+.station26 .controls26 button,.quest26 .station26 .controls26 button:not(.listen){display:flex;flex-direction:column;justify-content:center;align-items:center;color:var(--player-ink);border:none;outline-offset:3px;box-shadow:none;background:none;min-height:46px;min-width:44px;width:100%;max-width:60px;height:48px;gap:2px;font:750 13px/1 Manrope,system-ui,sans-serif;padding:0;margin:0;border-radius:13px;transition:background .25s ease,transform .2s ease}
+.station26 .controls26 button:active{transform:scale(.94)}
+.station26 .controls26 button.jump26,.quest26 .station26 .controls26 button.jump26:not(.listen){display:grid;place-items:center;gap:0;position:relative;font-size:11px;font-weight:800;color:var(--ink)}
+.controls26 .jump26 svg.icon{grid-area:1/1;width:33px;height:33px;stroke-width:1.4}
+.controls26 .jump26 span{grid-area:1/1;padding-top:2px}
+.controls26 .ahead26 svg{transform:scaleX(-1)}
+#root .station26 button.play26,#panel .station26 button.play26{display:flex;width:58px;min-width:58px;height:58px;min-height:58px;outline:1px solid #8277b693;border:2px solid var(--stage-fill);border-radius:50%;background:linear-gradient(145deg,#6762c1,#423b90);color:#fffdf6;box-shadow:0 4px 10px #352d772d;padding:0}
+#root .play26 svg.icon,#panel .play26 svg.icon{width:25px;height:25px;fill:currentColor;stroke-width:2.6px}
+#root .controls26 button.read26,#panel .controls26 button.read26{font-size:11px}
+#root .controls26 button.read26[aria-expanded=true],#panel .controls26 button.read26[aria-expanded=true]{background:var(--player-tint)}
+#panel .read26 svg.icon,#root .read26 svg.icon{width:23px;height:23px;transform:none}
+#panel .quest26 .audio-error:not(:empty),#root .station26 #audioIssue:not(:empty){font-size:14px;color:var(--ink);margin:12px 0 0}
+#miniAudio .transport.station26 .controls26{display:flex;margin:0}
+#miniAudio .controls26>:not(.play26){display:none}
+#miniAudio .controls26 .play26{min-height:43px;min-width:43px;border-radius:100%;color:#fff;background:#5652a9;padding:0;height:43px;width:43px}
+#miniAudio .play26 svg{fill:currentColor}
+.scene26{position:relative;margin:13px 0 14px;scroll-margin-top:65px;padding-bottom:13px;border-bottom:1px solid var(--stage-rule)}
+#panel .scene26 p,#root .scene26 p,#panel .station26 .words26 p,#root .words26 p{margin:0;font:500 16px/1.55 Manrope,system-ui,sans-serif;color:var(--ink);overflow-wrap:anywhere;letter-spacing:-.1px}
+#panel .scene26 p+p,#root .scene26 p+p,#panel .words26 p+p,#root .words26 p+p{padding-top:.75em}
+#panel .scene26 p:first-child,#root .scene26 p:first-child{margin-top:0}
+#root .scene26 button.continue26,#panel .scene26 button.continue26{display:flex;align-items:center;justify-content:flex-start;gap:4px;text-align:left;background:none;border:0;padding:0;margin:3px 0 -7px;min-height:42px;font-size:14px;font-weight:750;color:var(--player-ink)}
+button.continue26 svg.icon{width:17px;height:17px}
+.continue26[aria-expanded=true] svg{transform:rotate(180deg)}
+.scene26 .more26{white-space:pre-line;overflow:hidden}
+.reveal26{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .36s var(--stage-ease),opacity .26s ease}
+.reveal26>div{min-height:0;overflow:hidden}
+.reveal26.open26{grid-template-rows:1fr;opacity:1}
+.words26{border-top:1px solid var(--stage-rule);padding:13px 0 0;margin-top:16px}
+html.large-type #panel :is(.words26,.scene26) p,body.large #root :is(.words26,.scene26) p{font-size:20px;line-height:1.55}
+html.large-type #panel .question,body.large #root .quiz h2{font-size:27px}
+@media(max-width:365px){
+ #root .transport.station26,#panel .transport.station26{padding:10px 8px 11px}
+ .station26 .rail26{padding:0 4px;gap:9px}
+ .voiceTitle26{padding:0 4px}
+ .controls26{grid-template-columns:1fr 1fr 57px 1fr 1fr}
+ #root .station26 button.play26,#panel .station26 button.play26{height:52px;min-height:52px;width:52px;min-width:52px}
+ #shell.onQuest #dock .actions :is(button.primary,button.soft) svg{display:none}
+ #shell .sheetSize{font-size:14px;gap:3px}
+}
+@media(prefers-reduced-motion:reduce){.reveal26,#shell.storySheet #panel,#shell.storySheet #panel .panelbar,#shell.storySheet #atlas,#shell .sheetSize svg,.continue26 svg,.controls26 button{transition:none!important}}
+html.less25 :is(.reveal26,#shell.storySheet #panel,#shell.storySheet #panel .panelbar,#shell.storySheet #atlas,#shell .sheetSize svg,.continue26 svg,.controls26 button){transition:none!important}
+
+
+#shell.onQuest #dock .actions button {margin:0}
+#shell.storySheet #panel .taskcover{margin-inline:0;width:100%;isolation:isolate}
+#panel .deck.quest26 .audio-error:not(:empty),#root .station26 #audioIssue:not(:empty){padding:9px 10px;background:var(--player-tint);color:var(--ink);font-weight:600;line-height:1.35;border-radius:11px}
+#panel .quest26 .transport.station26 button.rate26,#root .station26 button.rate26{font-size:14px}
+#root .station26+#chapterBody{padding-top:2px}
+#panel .scene26,#root .scene26{overflow-anchor:none}
+@media (max-height:650px),(max-width:365px){
+ #shell.storySheet #panel .body{padding-top:7px}
+ #shell.storySheet #panel .taskcover{min-height:84px;margin-bottom:9px}
+ #shell.storySheet #panel .taskcover .caption{padding:13px 15px}
+ #shell.storySheet #panel .taskcover .caption h1{font-size:23px;margin-top:3px;line-height:1.1}
+ #shell.storySheet #panel .panelbar{padding-block-end:3px}
+ #root .topbar{min-height:calc(50px + var(--top))}
+ #root :is(.storyTitle,.chapterArt){min-height:92px}
+ #root :is(.storyTitle,.chapterArt) .heroCopy{padding-block:12px}
+ #root :is(.storyTitle,.chapterArt) h1{font-size:23px}
+ #root .transport.station26,#panel .transport.station26{padding-block:8px 10px}
+ #root .transport.station26{margin-top:9px}
+ #panel .station26 .rail26 input[type=range],#root .station26 #scrub{height:31px;min-height:31px}
+ #panel .deck.quest26{margin-bottom:11px}
+ .scene26{margin:8px 0 11px;padding-bottom:8px}
+ #panel .question,#chapterBody .quiz h2{margin-block:8px 12px}
+ #root .scene26 button.continue26,#panel .scene26 button.continue26{margin-top:0}
+}
+html.less25 .more26{transition:none!important}
+@media(prefers-reduced-motion:reduce){.more26{transition:none!important}}
+

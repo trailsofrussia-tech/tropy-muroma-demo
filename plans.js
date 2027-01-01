@@ -100,7 +100,7 @@ const Plans=(()=>{
   if(p.id==='city'||p.id==='listen')TOUR.city.slice(p.from,p.to).forEach(chapter)
   if(p.id==='brief')TOUR.story.forEach(chapter)
   if(p.id==='note'||p.id==='sample')steps.slice(0,p.id==='sample'?3:steps.length).forEach(t=>{
-   frame(t.anchor);add(t.image)
+   frame(t.anchor);add(t.image);add(t.media?.audio)
    const d=TOUR.city[mappedAudio[t.anchor]-1]
    if(d)d.pics.filter(x=>!x.plan).forEach(x=>add(x.src))
   })
@@ -193,9 +193,9 @@ const Plans=(()=>{
    if(demo)exitDemo(true)
    if(s.finished)return openPanel('end')
    const launch=()=>{
-    if(s.started)resumeQuest();else newQuest()
+    if(s.started)resumeQuest(gps);else newQuest()
     if(gps)startGPS()
-    if(p.atHome&&!screen)openTask()
+    if(!gps&&!screen)openTask()
    }
    return s.started?launch():Curtain.start(launch)
   }
