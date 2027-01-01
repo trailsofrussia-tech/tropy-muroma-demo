@@ -101,9 +101,9 @@ function refreshStatus(){
  const el=$('#status')
  el.innerHTML=icon(demo?'walk':'gps')+gpsLabel()
  el.className='pill '+(demo?'demo':pos&&pos.accuracy<=35?'tracking':'')
- $('#mode').innerHTML=icon('search')+(running()?'Открытые места':'Места и поиск')
+ el.hidden=!demo&&gps==='off'
  $('#mode').title=running()?'Поиск по открытым местам':'Места и поиск'
- $('#mode').hidden=!!Desk.preview
+ $('#mode').setAttribute('aria-label',$('#mode').title)
  for(const el of $$('[data-distance]')){
   let p=byId[el.dataset.distance]
   el.textContent=pos?distanceText(p):(el.dataset.empty||'')
@@ -139,7 +139,7 @@ function dockHTML(){
  if(!playing&&selected&&byId[selected])return focusedDock(byId[selected])
  const fold=ctl('fold','down','Свернуть','fold')
  if(!playing&&walkMode)return fold+walkDock()
- if(!playing)return fold+Desk.home()
+ if(!playing)return fold+`<div class="wide introMap25">${cover('river','Путеводитель','Тропы Мурома')}<p>Нажмите на метку, чтобы прочитать историю места. Или подберите прогулку по времени и интересам.</p></div>`+Desk.home()
  return fold+journeyDock(t)
 }
 function isWide(){return $('#viewport').clientWidth>=840}
@@ -231,6 +231,11 @@ function renderPanel(keep=false){
 function page(type,id,p,r){
  switch(type){
   case 'group':return ['На этом участке',`<h2>Выберите место</h2>${id.split(',').map(key=>{const x=currentPoints().find(v=>v.id===key)||byId[key];return placeRow(x,'pin:'+key,x.state==='locked'?'Сюжетный этап закрыт':x.state==='now'?'Текущая остановка':x.state==='next'?'Следующая остановка':null)}).join('')}${btn('focus:'+id.split(',')[0],'Приблизить участок','soft','fit')}`]
+  case 'stops25':return ['Моя подборка',Plans.list()]
+  case 'suggest25':return ['Подготовить прогулку',Plans.suggestions()]
+  case 'ready25':return ['Подготовить прогулку',Plans.prepare()]
+  case 'saved25':return ['Подготовить прогулку',Plans.savedPage()]
+  case 'portion25':return ['Прогулка',Plans.breakPane()]
   case 'headphone':return ['Гид по Мурому',guideView()]
   case 'reader':return ['Глава '+number2(p.guideOrder)+' / '+places.length,storyView(p)]
   case 'treasure':return ['Моя находка',treasureView(stepBy(id))]
@@ -408,7 +413,7 @@ function resultView(t){
  <div class="answer-key">${icon(ok?'check':'book')}<span>${txt(right)}</span></div>
  ${ok&&t.treasure?arrivalReward(t):''}
  <h3>Разгадка и контекст</h3><p>${txt(t.solution)}</p>
- ${current?btn('advance',next?(next.anchor===t.anchor?'Следующее задание':'Дальше · '+byId[next.anchor].short):'Завершить расследование','primary','flag'):btn('back','Вернуться','soft')}
+ ${current?btn('advance',demo&&t.order===3?'Завершить демо':next?(next.anchor===t.anchor?'Следующее задание':'Дальше · '+byId[next.anchor].short):'Завершить расследование','primary','flag'):btn('back','Вернуться','soft')}
  ${row('place:'+t.anchor,'book',byId[t.anchor].name,byId[t.anchor].media.audio?'Слушать об этом месте и смотреть фотографии':'История и источники')}
  <details><summary>Прочитать задание</summary><p>${txt(t.story)}</p>${t.clue?`<blockquote>${txt(t.clue)}</blockquote>`:''}${t.image?`<img src="${asset(t.image)}" alt="${escapeHTML(t.alt)}">`:''}<p>${txt(t.task.question)}</p></details>
  ${audioBox(t)}${Visit.report(t.title,'Записка из прошлого · '+byId[t.anchor].name)}${sources(t)}${btn('note:'+t.anchor,'Записать мысль','plain','note')}`
@@ -423,13 +428,14 @@ function openTask(){
 function advance(){
  const last=stepBy(s.inspect)
  if(!last||screen!=='result:'+last.stopId)return
+ if(demo&&last.order>=3)return Plans.finish('sample')
  s.inspect=null;s.active=true;s.view=''
  if(!step()){
   s.finished=true;s.badge=true;s.active=false;save()
   stopGPS();toMap();openPanel('end');return
  }
  save();toMap()
- if(step().anchor===last.anchor)openTask()
+ if(step().anchor===last.anchor||Prep.pref.where==='home'||demo)openTask()
  else{focusTarget();checkNearby();Trail.signal()}
 }
 function finishView(){
@@ -462,22 +468,26 @@ function offlineText(){
  if(offlineReady)return 'Карта и тексты доступны офлайн.'
  if(!navigator.onLine)return 'Нет сети. Открываются только сохранённые материалы.'
  if(!('serviceWorker' in navigator)||!window.isSecureContext)return 'Автономное сохранение требует HTTPS или localhost.'
- return 'Кэш ещё не подтверждён. Перед прогулкой оставьте страницу открытой при подключении к сети.'
+ return 'Сохраняем карту и тексты. Оставьте страницу открытой и дождитесь подтверждения.'
 }
 function settings(){
- return `<h1>Тропы Мурома</h1>${Desk.packRow()}
- <div class="viewOption">${row('format:390','fit','Вид на телефоне','Открыть узкую версию на компьютере')}</div>
- ${row('theme',s.night?'sun':'moon',s.night?'Дневной режим':'Вечерний режим','Карта и чтение')}
- ${row('size','size',s.enlarged?'Обычный размер текста':'Увеличить текст','Главы, задания и справки')}
- ${row('gps','gps','Геолокация',gpsLabel())}${demo?(accurate()?row('weak','gps','Слабый GPS','Проверить неточную позицию в демо'):row('approach','gps','Вернуть точную позицию','У текущей цели'))+row('exitDemo','walk','Выйти из демо'):row('demo','locate','Попробовать дома','Демо без GPS. Результат не сохраняется.')}
-
- ${row('jtab:notes','note','Заметки и экспорт') }
- <h3>Как пользоваться картой</h3><p>Двигайте карту пальцем и меняйте масштаб щипком. Прицел возвращает к вашей позиции, рамка показывает весь центр. Роза ветров поворачивает карту по курсу, если телефон передаёт направление движения.</p>
+ return `<h1>Тропы Мурома</h1>
+ ${row('edit25','compass','Изменить мои предпочтения','Подготовить прогулку')}
+ ${Prep.pref.done?row('suggest25','routes','Моя подборка','Вернуться к рекомендациям'):''}
+ ${Desk.packRow()}
+ ${row('gps','gps','Геолокация',gpsLabel())}
+ ${demo?row('exitDemo','walk','Выйти из демо'):row('demo','walk','Попробовать дома','Три задания без сохранения')}
+ ${row('jtab:notes','note','Заметки и экспорт')}
+ <details class="rare25"><summary>Дополнительно</summary>
+ ${row('clip:'+(s.last||'bank'),'headphone','Своя озвучка','Запись с устройства')}
+ ${row('fit','fit','Показать весь центр')}${row('compass','compass','Ориентация карты','По курсу движения, если он доступен')}
+ <div class="viewOption">${row('format:390','fit','Вид на телефоне','Открыть узкую версию на компьютере')}</div></details>
+ <h3>Как пользоваться картой</h3><p>Двигайте карту пальцем и меняйте масштаб щипком. Прицел возвращает к вашей позиции. Весь центр и ориентация по курсу доступны в меню «Дополнительно».</p>
  <p>Числа со знаком «+» объединяют места. В квесте оранжевая метка отмечает текущую остановку, а галочки — пройденные. Пунктир показывает порядок открытий. Следующая цель появляется после разгадки.</p>
  ${tip('Дорожки на карте взяты из OpenStreetMap. Путь между заданиями ещё не проверен. Переходите дороги только по разрешённым переходам. Закрытые участки и неудобные спуски можно пропустить.')}
  <h3>Без сети</h3><p id="offline"></p><p>В полной версии на iPhone откройте ссылку в Safari и выберите «Поделиться» → «На экран Домой». На Android в меню Chrome выберите установку или добавление на главный экран.</p>
  <h3>Материалы</h3><p>Пять авторских приложений «Тропы Мурома». Повествование адаптировано для телефона. В карточках приведены источники. Обложки и рисунки созданы для игры. Они не изображают точный вид памятников. В аудиогиде использованы оригинальные записи, снимки и тексты «Троп Мурома». Для фотографий и звука нужен интернет.</p>
- <p>Карта центра и привязки — ${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}, ${link('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')}. Геозоны 35–45 м пока не проверены на месте. Логотип — из брендбука. Kurale и Manrope · SIL OFL.</p><small class="release24">Тропы Мурома · 2.4</small>`
+ <p>Карта центра и привязки — ${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}, ${link('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')}. Геозоны 35–45 м пока не проверены на месте. Логотип — из брендбука. Kurale и Manrope · SIL OFL.</p><small class="release24">Тропы Мурома · 2.5</small>`
 }
 function dismiss(){pending=null;$('#arrival').innerHTML=''}
 function stopGPS(state='off'){
@@ -574,7 +584,7 @@ function changeTab(k){
 }
 function action(button){
  let [a,id]=button.dataset.act.split(':')
- if(Desk.act(a,id))return
+ if(Plans.act(a,id)||Desk.act(a,id))return
  switch(a){
   case 'format':return format(+id)
   case 'home':if(Desk.preview)return Desk.endPreview();if(running()){toMap();return focusTarget()}walkMode=false;mini=false;return toMap(true)
@@ -594,7 +604,7 @@ function action(button){
   case 'reveal':button.nextElementSibling.hidden=false;button.remove();return
   case 'theme':case 'size':{
    const k=a==='size'?'enlarged':'night'
-   s[k]=!s[k];save();applyPreferences()
+   s[k]=!s[k];Prep.update(k==='night'?{theme:s.night?'night':'day'}:{big:s.enlarged});save();applyPreferences()
    if(screen==='settings')return renderPanel(true)
    for(const el of $$('.tools [data-act="theme"]')){
     el.innerHTML=icon(s.night?'sun':'moon');el.title=s.night?'Дневной режим':'Вечерний режим';el.setAttribute('aria-label',el.title)
@@ -639,18 +649,18 @@ function action(button){
    if(running()&&!steps.some(t=>t.anchor===id)){s.active=false;save();dismiss();toast('Свободная прогулка. Прогресс квеста сохранён.')}
    selected=id;mini=false;toMap();if(running()&&target()?.anchor===id)return bindGoal();map.focus(byId[id],Math.min(5.2,Math.max(2.4,map.scale*1.8)));return
   }
-  case 'demo':return screen==='settings'?Curtain.start(startDemo):startDemo()
+  case 'demo':return Plans.act('plan25','sample')
   case 'approach':if(screen)toMap();return fakeFix()
   case 'weak':toMap();return fakeFix(true)
   case 'exitDemo':return exitDemo()
   case 'manualMode':case 'stop':if(demo)return exitDemo();stopGPS();toMap();return
   case 'allow':if(id==='start')newQuest();else if(stack.at(-1)?.[0]==='book')back();else toMap();startGPS();return
   case 'locate':if(!pos)return openPanel('gps');if(!map.locate())toast('Ваша позиция вне карты центра Мурома.');return
-  case 'compass':if(!map.orient())toast('Север вверху. Для поворота нужен курс движения от GPS.');return
+  case 'compass':if(screen)toMap();if(!map.orient())toast('Север вверху. Для поворота нужен курс движения от GPS.');return
   case 'plus':map.zoom(1.55);return
   case 'minus':map.zoom(1/1.55);return
   case 'unselect':selected='';mini=false;return drawDock()
-  case 'fit':if(Desk.preview)return map.frameGoal(Desk.previewSpot());selected='';drawDock();if(overview||running())Trail.fit(map,currentPoints());else map.fit();return
+  case 'fit':if(screen)toMap();if(Desk.preview)return map.frameGoal(Desk.previewSpot());selected='';drawDock();if(overview||running())Trail.fit(map,currentPoints());else map.fit();return
   case 'arrive':if(pending){const p=pending.id;dismiss();if(running())openTask();else showPlace(p)}return
   case 'dismiss':return dismiss()
   case 'speed':case 'play':case 'seek':return playerAction(button,a,id)
@@ -664,6 +674,7 @@ async function boot(){
  });source=data.sources;routes=rr;steps=st
  byId=Object.fromEntries(places.map(p=>[p.id,p]))
  s=restore()
+ s.night=Prep.dark(Prep.pref);s.enlarged=Prep.pref.big
  if(s.inspect&&!stepBy(s.inspect))s.inspect=null
  if(s.started&&!step()&&!s.inspect)s.finished=true
  s.stars=s.stars.filter(id=>byId[id]);s.opened=s.opened.filter(id=>byId[id])
@@ -673,7 +684,7 @@ async function boot(){
  map=new MuromMap(base,walk,{pin:decorate,open:openGroup})
  applyPreferences()
  toMap()
- if(running()){bindGoal();if(!location.hash&&(s.inspect||s.view==='task:'+target()?.stopId))openTask()}
+ if(running())bindGoal()
  enableSwipe()
  let touch
  panel.addEventListener('touchstart',e=>{touch=e.touches.length===1&&e.target.closest('.panelbar')?e.touches[0].clientY:null},{passive:true})
@@ -706,10 +717,11 @@ async function boot(){
   if(!matchMedia('(min-width:840px)').matches&&!$('#viewSelector').hidden)format(0)
   drawDock();$('#atlas').inert=!!screen&&!isWide()
  })
+ Prep.ready()
  if(!storeOK)toast('Хранилище недоступно. Прогресс только до закрытия.')
  if(!window.BUNDLE&&'serviceWorker' in navigator&&window.isSecureContext){
   try{await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});await navigator.serviceWorker.ready;await Pocket.refresh();refreshStatus()}
   catch{offlineReady=false;refreshStatus()}
  }
 }
-boot().catch(err=>{console.error(err);Curtain.fail()})
+boot().catch(err=>{console.error(err);Prep.fail();Curtain.fail()})

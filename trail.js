@@ -6,7 +6,7 @@ const Trail=(()=>{
   return stops.map((p,i)=>({...p,state:goal?.id===p.id?'now':'visited',ordinal:i+1}))
        .sort((a,b)=>Number(b.state==='now')-Number(a.state==='now'))
  }
- function signal(){if(!matchMedia('(prefers-reduced-motion: reduce)').matches)try{navigator.vibrate?.(24)}catch{}}
+ function signal(){if(!(document.documentElement.classList.contains('less25')||matchMedia('(prefers-reduced-motion: reduce)').matches))try{navigator.vibrate?.(24)}catch{}}
  function symbol(p){
   const v={park:0,hill:1,gallery:2,square:3,couple:4,slope:5,spring:6,emb:7,ermak:14,ilya:15,zv:12,exhibit:2}
   const i=v[p.id],n=({bank:5,ann:4,nikola:7,asc:7,merchant:2,troits:4,kosma:7,smol:7,spas:4})[p.id]

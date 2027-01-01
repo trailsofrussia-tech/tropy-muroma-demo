@@ -89,7 +89,7 @@ function showMini(){
 }
 function landing(){return ''}
 function prologue(){return ''}
-const coverFiles={0:'river',1:'view02b.webp',2:'view03c.webp',4:'view05c.webp',6:'view07b.webp',11:'view10b.webp',12:'view09b.webp',15:'view16b.webp',17:'view18b.webp',21:'view20c.webp',25:'river',27:'view28b.webp',29:'domes',32:'view33b.webp'}
+const coverFiles=Host.coverFiles||{}
 function coverSource(i){return coverFiles[i]||city[i].pics.find(p=>!p.plan)?.src||'domes'}
 function coverHTML(src,cls=''){return src.endsWith('.webp')?`<img class="photo ${cls}" alt="" src="${src}">`:`<span class="mural ${src} ${cls}"></span>`}
 function pageCover(d){
@@ -116,14 +116,16 @@ function bodyNav(){
  if(d.quiz)a.push(['quiz','Задание','flag'])
  return `<div class="switch">${a.map(([name,label,i])=>btn('pane:'+name,label,pane===name?'sel':'',i,'aria-pressed="'+(pane===name)+'"')).join('')}</div>`
 }
+const sectionEnd=()=>!isStory()&&Host.stopAt(guided?'city':'listen',idx)
 const isLast=()=>idx===route(mode).length-1
 function advance(){
  if(guidedNow()){
   const testing=entry().quiz&&!answered(),task=testing&&pane!=='quiz'&&!isStory()
   if(testing)return task?'':btn('skip','Пропустить задание','textLink skip')
-  const what=isLast()?'Подвести итоги':idx<frontier(mode)?'Дальше':isStory()?'Следующая улика':'Следующая глава'
+  const what=sectionEnd()?'Закончить часть':isLast()?'Подвести итоги':idx<frontier(mode)?'Дальше':isStory()?'Следующая улика':'Следующая глава'
   return `<div class="turns">${idx?ctl('prev','back','Назад','secondary square'):''}${btn('next',what,'primary next','forward')}</div>`
  }
+ if(sectionEnd())return btn('next','Закончить подборку','primary roundWide','check')
  const next=route(mode)[idx+1]
  return `<div class="turns">${idx>0?ctl('prev','back','К предыдущей главе','secondary square'):''}${btn('next',`<span><small>${next?(isStory()?'Следующая улика':'Следующая глава'):'Финал'}</small>${next?next.name:'Подвести итоги'}</span>${icon('forward')}`,'primary next')}</div>`
 }
@@ -192,6 +194,7 @@ function go(to,auto=false){
   mode=m;if(isStory())guided=false
   if(guidedNow()){
    if(st.road[m]==null)setStage(m,0)
+   if(isStory()&&Host.homeMode&&phase(m)===frontier(m)*2)setStage(m,phase(m)+1)
    i=Math.min(i,frontier(m))
   }
   idx=i;scene='page';pane='photos'
@@ -234,6 +237,7 @@ function next(auto=false){
   const next=route(mode)[idx+1]
   setStage(mode,(idx+1)*2+(next?.poi===entry().poi?1:0))
  }
+ if(sectionEnd())return Host.finishPart(guided?'city':'listen')
  if(isLast())go('end')
  else go(mode+':'+(idx+1),auto&&!guidedNow())
 }
@@ -600,9 +604,9 @@ function act(a){
  case 'dismiss':unloadAudio();return showMini()
  case 'speed':case 'auto':return settings()
  case 'rate':st.speed=n;sound.playbackRate=n;save();if($('.speed'))$('.speed').textContent=n+'×';return closeAll()
- case 'autoSet':st.continuous=!!n;save();$('.auto')?.classList.toggle('active',!!n);if($('.tools [data-go="auto"]'))$('.tools [data-go="auto"]').innerHTML=icon('headphone')+(n?'Главы подряд':'После главы');closeAll();return notice(n?'Главы будут идти подряд':'Пауза после каждой главы')
+ case 'autoSet':st.continuous=!!n;Host.audioPref(st.continuous);save();$('.auto')?.classList.toggle('active',!!n);if($('.tools [data-go="auto"]'))$('.tools [data-go="auto"]').innerHTML=icon('headphone')+(n?'Главы подряд':'После главы');closeAll();return notice(n?'Главы будут идти подряд':'Пауза после каждой главы')
  case 'pane':return switchPane(arg)
- case 'size':st.large=!st.large;document.body.classList.toggle('large',st.large||large24);save();return
+ case 'size':Host.setLarge(!large24);return
  case 'pick':return selectAnswer(n)
  case 'reveal':return guidedNow()?confirmSkip(false):resolve('shown')
  case 'observe':return resolve('seen')
@@ -672,7 +676,7 @@ window.Guide24={
  play(){play()},
  pause(){sound.pause()},
  stop(){unloadAudio();showMini()},
- style(n,b){dark24=n;large24=b;document.documentElement.classList.toggle('night24',n);document.body.classList.toggle('large',b||st.large);if(map){map.night=n;map.redraw()}}
+ style(n,b){dark24=n;large24=b;st.large=b;st.continuous=!Host.quiet;document.documentElement.classList.toggle('less25',Host.less);document.documentElement.classList.toggle('night24',n);document.body.classList.toggle('large',b||st.large);if(map){map.night=n;map.redraw()}}
 }
 window.tourLoaded=true;$('#pre').hidden=true
 

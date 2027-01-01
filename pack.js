@@ -6,7 +6,7 @@ const Pocket=(()=>{
  const fmt=n=>(n/1e6).toLocaleString('ru-RU',{maximumFractionDigits:1})+' МБ'
  const supported=()=>window.isSecureContext&&'caches' in window&&'serviceWorker' in navigator
  const groups={sound:'Аудио · 35 глав',photos:'Фотографии и улики'}
- let have=new Set(),busy='',cancel=null,error='',ready=false,loading=null
+ let have=new Set(),busy='',cancel=null,error='',ready=false,visibleSubset=[]
  const names=g=>Object.keys(PACK24).filter(n=>n.endsWith('.mp3')===(g==='sound'))
  const size=ls=>ls.reduce((a,n)=>a+PACK24[n],0)
  function block(g){
@@ -14,7 +14,7 @@ const Pocket=(()=>{
   const label=all?'Доступно офлайн':busy===g?'Загрузка…':part?'Скачано частично':'Нужен интернет'
   const prog=size(done)/size(media)
   const name=g==='sound'?'Скачать аудио заранее':'Скачать фотографии и улики'
-  return `<div class="pack24"><b>${groups[g]}</b><span>${label}</span>
+  return `<div class="pack24" data-pack="${g}"><b>${groups[g]}</b><span>${label}</span>
    <progress max="1" value="${prog}" aria-label="${groups[g]}"></progress>
    <small>${done.length} из ${media.length} · ${fmt(size(done))} из ${fmt(size(media))}</small>
    ${busy===g?btn('pack:stop','Остановить','soft'):all?btn('pack:remove-'+g,'Удалить загрузку','plain'):btn('pack:'+g,part?'Докачать · '+fmt(size(media)-size(done)):name,g==='sound'?'primary':'soft','save')}
@@ -27,41 +27,83 @@ const Pocket=(()=>{
   const n=names('sound').filter(k=>have.has(k)).length
   return (ready?'Карта и тексты доступны офлайн':'Подготовка к прогулке')+' · '+(n===35?'аудио скачано':n?'аудио '+n+'/35':'аудио '+fmt(size(names('sound'))))
  }
+ function subset(list,later){
+  visibleSubset=list
+  if(!supported())return '<small>Сохранение на этом устройстве недоступно. Для записей и фотографий понадобится интернет.</small>'
+  if(!list.length)return ''
+  const done=list.filter(v=>have.has(v)),remaining=size(list)-size(done),count=list.filter(v=>v.endsWith('.mp3')).length
+  const label=(count?'Аудио и фотографии':'Фотографии и иллюстрации')+' · '+fmt(size(list))
+  if(!remaining)return `<div class="done25" role="status">${icon('check')}<span>Материалы скачаны<small>${label}</small></span></div>`
+  const msg=busy==='route'?(ready?'Загружаем…':'Сохраняем карту и тексты…'):later?'Скачать можно позже в меню.':done.length?'Продолжите с места остановки.':'Только для выбранной прогулки.'
+  return `<div class="down25"><b>${label}</b><small role="status">${msg}</small>
+   ${done.length||busy==='route'?`<progress value="${size(done)}" max="${size(list)}" aria-label="Загружено"></progress><small>${done.length} из ${list.length} · осталось ${fmt(remaining)}</small>`:''}
+   ${busy?btn('pack:stop','Остановить загрузку','plain'):later?btn('subset25','Скачать сейчас','plain'):`<div class="dual25">${btn('subset25',done.length?'Докачать':'Скачать материалы','soft')}${btn('laterPack25','Скачать позже','soft')}</div>`}
+   ${error.startsWith('route')?'<small role="alert">'+error.slice(5)+'</small>':''}</div>`
+ }
+ // Keep the stop button connected between pointerdown and pointerup.
+ function progress(){
+  for(const g of Object.keys(groups)){
+   const bar=document.querySelector('[data-pack="'+g+'"] progress')
+   if(!bar)continue
+   const list=names(g),done=list.filter(n=>have.has(n))
+   bar.value=size(done)/size(list)
+   bar.nextElementSibling.textContent=done.length+' из '+list.length+' · '+fmt(size(done))+' из '+fmt(size(list))
+  }
+  const bar=document.querySelector('#subset25 progress')
+  if(bar){
+   const done=visibleSubset.filter(n=>have.has(n))
+   bar.value=size(done)
+   bar.nextElementSibling.textContent=done.length+' из '+visibleSubset.length+' · осталось '+fmt(size(visibleSubset)-size(done))
+  }
+  document.querySelectorAll('[data-pack-summary]').forEach(x=>x.textContent=summary())
+ }
  function draw(){
+  if(document.querySelector('#subset25'))Plans.refreshBox()
   const el=document.querySelector('#packRows')
   if(el){el.innerHTML=Object.keys(groups).map(block).join('');el.querySelectorAll('button').forEach(b=>b.disabled=!!busy&&b.dataset.act!=='pack:stop')}
   const p=document.querySelector('#offline');if(p)p.textContent=offlineText()
   document.querySelectorAll('[data-pack-summary]').forEach(x=>x.textContent=summary())
  }
- async function refresh(){
-  if(!supported()||busy)return
+ async function refresh(force=false){
+  if(!supported()||(busy&&force!==true))return
   try{
    const c=await caches.open(filename)
    const all=new Set((await c.keys()).map(x=>x.url))
-   if(!busy)have=new Set(Object.keys(PACK24).filter(n=>all.has(absolute(n))))
+   if(!busy||force===true)have=new Set(Object.keys(PACK24).filter(n=>all.has(absolute(n))))
    const reg=await navigator.serviceWorker.getRegistration()
    const core=(await caches.keys()).find(x=>x.startsWith('tropy-murom-'+base.href+'-'))
    if(core&&reg?.active&&navigator.serviceWorker.controller){
     const cc=await caches.open(core)
-    ready=(await Promise.all(['pack.js','index.html','listen.html','map.json','note.json','tour-data.js','visit.js','frame24.js'].map(x=>cc.match(absolute(x))))).every(Boolean)
+    ready=(await Promise.all(['pack.js','index.html','prepare.css','prepare.js','plans.js','listen.html','map.json','note.json','tour-data.js','visit.js','frame24.js'].map(x=>cc.match(absolute(x))))).every(Boolean)
    }else ready=false
   }catch{ready=false}
   offlineReady=ready;draw()
  }
- async function run(g){
+ async function run(g,files=null){
   if(g==='stop'){cancel?.abort();return}
   if(busy||!supported())return
   const remove=g.startsWith('remove-')
   if(remove)g=g.slice(7)
-  if(!Object.hasOwn(groups,g))return
+  if(!Object.hasOwn(groups,g)&&!(g==='route'&&files?.length))return
   if(remove&&!confirm('Удалить скачанные файлы с этого устройства? Прогресс и заметки сохранятся.'))return
   await refresh()
   if(busy)return
-  if(!remove&&!ready){toast('Офлайн-карта ещё готовится. Попробуйте через несколько секунд.');return}
   busy=g;cancel=new AbortController();error='';draw()
   try{
+   if(!remove&&!ready){
+    let timer
+    const signal=cancel.signal
+    await Promise.race([
+     navigator.serviceWorker.ready,
+     new Promise(resolve=>{timer=setTimeout(resolve,30000);signal.addEventListener('abort',resolve,{once:true})})
+    ])
+    clearTimeout(timer)
+    if(signal.aborted)return
+    await refresh(true)
+    if(!ready){error=g+'Не удалось сохранить карту. Проверьте сеть и повторите загрузку.';return}
+   }
    const cache=await caches.open(filename)
-   for(const f of names(g)){
+   for(const f of files||names(g)){
     if(cancel.signal.aborted)break
     const u=absolute(f)
     if(remove){await cache.delete(u);have.delete(f)}
@@ -73,13 +115,13 @@ const Pocket=(()=>{
      await cache.put(u,new Response(data,{headers:{'Content-Type':f.endsWith('.mp3')?'audio/mpeg':'image/webp','Content-Length':String(data.size),'Accept-Ranges':'bytes'}}))
      have.add(f)
     }
-    draw()
+    progress()
    }
-   if(!remove&&!cancel.signal.aborted)toast(groups[g]+' · сохранено на устройстве')
+   if(!remove&&!cancel.signal.aborted)toast((groups[g]||'Материалы прогулки')+' · сохранено на устройстве')
   }catch(e){if(!cancel.signal.aborted)error=g+(e.name==='QuotaExceededError'?'Недостаточно места. Освободите память и продолжите.':'Загрузка прервалась. Проверьте сеть и продолжите с этого места.')}
   finally{busy='';cancel=null;draw();await refresh()}
  }
  if(supported())navigator.serviceWorker.addEventListener('controllerchange',()=>refresh())
- return {summary,card,run,refresh}
+ return {summary,card,run,refresh,subset,download:files=>run('route',files)}
 })()
 

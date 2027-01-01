@@ -115,7 +115,7 @@ class MuromMap{
   if(pos.heading==null)this.oriented=false
   this.rotation=this.oriented?-pos.heading*Math.PI/180:0
   const to=Core.project(pos),start=performance.now(),from=this.pixel||to
-  const duration=matchMedia('(prefers-reduced-motion: reduce)').matches||Math.hypot(to[0]-from[0],to[1]-from[1])>160?0:590
+  const duration=(document.documentElement.classList.contains('less25')||matchMedia('(prefers-reduced-motion: reduce)').matches)||Math.hypot(to[0]-from[0],to[1]-from[1])>160?0:590
   const render=t=>{
    if(pos!==this.pos)return
    const k=duration?Math.min(1,(t-start)/duration):1

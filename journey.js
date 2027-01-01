@@ -35,7 +35,7 @@ const Curtain=(()=>{
   }catch{}
   window.seenOpening24=true
   if(active)return
-  const v=view(),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
+  const v=view(),reduce=(document.documentElement.classList.contains('less25')||matchMedia('(prefers-reduced-motion: reduce)').matches)
   const ticket=active={loaded:false,go:reduce,done}
   v.hidden=false;v.classList.add('opening');shell.inert=true
   const status=$('#loadState'),bar=$('#loadTrack'),skipButton=$('#bypass')
@@ -95,17 +95,22 @@ function enableSwipe(){
  },{passive:true})
 }
 function walkDock(){
- const cards=places.slice().sort((a,b)=>localFix()?distance(a)-distance(b):a.guideOrder-b.guideOrder).slice(0,3)
- return `<section class="wander feature"><div class="wander-head"><h3>${localFix()?'Рядом со мной':'Свободная прогулка'}</h3>
- ${btn('tab:book','Все '+places.length,'small','search')}</div>
- <div class="suggestions">${cards.map(p=>`<button data-act="place:${p.id}">${emblem(p)}<b>${p.short}</b>${localFix()?`<small>${fmt(distance(p))}</small>`:''}</button>`).join('')}</div>
+ const plan=Plans.walk,near=localFix()
+ const all=plan?plan.ids.map(k=>byId[k]):places.slice().sort((a,b)=>a.guideOrder-b.guideOrder)
+ if(near)all.sort((a,b)=>distance(a)-distance(b))
+ const cards=all.slice(0,3)
+ return `<section class="wander feature"><div class="wander-head"><h3>${plan?'Моя подборка':near?'Рядом со мной':'Свободная прогулка'}</h3>
+ ${plan?btn('stops25','Все '+all.length,'small','more'):btn('tab:book','Все '+places.length,'small','search')}</div>
+ <div class="suggestions" style="grid-template-columns:repeat(${cards.length},minmax(0,1fr))">${cards.map(p=>`<button data-act="place:${p.id}">${emblem(p)}<b>${p.short}</b>${localFix()?`<small>${fmt(distance(p))}</small>`:''}</button>`).join('')}</div>
  <div class="wander-end">${btn('walkEnd',hasQuest()?'Вернуться к квесту':'К маршрутам','plain','routes')}${localFix()?'<small>По прямой</small>':''}</div></section>`
 }
-function goWalk(){
+function goWalk(plan=null){
+ Plans.setWalk(plan)
  Desk.end()
  if(demo)exitDemo(true)
  s.active=false;save();walkMode=true;mini=false;dismiss();toMap(true)
  if(localFix())map.locate()
+ else if(plan?.start)map.frameGoal(byId[plan.start])
  checkNearby()
 }
 function journeyDock(t){

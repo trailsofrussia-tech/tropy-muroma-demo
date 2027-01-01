@@ -5,7 +5,7 @@
 <script>
 if(window===window.top||new URLSearchParams(location.search).get('frame')!=='24'){
  const go=/^#(?:story|trail|free|(?:story|city|trail)-[0-9]+|end-(?:story|trail|city))$/.test(location.hash)?location.hash:'#listen'
- location.replace('./?v=24'+go)
+ location.replace('./?v=25'+go)
 }else document.documentElement.classList.add('embedded24')
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -15,12 +15,12 @@ if(window===window.top||new URLSearchParams(location.search).get('frame')!=='24'
 <title>Муром сквозь века · Тропы Мурома</title>
 <link rel="icon" href="mark.png"><link rel="apple-touch-icon" href="icon192.png">
 <link rel="preload" href="kurale.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="tour.css?v=24">
-<script defer src="icons.js?v=24"></script><script defer src="core.js?v=24"></script><script defer src="map.js?v=24"></script>
-<script defer src="trail.js?v=24"></script>
-<script defer src="visit.js?v=24"></script><script defer src="tour-data.js?v=24"></script><script defer src="tour.js?v=24"></script>
-<link rel="stylesheet" href="trail.css?v=24"><link rel="stylesheet" href="visit.css?v=24">
-</head>
+<link rel="stylesheet" href="tour.css?v=25">
+<script defer src="icons.js?v=25"></script><script defer src="core.js?v=25"></script><script defer src="map.js?v=25"></script>
+<script defer src="trail.js?v=25"></script>
+<script defer src="visit.js?v=25"></script><script defer src="tour-data.js?v=25"></script><script defer src="tour.js?v=25"></script>
+<link rel="stylesheet" href="trail.css?v=25"><link rel="stylesheet" href="visit.css?v=25">
+<link rel="stylesheet" href="prepare.css?v=25"></head>
 <body>
 <div id="pre"><img src="mark.png" alt=""><h1>Тропы Мурома</h1><p role="status">Открываем путеводитель…</p><progress></progress></div>
 <main id="root"></main>

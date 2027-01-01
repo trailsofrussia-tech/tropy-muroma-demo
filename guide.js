@@ -162,8 +162,6 @@ function applyPreferences(){
  document.documentElement.classList.toggle('night',!!s.night)
  document.documentElement.classList.toggle('large-type',!!s.enlarged)
  document.querySelector('meta[name="theme-color"]').content=s.night?'#1a1b30':'#fdf8ee'
- $('#theme').innerHTML=icon(s.night?'sun':'moon')
- $('#theme').setAttribute('aria-label',s.night?'Дневной режим':'Вечерний режим')
  if(map){map.night=s.night;map.redraw()}
 }
 

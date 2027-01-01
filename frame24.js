@@ -42,16 +42,16 @@ const Desk=(()=>{
    ${compact?'':`<span class="fee24">Бесплатно</span>${p?`<span class="ongoing24">${p}</span>`:''}`}</span></button>`
  }
  function home(){
-  const id=last(),r=pages[id]
-  if(id&&r)return `<div class="ret24">${eyebrow('В пути · '+progress(id))}<h2>${r.title}</h2><div class="actions">${btn(id==='note'?'resume':'trip:'+id,'Продолжить','primary','play')}${btn('tab:routes','Другие маршруты','soft','routes')}</div></div>`
-  const d=data()
-  if(d.open&&d.pos?.[d.id]>0&&TOUR.city[d.id]&&!d.done?.city)return `<div class="ret24">${eyebrow('Аудиогид · Глава '+(d.id+1)+' из 35')}<h2>${escapeHTML(TOUR.city[d.id].name)}</h2><div class="actions">${btn('listen:free','Продолжить','primary','play')}${btn('tab:routes','Другие маршруты','soft','routes')}</div></div>`
-  return `<div class="welcome24"><div class="pick24"><b>Выберите прогулку</b><span>Бесплатно</span></div><div class="grid24">${entry('city',true)}${entry('note',true)}</div>${btn('route:free','Свободная прогулка','all24','walk')}</div>`
+  const id=last(),r=pages[id],d=data(),saved=Prep.get('tropy.saved25')
+  if(saved.id)return row('savedPlan25','bookmark','Подготовить прогулку',Prep.titles[saved.id])
+  if(id&&r)return row(id==='note'?'resume':'trip:'+id,'forward','Продолжить · '+r.title,progress(id))
+  if(d.open&&d.pos?.[d.id]>0&&TOUR.city[d.id]&&!d.done?.city&&!track)return row('listen:free','headphone','Продолжить аудиогид',escapeHTML(TOUR.city[d.id].name))
+  return btn(Prep.pref.done?'suggest25':'edit25','Подготовить прогулку','prepMap25','compass')
  }
  const packRow=()=>`<button class="row" data-act="packs">${icon('save')}<span>Без интернета<small data-pack-summary>${Pocket.summary()}</small></span>${icon('more')}</button>`
  function tasks(){
   const coming=routes.filter(r=>!['ages','note'].includes(r.routeId))
-  return `<h1>Прогулки по городу</h1>${entry('city')}${entry('note')}${entry('brief')}
+  return `<div class="pickAgain25">${row(Prep.pref.done?'suggest25':'edit25','compass','Подготовить прогулку',Prep.pref.done?'Посмотреть мою подборку':'Подобрать по времени и интересам')}</div><h1>Прогулки по городу</h1>${entry('city')}${entry('note')}${entry('brief')}
    ${row('route:free','walk','Свободная прогулка','22 места · откуда угодно · бесплатно')}
    <h3>Истории для дома</h3>${row('listen:free','headphone','Слушать аудиогид','35 глав · 1 ч 53 мин · в любом порядке')}
    ${row('tab:headphone','book','Читать о Муроме','22 истории о городе и его жителях')}
@@ -60,14 +60,14 @@ const Desk=(()=>{
  }
  function actions(id){
   const resumable=progress(id),done=id==='note'?s.finished:phase(id)>=(id==='brief'?20:70)
-  if(resumable||done)return `<div class="sticky24">${btn(id==='note'?(done?'end':'resume'):'trip:'+id,done?'Посмотреть итоги':'Продолжить · '+resumable,'primary',done?'award':'forward')}</div>`
-  return `<div class="sticky24"><div class="start24">${btn('gps:'+(id==='note'?'start':id),'Начать на месте','primary','gps')}${btn(id==='note'?'manual':'trip:'+id,'Начать без GPS','soft')}</div></div>`
+  if(done)return `<div class="sticky24">${btn(id==='note'?'end':'trip:'+id,'Посмотреть итоги','primary','award')}</div>`
+  return `<div class="sticky24">${btn('plan25:'+id,Prep.pref.where==='home'&&id!=='free'?(id==='city'?'Слушать дома':'Открыть квест дома'):'Подготовить прогулку','primary','forward')}${resumable?btn(id==='note'?'resume':'trip:'+id,'Продолжить · '+resumable,'plain'):''}</div>`
  }
  function sheet(id){
   if(id==='free')return `${cover('river','Свободная прогулка · Бесплатно','Муром в своём темпе','22 истории · 22 места','stage-cover')}
   <p>Начните в любой точке. Выбирайте метки на карте или ищите места по эпохе. Время и расстояние зависят от вас.</p>
   ${tip('Для всей семьи. У набережной есть лестницы. Можно остаться наверху или открыть место из дома.')}
-  <p>Для первого запуска нужен интернет. Сохраните фото и звук заранее, если планируете идти без сети.</p>${packRow()}<div class="sticky24">${btn('free','Начать прогулку','primary','walk')}</div>`
+  <p>Для первого запуска нужен интернет. Сохраните фото и звук заранее, если планируете идти без сети.</p>${actions(id)}`
   const r=pages[id],p=TOUR.places[r.start],address=id==='note'?byId.bank.location:id==='brief'?'Окский парк · смотровая площадка':p.addr
   return `${cover(r.scene,r.kind+' · Бесплатно',r.title,r.subtitle,'tripCover24')}
    <div class="metrics24"><span>${icon('clock')}${r.duration}</span><span>${icon('walk')}${r.distance}</span></div>
@@ -168,6 +168,7 @@ const Desk=(()=>{
   if(!reading)return
   active=trip
   if(trip)rememberTrip(trip)
+  else if(hash?.startsWith('city-'))rememberTrip('listen')
   lastRoute=hash
   history.replaceState(null,'',location.pathname+location.search+(hash?'#'+hash:''))
  }
@@ -178,7 +179,7 @@ const Desk=(()=>{
     if(!ready){if(pending)toast('Не удалось открыть экскурсию. Проверьте сеть и повторите.');frame.removeAttribute('src');return}
     if(pending){const p=pending;pending=null;open(...p)}
    },{once:true})
-   frame.src='listen.html?frame=24'
+   frame.src='listen.html?frame=24&v=25'
   }
  }
  function switchTab(k){
@@ -222,7 +223,11 @@ const Desk=(()=>{
   }
   return true
  }
- return {act,home,load,launch,end,notes,hide,view,tasks,packRow,packPage,statement,modeTab,previewSpot,previewDock,endPreview,diaryAdd,rememberTrip,sheet,open,sound,status,switchTab,
+ const coverFiles={0:'river',1:'view02b.webp',2:'view03c.webp',4:'view05c.webp',6:'view07b.webp',11:'view10b.webp',12:'view09b.webp',15:'view16b.webp',17:'view18b.webp',21:'view20c.webp',25:'river',27:'view28b.webp',29:'domes',32:'view33b.webp'}
+ return {coverFiles,pages,act,home,load,launch,end,notes,hide,view,tasks,packRow,packPage,statement,modeTab,previewSpot,previewDock,endPreview,diaryAdd,rememberTrip,sheet,open,sound,status,switchTab,
+  get quiet(){return !!Prep.pref.quiet},get less(){return Prep.limited(Prep.pref)},get homeMode(){return Prep.pref.where==='home'},
+  audioPref:v=>Prep.sound(v),setLarge:b=>{s.enlarged=b;save();Prep.update({big:b});applyPreferences()},
+  stopAt:(id,n)=>Plans.stopAt(id,n),finishPart:id=>Plans.finish(id),
   go:k=>changeTab(k),stopAudio:()=>api()?.stop(),pauseAudio:()=>api()?.pause(),pref:()=>api()?.style(!!s.night,!!s.enlarged),
   get active(){return active},get preview(){return preview}}
 })()
