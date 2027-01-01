@@ -21,7 +21,26 @@ let st=initial(),persist=true
 try{Object.assign(st,JSON.parse(localStorage.getItem(storage)||'{}'))}catch{persist=false}
 if(!city[st.id])st.id=0
 if(!story[st.chapter])st.chapter=0
-function save(){try{localStorage.setItem(storage,JSON.stringify(st))}catch{if(persist)notice('Хранилище недоступно. Прогресс останется до закрытия страницы.');persist=false}}
+// Do not lose notes when the other route is open in another tab.
+let snapshot=JSON.parse(JSON.stringify(st))
+function save(){
+ try{
+  const fresh=JSON.parse(localStorage.getItem(storage)||'{}')
+  for(const field of ['notes','read','mark','pos','answers','done']){
+   const merged={...(fresh[field]||{})}
+   for(const id of new Set([...Object.keys(snapshot[field]||{}),...Object.keys(st[field]||{})])){
+    if(st[field][id]===snapshot[field][id])continue
+    if(st[field][id]===undefined)delete merged[id]
+    else merged[id]=st[field][id]
+   }
+   st[field]=merged
+  }
+  for(const f of ['id','chapter','large','continuous','speed','open']){
+   if(fresh[f]!==undefined&&st[f]===snapshot[f])st[f]=fresh[f]
+  }
+  localStorage.setItem(storage,JSON.stringify(st))
+  snapshot=JSON.parse(JSON.stringify(st))
+ }catch{if(persist)notice('Хранилище недоступно. Прогресс останется до закрытия страницы.');persist=false}}
 let mainGallery=null,sticky=false
 let timer,mode='city',idx=st.id,scene='home',pane='photos',current=-1,restored=false,activeGallery=[],imageIdx=0,expanded=false
 const entry=()=>route(mode)[idx], k=()=>key(mode,idx), answered=()=>st.answers[k()]
@@ -162,7 +181,7 @@ function go(to,auto=false){
  const hash=scene==='page'?mode+'-'+(idx+1):scene==='prologue'?'story':scene==='end'?'end-'+mode:''
  try{history.replaceState(null,'',location.pathname+location.search+(hash?'#'+hash:''))}catch{}
  render()
- if(auto&&scene==='page'&&!isStory())play()
+ if(auto&&scene==='page'&&!isStory()&&!isPlaying())play()
 }
 function next(auto=false){
  st.read[k()]=true;save()
@@ -189,13 +208,13 @@ function selectTrack(i){
 }
 function tick(){
  if(current<0)return
- const d=sound.duration||city[current].sec,n=restored?sound.currentTime:st.pos[current]||0
+ const d=sound.duration||city[current].sec,n=sound.ended?Math.round(d):restored?sound.currentTime:st.pos[current]||0
  const r=$('#scrub')
  if(r&&current===idx){
   r.max=d;r.value=n;r.style.setProperty('--pos',Math.min(100,n*100/d)+'%')
-  r.setAttribute('aria-valuetext',time(n)+' из '+time(d));$('#t0').textContent=time(n);$('#t1').textContent=time(d)
+  r.setAttribute('aria-valuetext',time(n)+' из '+time(Math.round(d)));$('#t0').textContent=time(n);$('#t1').textContent=time(Math.round(d))
  }
- if($('#miniTime'))$('#miniTime').textContent=time(n)+' / '+time(d)
+ if($('#miniTime'))$('#miniTime').textContent=time(n)+' / '+time(Math.round(d))
 }
 function updateSound(){
  $$('.mainPlay').forEach(b=>{b.innerHTML=icon(isPlaying()?'pause':'play');b.setAttribute('aria-label',isPlaying()?'Пауза':'Слушать');b.title=b.getAttribute('aria-label')})
@@ -259,6 +278,7 @@ function list(){
  if(sel&&sel.getBoundingClientRect().top>innerHeight-115)paper.scrollTop=Math.max(0,sel.offsetTop-205)
 }
 function diary(){
+ save()
  const entries=(m)=>route(m).map((d,i)=>{
   const id=key(m,i),note=st.notes[id],opened=st.read[id]
   if(!st.mark[id]&&!note&&!opened&&!st.answers[id])return ''
@@ -466,12 +486,14 @@ window.addEventListener('scroll',()=>{
  const on=!!(scene==='page'&&!isStory()&&current>=0&&$('.transport')?.getBoundingClientRect().bottom<60)
  if(sticky!==on){sticky=on;showMini();updateSound()}
 },{passive:true})
+window.addEventListener('hashchange',()=>init())
 window.addEventListener('pagehide',()=>{keepTime();sound.pause();stopWatch()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)keepTime()})
 function init(){
- const hash=decodeURIComponent(location.hash.slice(1)),target=hash.match(/^(city|story)-(\d+)$/)
+ const hash=location.hash.slice(1),target=hash.match(/^(city|story)-(\d+)$/)
  if(hash==='story')go('prologue')
  else if(target&&route(target[1])[Number(target[2])-1])go(target[1]+':'+(Number(target[2])-1))
+ else if(['end-city','end-story'].includes(hash)){mode=hash.slice(4);go('end')}
  else go('home')
  window.tourLoaded=true;$('#pre').hidden=true
  if(!persist)notice('Хранилище недоступно. Прогресс останется до закрытия страницы.')
