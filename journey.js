@@ -105,25 +105,28 @@ function goWalk(){
 function journeyDock(t){
  const p=byId[t.anchor],after=!!s.inspect,weak=!!pos&&!accurate(),near=!after&&accurate()&&distance(p)<=t.opening.radiusM
  const simulate=demo&&!near&&!after&&!weak
- const primary=after?'К разгадке':simulate?'Я у точки':near?'Открыть задание':'Открыть вручную'
+ const was=steps[t.order-2],last=was&&byId[was.anchor],arrived=s.view==='task:'+t.stopId||near
+ const primary=after?'К разгадке':simulate?'Я у точки':arrived?'К заданию':'Я на месте'
+ const prev=last&&last.id!==p.id?fmt(Core.distance(last,p))+' от прошлой точки по прямой':''
  const note=weak?'Позиция неточная. Если вы на месте, откройте задание вручную.':
   near?(p.id==='bank'?'Вы у берега Оки':'Вы у цели'):(simulate?'Демо · Нажмите «Я у точки», чтобы подойти.':
   ['spring','slope'].includes(p.id)?'Спускаться не нужно.':'')
- const meters=accurate()&&!near?`<span data-distance="${p.id}">${distanceText(p)}</span>`:''
+ const meters=`<span data-distance="${p.id}" data-empty="${prev}">${localFix()?distanceText(p):prev}</span>`
  return `<div class="feature progress ${near?'here':''}">
  <div class="wide">${cover(t.scene,t.volume,t.title,"","stage-cover")}</div>
- <button class="stage-head" data-act="timeline">${eyebrow((demo?'Демо · ':'')+stopLabel(t)+' · Задание '+t.order+'/'+steps.length)}${icon('layers')}</button>
+ <button class="stage-head" data-act="timeline">${eyebrow((demo?'Демо · ':'')+(after?'Разгадка':arrived?'На месте':was?'Цель открыта':'Начало тропы')+' · '+t.order+' из '+steps.length)}${icon('layers')}</button>
  <div class="bar"><span style="width:${100*count()/steps.length}%"></span></div>
  <div class="targetline"><button class="target" data-act="waypoint:${p.id}"><span>${p.name}</span>${icon('info')}</button></div>
  <div class="landmark">${escapeHTML(p.location)}</div>
  <div class="direction">${meters}${btn('target',locateTitle(),'aim','locate')}</div>
- ${note?`<div role="status" class="location-tip ${weak?'weak':''}">${note}</div>`:''}
+ ${!after&&arrived?`<div class="nowText"><b>${t.title}</b><span>${escapeHTML(t.story.slice(0,92).trim())}${t.story.length>92?'…':''}</span></div>`:''}
+ ${note&&!arrived?`<div role="status" class="location-tip ${weak?'weak':''}">${note}</div>`:''}
  <div class="actions">${btn(simulate?'approach':'task',primary,'primary',simulate?'walk':after?'check':'book')}${demo?btn('exitDemo','Выйти','soft exit-demo'):ctl('timeline','routes','Все задания','soft iconbtn')}</div>
  <div class="wide quick">${row('place:'+p.id,'pin','Об этом месте',p.location)}${row('free','walk','Свободная прогулка','Прогресс сохранится')}</div></div>`
 }
 function resumeQuest(){
  walkMode=false;s.active=true;save();mini=false;selected='';dismiss();toMap();focusTarget()
- if(s.inspect)openTask();else checkNearby()
+ if(s.inspect||s.view==='task:'+target()?.stopId)openTask();else checkNearby()
 }
 function bindGoal(){
  const t=target()
@@ -181,22 +184,22 @@ function routeCatalog(){
  return `<h1>Приключения</h1>
  <button data-act="listen" class="route-card live" style="width:100%;margin-bottom:12px">${panorama('river')}<span>${eyebrow('Аудиогид · Бесплатно')}<strong>Муром сквозь века</strong><span class="meta">${icon('headphone')}35 глав<b></b>1 ч 53 мин</span></span>${icon('more')}</button>
  <div class="catalog">${routeCard(routes[0])}</div>
- ${row('listen:story','journal','Записка · по версии бота','10 эпизодов с авторскими иллюстрациями')}
+ ${row('listen:story','journal','Записка · короткая версия','10 эпизодов с авторскими иллюстрациями')}
  <button class="walk-card" data-act="free">${art(8)}<span><b>Гулять самостоятельно</b><small>22 места · любой порядок</small></span>${icon('more')}</button>
  <h3>В подготовке</h3>
  ${routes.slice(1).filter(r=>r.routeId!=="ages").map(r=>`<button class="soon" data-act="route:${r.routeId}">${art(r.art)}<span><b>${r.title}</b><small>${r.era} · О маршруте</small></span>${icon('more')}</button>`).join('')}`
 }
 function questDetails(r){
  const action=s.started?`${btn(s.finished?'end':'resume',s.finished?'Посмотреть итог':'Продолжить · задание '+(stepBy(s.inspect)||step())?.order,'primary','routes')}${btn('replay','Пройти заново','plain','repeat')}`:
- `<div class="actions start-options">${btn('gps:start','С GPS','primary','gps')}${btn('manual','Вручную','soft','walk')}</div><small>С GPS подскажем, когда вы у цели. Вручную можно проходить в любом месте.</small>`
+ `<div class="actions start-options">${btn('gps:start','С GPS','primary','gps')}${btn('manual','Вручную','soft','walk')}</div><small>Разгадайте задание, чтобы увидеть следующую цель. GPS откроет сцену на месте. Вручную можно играть из дома.</small>`
  return `${cover('letter','Квест · '+r.era,r.title,routeMeta(r),'quest-title')}
  <div class="quest-summary"><p>${r.summary}</p>
  <div class="start-info">${icon('pin')}<span><strong>Старт · ${r.start}</strong><small>${byId.bank.location}</small></span></div>
  <div class="start-info">${icon('clock')}<span>Около 1 ч 45 мин на задания <small>Плюс время на переходы</small></span></div>
- <small class="access">У парка есть лестницы. К роднику спускаться не нужно.</small></div>
+ <small class="access">На пути есть лестницы. Все задания можно пройти без спуска к воде.</small></div>
  ${action}
  ${demo?btn('exitDemo','Выйти из демо','plain'):row('demo','locate','Попробовать дома','Демо без GPS. Результат не сохраняется.')}
- <details><summary>Как проходит прогулка</summary><p>${r.info}</p><p>Расстояния указаны по прямой. На карте видны городские дорожки. Полный пешеходный путь и доступность для колясок пока не проверены. Ориентируйтесь по знакам и переходам.</p></details>
+ <details><summary>Как проходит прогулка</summary><p>${r.info}</p><p>Расстояния указаны по прямой. Пунктир соединяет уже пройденные места. На карте видны городские дорожки. Полный пешеходный путь и доступность для колясок пока не проверены. Ориентируйтесь по знакам и переходам.</p></details>
  <p class="smallprint">Сюжетная адаптация · Приложение ${r.ref} · ${r.pages} стр.</p>`
 }
 function guideContents(){
@@ -206,7 +209,7 @@ function guideContents(){
  ${btn('read:'+p.id,(clip?'Слушать':goal?'Читать':s.last?'Продолжить':'Читать')+' · '+p.chapter,'primary',clip?'headphone':'book')}
  ${goal?btn('task',s.inspect?'К разгадке':'Открыть задание','soft','flag'):''}
  ${row('tab:book','search','Найти место','По названию, эпохе или маршруту')}
- ${row('listen','headphone','Муром сквозь века','35 озвученных глав и 18 вопросов')}<div class="toc"><h3>Все главы</h3><span>Начато глав · ${s.chapters.length} из ${places.length}</span></div>
+ ${goal?row('free','walk','Свободная прогулка','Вернуться на общую карту'):row('listen','headphone','Муром сквозь века','35 озвученных глав и 18 вопросов')}<div class="toc"><h3>${goal?'На моей тропе':'Все главы'}</h3><span>${scenes().length} мест</span></div>
  <small>${canHear()?'Наушниками отмечены главы с записью.':'Здесь собраны тексты об отдельных местах.'}</small>
  <div class="guide-list">${scenes().map(p=>`<button class="chapter" data-act="read:${p.id}"><span class="folio">${number2(p.guideOrder)}</span><span>${p.chapter}<small>${p.name}</small></span>${icon(LocalClips.src(p)?'headphone':s.chapters.includes(p.id)?'check':'more')}</button>`).join('')}</div>`
 }
@@ -230,33 +233,10 @@ function postcard(){
  <p class="smallprint">Можно также удерживать изображение, чтобы сохранить его на телефоне.</p>`
 }
 async function bindCard(){
- const input=$('#cardName'),preview=$('#cardPreview'),button=$('#takeCard'),paint=$('#frontispiece')
- const canvas=document.createElement('canvas'),g=canvas.getContext('2d')
- canvas.width=900;canvas.height=1320
- function compose(){
-  if(!input.isConnected)return
-  g.fillStyle='#171329';g.fillRect(0,0,900,1320)
-  if(paint.naturalWidth)g.drawImage(paint,0,paint.naturalHeight*.185,paint.naturalWidth,paint.naturalWidth*1.3,0,0,900,1170)
-  const gradient=g.createLinearGradient(0,0,0,1320)
-  for(const [x,c] of [[0,'#1b1935ca'],[.18,'#1b193500'],[.45,'#1b193500'],[.67,'#171329cf'],[.8,'#171329'],[1,'#171329']])gradient.addColorStop(x,c)
-  g.fillStyle=gradient;g.fillRect(0,0,900,1320)
-  g.strokeStyle='#ffcf80';g.lineWidth=2;g.strokeRect(25,25,850,1270)
-  g.textAlign='center'
-  function writeText(text,y,size,color='#ffedcd',face='Kurale'){
-   do{g.font=size--+'px '+face}while(size>19&&g.measureText(text).width>772)
-   g.fillStyle=color;g.fillText(text,450,y,778)
-  }
-  writeText('Т Р О П Ы   М У Р О М А',98,35,'#fff7e6','Manrope')
-  writeText('Записка из прошлого',905,72)
-  writeText('ЗНАТОК ЛЕТОПИСЕЙ',988,32,'#ffcb71','Manrope')
-  writeText(input.value.trim()||'Муром',1090,78)
-  writeText((demo?'Демо   ·   ':'')+'11 остановок   ·   Разгадано '+steps.filter(t=>s.answers[t.stopId]==='ok').length+' из '+steps.length,1210,31,'#ffdcac','Manrope')
-  button.href=preview.src=canvas.toDataURL('image/png')
- }
- await document.fonts?.ready
- await paint.decode?.().catch(()=>{})
- compose()
- input.oninput=()=>{clearTimeout(input.timer);input.timer=setTimeout(compose,120)}
+ const input=$('#cardName'),preview=$('#cardPreview'),button=$('#takeCard')
+ const text=(demo?'Демо   ·   ':'')+'11 остановок   ·   Разгадано '+steps.filter(t=>s.answers[t.stopId]==='ok').length+' из '+steps.length
+ async function compose(){button.href=preview.src=await Trail.souvenir(map.base,donePlaces(),'Записка из прошлого',text,input.value)}
+ input.oninput=()=>{clearTimeout(input.timer);input.timer=setTimeout(compose,130)}
  input.onchange=compose
+ await compose()
 }
-

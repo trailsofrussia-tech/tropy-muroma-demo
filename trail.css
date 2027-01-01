@@ -1,0 +1,141 @@
+/* Shared quest symbols. The bottom of the pin denotes its real map coordinate. */
+#atlas.traced #pins .map-pin{display:block;width:44px;min-width:0;height:44px;min-height:0;left:0;top:0;margin:-22px 0 0 -22px;padding:0;overflow:visible}
+#atlas.traced #pins .map-pin.now{z-index:4}
+#atlas.traced .medallion{position:absolute;inset:auto auto 34px 50%;display:grid;place-items:center;transform:translateX(-50%);width:71px;height:71px;border-radius:50%;border:4px solid #f59718;background:#fff9e9;box-shadow:0 0 0 2px #fff5d5,0 5px 15px #472b2254;color:#51468f}
+#atlas.traced .medallion:after{content:'';position:absolute;bottom:-13px;left:50%;transform:translateX(-50%);border:7px solid transparent;border-top:11px solid #f59718;border-bottom:none}
+#atlas.traced .medallion .sketch{display:block;position:static;width:59px;height:59px;border-radius:50%;object-fit:cover;mix-blend-mode:multiply}
+#atlas .medallion svg{width:37px;height:37px}
+#atlas.traced .endDot{position:absolute;top:15px;left:15px;width:14px;height:14px;background:#ff9e13;box-shadow:0 0 0 6px #ffa34750;border-radius:50%;border:2px solid #fff}
+#atlas.traced #pins .pintext{position:absolute;display:block;top:40px;left:50%;transform:translateX(calc(-50% + var(--shift,0px)));width:max-content;max-width:min(210px,67vw);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;background:#2c2743;box-shadow:0 3px 9px #2c274328;border-radius:9px;padding:7px 10px;font:730 13px/1.26 Manrope,Arial,sans-serif;text-shadow:none;-webkit-text-stroke:0;pointer-events:none}
+#atlas.traced .pastDot{position:absolute;top:9px;left:9px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#625d68;border:2px solid #fff9e9;color:#fff4d8;box-shadow:0 2px 6px #241a3438}
+#atlas.traced .pastDot svg{width:15px;height:15px;stroke-width:2.8}
+#atlas.traced .joined{position:absolute;top:0;left:27px;font-size:10px;font-weight:800;border-radius:9px;padding:3px;background:#fffaed;color:#514766;box-shadow:0 2px 5px #1f1b3d26}
+#atlas #walker{--compass-blue:#445fe2;position:absolute;width:20px;height:20px;left:0;top:0;margin:-10px 0 0 -10px;border:3px solid white;background:var(--compass-blue);border-radius:50%;box-shadow:0 0 0 7px #405ade36,0 1px 5px #14244177;pointer-events:none;z-index:5}
+#atlas #walker.uncertain{--compass-blue:#92724b}
+#atlas #walker svg{display:none}
+#atlas #walker span{position:absolute;inset:-14px;transform-origin:center;border:none;width:auto;height:auto;transform:rotate(var(--bearing))}
+#atlas #walker span:after{content:"";position:absolute;top:-3px;left:15px;border:6px solid transparent;border-top:none;border-bottom:10px solid var(--compass-blue)}
+#atlas #walker:not(.uncertain):after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid #425dd588}
+@media(prefers-reduced-motion:no-preference){
+ #atlas #walker:not(.uncertain):after{animation:beacon 2.3s infinite ease-out}
+ #atlas.traced .medallion{animation:inky .55s cubic-bezier(.15,.83,.32,1.3)}
+ @keyframes beacon{0%{opacity:1;transform:scale(.7)}100%{opacity:0;transform:scale(2.15)}}
+ @keyframes inky{0%{opacity:0;transform:translate(-50%,14px) scale(.5);filter:sepia(1)}100%{opacity:1;transform:translate(-50%,0) scale(1);filter:none}}
+}
+@media(max-height:700px){#atlas.traced .medallion{width:57px;height:57px}#atlas.traced .medallion .sketch{width:47px;height:47px}#atlas.traced #pins .pintext{font-size:11px}}
+
+
+.listenText{display:flex;color:var(--v,var(--deep));font-size:14px;min-height:44px;font-weight:780;justify-content:flex-start;gap:8px}
+.listenText svg{width:20px;height:20px}
+.onQuest #dock{border-radius:24px 24px 0 0;background:var(--paper)}
+.onQuest #dock .actions .primary{border-radius:14px}
+.onQuest #dock .direction{color:var(--deep);font-size:13px;font-weight:700}
+.onQuest #dock .direction span{flex:1;min-width:110px}
+.onQuest .bar{height:4px}
+.onQuest .bar span{background:var(--violet)}
+.onQuest .target {text-align:left}
+.nowText{background:color-mix(in srgb,var(--violet) 7%,var(--paper));border-radius:13px;padding:8px 12px;margin:6px 0 9px}
+.nowText b,.nowText span{display:block}
+.nowText span{font-size:13px;line-height:1.35;color:var(--muted)}
+.nowText b{font:400 20px/1.14 var(--serif)}
+.sheetSize{font-size:15px;min-height:44px;font-weight:730;color:var(--deep)}
+.sheetSize svg{width:17px}
+.paperFull .sheetSize svg{transform:rotate(180deg)}
+.summaryMap{padding:14px 19px}
+.summaryMap p{font-size:14px;margin:5px 0 12px}
+.fieldAlbum figure{margin:12px 0}
+.fieldAlbum img{border-radius:14px;max-width:100%;margin:auto}
+@container(max-width:839px) and (min-height:526px){
+ #shell.onQuest #dock{margin-top:-17px;max-height:46cqh}
+ #shell.onQuest .credits{bottom:22px}
+ #shell.onQuest #buttons{bottom:46px}
+ #shell.onQuest #dock .progress{padding:15px 20px 14px}
+ #shell.onQuest #dock .stage-head{min-height:31px}
+ #shell.onQuest #dock .target{font-size:clamp(25px,7cqw,31px);padding:4px 0}
+ #shell.onQuest #dock .landmark{font-size:15px;margin-bottom:4px}
+ #shell.onQuest #dock .actions{margin-top:5px}
+ #shell.onQuest #dock .actions .primary{min-height:52px}
+ #shell.storySheet #dock{display:none}
+ #shell.storySheet:not(.paperFull){--fold:clamp(214px,39cqh,414px)}
+ #shell.storySheet #atlas{grid-row:2;height:calc(var(--fold,100cqh) - var(--head) + 22px)}
+ #shell.storySheet:not(.paperFull) #panel{top:var(--fold);border-radius:24px 24px 0 0;box-shadow:0 -4px 12px #29223c19}
+ #shell.storySheet #panel .panelbar{padding:5px 12px 6px;touch-action:pan-x}
+ #shell.storySheet.paperFull #panel .panelbar{padding-top:calc(6px + env(safe-area-inset-top,0px))}
+ #shell.storySheet #panel .body{padding-top:12px}
+ #shell.storySheet #compass,#shell.storySheet .top-tools{display:none}
+ #shell.storySheet #buttons{bottom:auto;top:10px}
+ #shell.storySheet #buttons button[data-act="locate"]{display:none}
+ #shell.storySheet #buttons .round{margin-top:0}
+ #shell.storySheet #panel .taskcover{min-height:104px;--artmin:260px;margin-bottom:13px;border-radius:17px}
+ #shell.storySheet #panel .taskcover .caption{padding:16px}
+ #shell.storySheet #panel .taskcover .caption h1{font-size:26px;margin:4px 0}
+ #shell.storySheet #panel .taskcover .caption .eyebrow{font-size:10px;letter-spacing:.5px}
+ #shell.storySheet #panel .observation{margin:10px 0}
+ #shell.storySheet #panel .narrative p{margin:8px 0}
+}
+@container(max-width:839px) and (max-height:710px) and (min-height:526px){
+ #shell.onQuest #dock .progress{padding:8px 14px}
+ #shell.onQuest #dock .landmark{font-size:13px}
+ #shell.onQuest #dock .actions .primary{min-height:45px}
+ #shell.onQuest #dock .target{font-size:22px}
+ #shell.onQuest .nowText span{display:none}
+ #shell.onQuest #compass{display:none}
+ #shell.onQuest #buttons{bottom:42px}
+ #shell.onQuest #buttons .round[data-act=locate]{display:none}
+ #shell.storySheet:not(.paperFull){--fold:clamp(218px,38cqh,270px)}
+ #shell.storySheet #buttons .round{display:none}
+}
+@container(min-width:840px){.sheetSize .icon{display:none}.sheetSize{pointer-events:none}.onQuest #dock{border-radius:0}}
+
+
+/* Chapters and guided listening */
+.modeHelp{font-size:13px;font-weight:600;line-height:1.48;color:var(--muted);text-align:center;margin:10px auto 16px;max-width:38ch;text-wrap:balance}
+.stageGuide{padding-top:22px}
+.destination h2{font-size:clamp(21px,6.45vw,26px);margin:4px 0}
+.destination p,.completeMap p{font-size:14px;line-height:1.38;color:#63564b;margin-bottom:10px}
+.detailKicker{font-size:11.5px;text-transform:uppercase;letter-spacing:1.1px;font-weight:800;color:#554b99}
+.backToTrail{width:100%;background:#eeebfa;color:var(--v);font-size:14px}
+#atlasPane #mapDetail:has(.destination){max-height:36dvh;padding-top:13px;padding-bottom:9px}
+#atlasPane:has(.destination) #atlas{border-bottom:1px solid #d5c7b5}
+#mapDetail .primary,#mapDetail .secondary{min-height:47px}
+#mapAudio{display:flex;align-items:center;gap:4px;background:#28213f;color:#fff;padding:6px 12px 6px var(--pad)}
+#mapAudio .nowTrack{flex:1;align-items:flex-start;display:flex;flex-direction:column;text-align:left;overflow:hidden;font-size:14px;gap:4px}
+#mapAudio .nowTrack span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+#mapTimer{color:#ffcb83;font-weight:600}
+#mapAudio .jump{color:white;min-width:44px}
+#mapAudio .smallPlay{background:#ffbf62;color:#29223c}
+#mapAudio .smallPlay svg{fill:currentColor}
+#atlasPane .topbar b{font-size:clamp(14px,4.2vw,17px)}
+#atlasPane .topbar .textLink{font-size:14px}
+#postPreview img{border-radius:11px;max-height:60dvh;object-fit:contain;margin:0 auto 15px}
+.evidence{border-bottom:1px solid #ddd2c0;overflow-wrap:anywhere}
+.evidence summary{list-style:none;display:flex;align-items:center;gap:12px;min-height:66px;cursor:pointer;font-weight:750;line-height:1.33;padding:10px 0}
+.evidence summary::-webkit-details-marker{display:none}
+.evidence .num{font:20px/1 var(--title);color:var(--v);background:#eee9f6;display:grid;place-items:center;width:39px;height:39px;flex:none;border-radius:50%}
+.evidence small{display:block;color:var(--muted);font-size:13px;font-weight:530;margin-top:3px}
+.evidence summary>svg{margin-left:auto;color:var(--v)}
+.evidence[open] summary>svg{transform:rotate(180deg)}
+.memories{overflow-x:auto;display:flex;gap:8px;margin-bottom:9px}
+.memories button{flex:none}
+.memories img{height:115px;max-width:160px;object-fit:cover;border-radius:11px}
+.evidence p{font-size:15px;line-height:1.5}
+.evidence .privateNote{border-left:3px solid #e39735;padding:9px 13px;background:#f8edd8;white-space:pre-wrap}
+@media(max-height:640px){
+ #atlasPane .topbar{min-height:calc(46px + var(--top))}
+ #atlasPane #mapDetail:has(.destination){padding-block:8px;max-height:38dvh}
+ .destination p{font-size:13px;margin:4px 0 7px}
+ #gpsLine{padding-top:1px;padding-bottom:calc(1px + var(--bt))}
+ #atlasPane #buttons{bottom:24px}
+ #atlasPane #buttons button{height:39px;min-height:39px}
+}
+
+
+@media (max-height:635px) and (max-width:480px){
+ #root .homeHero{height:clamp(182px,33svh,204px)}
+ #root .homeHero .heroCopy{padding-block:12px}
+ #root .homeHero h1{font-size:33px;margin-block:6px}
+ #root .intro .address{margin-bottom:13px}
+ #root .intro>.modeHelp{margin:7px auto 10px;line-height:1.35}
+ #root .intro>.primary,#root .intro>.secondary{min-height:47px}
+}
+

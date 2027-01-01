@@ -42,19 +42,20 @@ const LocalClips=(()=>{
  }
  function page(id){
   if(item(id))selectedId=id
+  if(running()&&!scenes().some(p=>p.id===id)&&!steps.filter(readyStep).some(t=>t.stopId===id))selectedId=target().anchor
   const o=item(selectedId),local=record(o)
   const options=arr=>arr.map(x=>`<option value="${key(x)}" ${key(x)===selectedId?'selected':''}>${src(x)?'● ':''}${title(x)}</option>`).join('')
   return `<h2>Своя озвучка</h2><p>Выберите готовую аудиозапись с устройства. Её услышите только вы, файл остаётся в этом браузере.</p>
-   <label class="picker">Глава или этап<select id="clipSelect"><optgroup label="Гид">${options(scenes())}</optgroup><optgroup label="Записка из прошлого">${options(steps)}</optgroup></select></label>
+   <label class="picker">Глава или этап<select id="clipSelect"><optgroup label="Гид">${options(scenes())}</optgroup><optgroup label="Записка из прошлого">${options(steps.filter(readyStep))}</optgroup></select></label>
    ${local?`<div class="mynote">${escapeHTML(local.name)}<small>${local.persistent?'Сохранено в этом браузере':'До закрытия или обновления страницы'}</small></div>${audioBox(o,true)}
    ${o.id?btn('read:'+o.id,'Открыть главу','primary','book'):target()===o?btn('task','К заданию','primary','book'):''}
-   ${btn('removeClip:'+key(o),'Удалить местную копию','plain red')}`:o.media.audio?tip('К этой главе уже приложена авторская запись.'):`
+   ${btn('removeClip:'+key(o),'Удалить местную копию','plain red')}`:`
    <form id="clipForm"><label class="picker">Запись с устройства<input id="voiceFile" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.opus" required></label>
    <label class="picker">Текст этой записи <small>Если хотите добавить расшифровку</small><textarea id="voiceText" maxlength="16000" rows="3" placeholder="Необязательно"></textarea></label>
    ${db?'<label class="retain"><input type="checkbox" id="retain"> Хранить копию в этом браузере</label>':''}
    <small id="clipLife">По умолчанию запись доступна до закрытия или обновления страницы.</small>
    <button class="primary" type="submit">${icon('headphone')}Подключить запись</button></form>`}
-   ${entries.size?'<h3>Мои записи</h3>'+[...entries.keys()].map(id=>row('clip:'+id,'headphone',title(item(id)),escapeHTML(entries.get(id).name))).join(''):''}
+   ${entries.size?'<h3>Мои записи</h3>'+[...entries.keys()].filter(id=>!running()||revealed(id)||steps.filter(readyStep).some(t=>t.stopId===id)).map(id=>row('clip:'+id,'headphone',title(item(id)),escapeHTML(entries.get(id).name))).join(''):''}
    <p class="smallprint">Удобнее всего использовать MP3. Для включения авторской записи в общую версию понадобится добавить её в исходники.</p>`
  }
  function bind(){

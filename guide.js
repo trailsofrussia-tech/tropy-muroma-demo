@@ -2,7 +2,7 @@
    The player is mounted only for media actually supplied by the editor. */
 const number2=n=>String(n).padStart(2,'0')
 function timecode(n){return Math.floor(n/60)+':'+number2(Math.floor(n%60))}
-function scenes(){return [...places].sort((a,b)=>a.guideOrder-b.guideOrder)}
+function scenes(){return places.filter(p=>revealed(p.id)).sort((a,b)=>a.guideOrder-b.guideOrder)}
 function panorama(key,cls=''){
  return `<span class="panorama ${key} ${cls}" aria-hidden="true"><i></i></span>`
 }
@@ -15,7 +15,7 @@ function seal(symbol,won=true){
 function guideView(){return guideContents()}
 function readChapter(id,replace=false){
  const p=byId[id]
- if(!p)return
+ if(!p||!revealed(p.id))return
  if(!s.chapters.includes(id))s.chapters.push(id)
  s.last=id;remember(id);save();drawMap()
  openPanel('reader:'+id,replace)
@@ -44,9 +44,9 @@ function storyView(p){
 }
 function trophyShelf(){
  const all=steps.filter(t=>t.treasure)
- return `<section class="shelf"><div class="toc"><h3>Находки квеста</h3><span>${s.treasures.length} из ${all.length}</span></div>
+ return `<section class="shelf"><div class="toc"><h3>Находки квеста</h3><span>${all.filter(t=>s.treasures.includes(t.stopId)&&(!running()||s.answers[t.stopId]==='ok')).length} из ${all.length}</span></div>
  <div class="trove">${all.map(t=>{
-  const ok=s.treasures.includes(t.stopId)
+  const ok=s.treasures.includes(t.stopId)&&(!running()||s.answers[t.stopId]==='ok')
   return `<button ${ok?'data-act="treasure:'+t.stopId+'"':'disabled'} aria-label="${ok?t.treasure.name:'Закрыто, задание '+t.order}">${ok?prizeArt(t):seal('lock',false)}<span>${ok?t.treasure.name:'Задание '+t.order}</span></button>`
  }).join('')}</div><small>За разгадку отмеченного этапа вы получите находку. Пропущенные можно собрать при повторной игре.</small></section>`
 }
@@ -59,7 +59,7 @@ function audioBox(o,reader=false){
  const speed=[.75,1,1.25,1.5,2].map(n=>btn('speed:'+n,String(n).replace('.',',')+'×','small '+(n===(s.speed||1)?'sel':''))).join('')
  return `<section class="audio deck" data-key="${key}">
  <audio preload="none" src="${escapeHTML(asset(f))}"></audio>
- ${eyebrow(local?'Своя запись':'Аудиогид')}
+ ${eyebrow(local?'Своя запись':o.recordingTitle||'Аудиогид')}
  <div class="transport"><button data-act="seek:-15" aria-label="Назад на 15 секунд">${icon('repeat')}15</button>${btn('play','Слушать','listen','play')}<button data-act="seek:15" aria-label="Вперёд на 15 секунд">${icon('repeat')}15</button></div>
  <input type="range" min="0" max="1" value="0" step=".1" disabled aria-label="Позиция в записи">
  <div class="timecode"><span class="elapsed">0:00</span><span class="duration">–:––</span></div>
@@ -96,6 +96,7 @@ function bindAudio(){
    a.playbackRate=s.speed||1;sync()
   }
   a.onplay=()=>{
+   Trail.hush()
    if(!el.closest('#miniAudio')&&$('#miniAudio .deck')){
     const prior=$('#miniAudio .deck audio')
     prior.pause();prior.closest('.deck').remove();syncMini()
@@ -131,7 +132,7 @@ function syncMini(){
  if(!deck){host.replaceChildren();return}
  const id=deck.dataset.key,o=byId[id]||stepBy(id)
  if(!host.querySelector('.returnTrack')){
-  host.insertAdjacentHTML('afterbegin',btn('audioShow:'+id,escapeHTML(o.chapter||o.title),'returnTrack','headphone'))
+  host.insertAdjacentHTML('afterbegin',btn('audioShow:'+id,escapeHTML(o.recordingTitle||o.chapter||o.title),'returnTrack','headphone'))
   host.insertAdjacentHTML('beforeend',ctl('audioClose','close','Остановить и закрыть запись'))
  }
 }

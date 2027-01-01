@@ -169,6 +169,7 @@ class MuromMap{
  redraw(){if(!this.frame)this.frame=requestAnimationFrame(()=>{this.frame=null;this.draw()})}
  update(points,story,selected){
   if(!story)this.trackingGoal=null
+  this.root.classList.toggle('traced',!!story)
   this.points=points;this.story=story;this.selected=selected;this.redraw()
  }
  draw(){
@@ -220,6 +221,7 @@ class MuromMap{
   g.save();g.translate(1.6,3);fill('house',tone('#bf9d75'));fill('shrine',tone('#a8876f'));g.restore()
   fill('house',tone('#e2c39d'));stroke('house',tone('#c09e73'),Math.min(1.8,.74/z))
   fill('shrine',tone('#d89a68'));stroke('shrine',tone('#b07758'),1.8)
+  if(this.story&&this.past)Trail.line(g,this.past,z,this.night)
   if(this.pixel&&this.pos){
    const radius=this.pos.accuracy
    g.fillStyle=tone('#245ecd21');g.strokeStyle=tone('#245ecda9');g.lineWidth=1.4/z
@@ -294,11 +296,11 @@ class MuromMap{
    const full=p.id===this.selected||p.state==='now'||p.priority===1&&(!this.story||z>1.3)||z>1.7
    const clear=p.state==='now'||!blocked(x,y,42,76,15)
    if(p.state!=='now'&&p.id!==this.selected&&blocked(x,y,28,34,11))continue
-   const large=full&&clear&&(!this.story||p.state==='now'||z>1.65)
+   const large=full&&clear&&(!this.story||p.state==='now')
    const size=large?Math.min(h<340?57:87,Math.round((w<580?49:57)+z*28)):36
    if(me&&p.state!=='now'&&p.id!==this.selected&&Math.abs(me[0]-x)<size*.49+18&&Math.abs(me[1]-(y-size*.34))<size*.45+15)continue
    const group=groups.find(a=>Math.abs(a.x-x)<(a.size+size)*.47+3&&Math.abs((a.y-a.size*.32)-(y-size*.32))<(a.size+size)*.49+5)
-   if(group){group.ids.push(p.id);continue}
+   if(group){if(!this.story||group.p.state!=='now')group.ids.push(p.id);else if(Math.hypot(x-group.x,y-group.y)>42)groups.push({p,x,y,size,large,ids:[p.id]});continue}
    groups.push({p,x,y,size,large,ids:[p.id]})
   }
   boxes.unshift(...groups.map(({x,y,size})=>[x,y-size*.38,size+6,size+7]))
@@ -310,12 +312,13 @@ class MuromMap{
    if(!pin){pin=document.createElement('button');pin.id=pinId;this.pins.append(pin)}
    const bw=Math.min(160,p.short.length*(w<580?6.6:8)+9),bh=18
    let label=large||z>.8||(!this.story&&p.priority===2)||p.state==="next"
-   const textX=Math.max(6+bw/2,Math.min(w-6-bw/2,x))
+   const textX=this.story?Math.max(8+bw/2,Math.min(w-65-bw/2,x)):Math.max(6+bw/2,Math.min(w-6-bw/2,x))
    if(blocked(textX,y+23,bw/2,11,11)||Math.abs(x-textX)>30||y>h-49||y<18||y>h-(w<580?184:252)&&textX+bw/2>w-60)label=false
-   if(me&&Math.abs(me[0]-x)<37&&Math.abs(me[1]-y)<35&&p.state==='now')label=false
+   if(!this.story&&me&&Math.abs(me[0]-x)<37&&Math.abs(me[1]-y)<35&&p.state==='now')label=false
    if(label&&p.state!=='now'&&p.id!==this.selected){
     label=boxes.every(([u,v,r,s],i)=>groups[i]===a||Math.abs(textX-u)>(bw+r)/2-3||Math.abs(y+12+bh/2-v)>(bh+s)/2-2)
    }
+   if(this.story)label=p.state==='now'&&x>=0&&x<=w&&y<h-57&&y>16
    if(label)boxes.push([textX,y+12+bh/2,bw,bh])
    const html=this.handlers.pin(p,large,ids.length,label)
    if(pin._html!==html||pin._state!==p.state||pin._chosen!==(p.id===this.selected)){
