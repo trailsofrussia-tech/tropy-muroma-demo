@@ -10,7 +10,7 @@ const LocalClips=(()=>{
  const title=o=>o.id?'Гид '+number2(o.guideOrder)+' · '+o.chapter:'Квест · этап '+number2(o.order)
  function detach(id){
   const old=entries.get(id)
-  if(old){URL.revokeObjectURL(old.url);entries.delete(id)}
+  if(old){if($('#miniAudio .deck')?.dataset.key===id)releasePlayer('mini');URL.revokeObjectURL(old.url);entries.delete(id);markTab(tab)}
  }
  function attach(row,persistent){
   if(!item(row.id))return
@@ -71,7 +71,7 @@ const LocalClips=(()=>{
    busy=true
    try{
     if(retain)await transact(store=>store.put(row))
-    attach(row,retain);delete s.tracks[id];save()
+    attach(row,retain);markTab(tab);delete s.tracks[id];save()
     if(form.isConnected)openPanel('recordings:'+id,true)
     toast('Запись подключена. Нажмите «Слушать».')
    }catch{toast('Не удалось подключить файл. Попробуйте небольшую запись без сохранения копии.')}

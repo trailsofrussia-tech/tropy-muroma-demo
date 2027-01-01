@@ -12,7 +12,7 @@ const eyebrow=t=>`<div class="eyebrow">${t}</div>`
 const tip=(s,type='')=>`<div class="tip ${type}">${icon('info')}<div>${s}</div></div>`
 const row=(a,i,t,s='')=>`<button class="row" data-act="${a}">${icon(i)}<span>${t}${s?`<small>${s}</small>`:''}</span>${icon('more')}</button>`
 const link=(url,title)=>`<a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(title)}</a>`
-const tabs=[['map','Карта'],['routes','Маршруты'],['headphone','Гид'],['book','Места'],['journal','Дневник']]
+const tabs=[['map','Карта'],['routes','Приключения'],['headphone','Гид'],['journal','Дневник']]
 const shell=$('#shell'),panel=$('#panel'),dock=$('#dock')
 const uid='tropy.murom.2'+(window.TEST_STORAGE||'')
 let places,byId,steps,routes,source,map,s,storeOK=true,mini=false,selected='',screen='',stack=[],tab='map',q='',era='',filter='',journalTab='finds'
@@ -24,7 +24,7 @@ const target=()=>running()?stepBy(s.inspect)||step():null
 const count=()=>steps.filter(t=>s.answers[t.stopId]).length
 const routeBy=id=>routes.find(r=>r.routeId===id)
 const distance=p=>pos?Core.distance(pos,p):Infinity
-const distanceText=p=>pos?fmt(distance(p))+' по прямой':''
+const distanceText=p=>accurate()?fmt(distance(p))+' по прямой':pos?'Позиция неточная':''
 const asset=path=>(window.BUNDLE?.assets[path]||path)
 const get=async name=>{
  if(window.BUNDLE)return window.BUNDLE.data[name]
@@ -61,8 +61,8 @@ function currentPoints(){
 }
 function decorate(p,large,n,label){
  const sym=p.state==='locked'?'lock':p.state==='visited'?'check':p.state==='now'?'flag':p.ordinal?'pin':typeof p.art==='string'?p.art:'pin'
- let big=large&&typeof p.art==='number'
- return `${big?art(p.art):''}<span class="dot ${big?'tiny':''}">${p.ordinal&&p.state!=='visited'&&p.state!=='locked'?p.ordinal:icon(sym)}</span>${n>1?`<span class="amount">+${n-1}</span>`:''}${label?`<span class="pintext">${p.short}</span>`:''}`
+ let big=large&&(typeof p.art==='number'||p.id in illustrations)
+ return `${big?emblem(p):''}<span class="dot ${big?'tiny':''}">${p.ordinal&&p.state!=='visited'&&p.state!=='locked'?p.ordinal:icon(sym)}</span>${n>1?`<span class="amount">+${n-1}</span>`:''}${label?`<span class="pintext">${p.short}</span>`:''}`
 }
 function drawMap(){
  map.update(currentPoints(),running(),selected)
@@ -81,7 +81,8 @@ function pinClick(id){
 function showPlace(id){if(pending?.id===id&&!running())dismiss();remember(id);drawMap();openPanel('place:'+id)}
 function markTab(k){
  tab=k
- $('nav').innerHTML=tabs.map(([key,t])=>`<button data-act="tab:${key}" ${tab===key?'aria-current="page"':''}>${icon(key)}<span>${t}</span></button>`).join('')
+ const audio=canHear()
+ $('nav').innerHTML=tabs.map(([key,t])=>`<button data-act="tab:${key}" ${tab===key||tab==='book'&&key==='headphone'?'aria-current="page"':''}>${icon(key==='headphone'&&!audio?'book':key)}<span>${key==='headphone'&&audio?'Аудиогид':t}</span></button>`).join('')
 }
 function gpsLabel(){
  if(demo)return pos?.accuracy>35?'Демо · ±'+Math.ceil(pos.accuracy)+' м':'Демо · без GPS'
@@ -97,12 +98,12 @@ function refreshStatus(){
  const el=$('#status')
  el.innerHTML=icon(demo?'walk':'gps')+gpsLabel()
  el.className='pill '+(demo?'demo':pos&&pos.accuracy<=35?'tracking':'')
- $('#mode').innerHTML=icon(running()?'routes':'walk')+(running()?'Квест':'Прогулка')
- $('#mode').title=running()?'Открыть этапы':'Режим прогулки'
+ $('#mode').innerHTML=icon(running()?'routes':'pin')+(running()?'Квест':'Места')
+ $('#mode').title=running()?'Открыть задания':'Выбор места'
  for(const el of $$('[data-distance]')){
   let p=byId[el.dataset.distance]
   el.textContent=pos?distanceText(p):(el.dataset.empty||'')
-  if(pos&&el.dataset.empty&&map.inside(pos)&&distance(p)>Math.max(pos.accuracy,12)){
+  if(localFix()&&el.dataset.empty&&distance(p)>Math.max(pos.accuracy,12)){
    const [x,y]=Core.project(p),[a,b]=Core.project(pos)
    el.textContent+=' · '+['С','СВ','В','ЮВ','Ю','ЮЗ','З','СЗ'][(Math.round(Math.atan2(x-a,b-y)*4/Math.PI)+8)%8]
   }
@@ -111,11 +112,12 @@ function refreshStatus(){
  if($('#offline'))$('#offline').textContent=offlineText()
 }
 function routeMeta(r){
+ if(r.status==='pilot')return `<span class="meta">${icon('pin')}11 остановок<b></b>${icon('flag')}19 заданий</span>`
  return `<span class="meta">${icon('clock')}${r.minutes?time(r.minutes):'Время уточняется'}<b></b>${icon('flag')}${stages(r.count)}</span>`
 }
 function focusedDock(p){
  const reading=s.last===p.id
- return `<div class="focus-strip"><button data-act="${reading?'read:':'place:'}${p.id}">${art(p.art)}
+ return `<div class="focus-strip"><button data-act="${reading?'read:':'place:'}${p.id}">${emblem(p)}
  <span><strong>${p.name}</strong><small data-distance="${p.id}" data-empty="${reading?'Вернуться к главе':'Открыть карточку'}"></small></span></button>
  ${ctl('unselect','close','Снять выделение')}</div>
  <div class="wide summary-place">${cover(p.scene,p.era,p.chapter,'','stage-cover')}
@@ -123,13 +125,14 @@ function focusedDock(p){
  ${btn('read:'+p.id,'Читать в гиде','primary','book')}${row('place:'+p.id,'pin','Карточка места')}${row('note:'+p.id,'note','Оставить заметку')}</div>`
 }
 function miniDock(){
- return `<button class="mini" data-act="expand">${art(0)}<span>${running()?byId[target().anchor].name:s.started&&!s.finished?'Продолжить квест':'Записка из прошлого'}</span>${icon('up')}</button>`
+ return `<button class="mini" data-act="expand">${walkMode?art(8):art(0)}<span>${walkMode?'Свободная прогулка':running()?byId[target().anchor].name:s.started&&!s.finished?'Продолжить квест':'Записка из прошлого'}</span>${icon('up')}</button>`
 }
 function dockHTML(){
  const r=routes[0], t=target(), playing=running()&&t, finished=s.finished
- if(!playing&&selected&&byId[selected])return focusedDock(byId[selected])
  if(mini&&!isWide())return miniDock()
+ if(!playing&&selected&&byId[selected])return focusedDock(byId[selected])
  const fold=ctl('fold','down','Свернуть','fold')
+ if(!playing&&walkMode)return fold+walkDock()
  if(!playing){
   const state=finished?'Квест завершён':s.started?'Пройдено '+count()+' из '+steps.length:'Квест · '+r.era
   return `${fold}<div class="feature adventure">
@@ -137,19 +140,10 @@ function dockHTML(){
   <span class="lead-copy">${eyebrow(state)}<strong>Записка <br>из прошлого</strong>${routeMeta(r)}</span>
   </button>
   <div class="adventure-info"><p class="wide">${r.summary}</p>
-  <div class="actions">${btn(finished?'end':s.started?'resume':'route:note',finished?'Итоги квеста':s.started?'Продолжить квест':'Начать квест','primary',finished?'award':'routes')}${btn('tab:headphone','Гид','soft guide-link','headphone')}</div></div></div>
-  <div class="wide quick"><h3>Свободная прогулка</h3>${row('tab:book','compass','Выбрать место','22 истории на карте') }${row('tab:routes','layers','Все маршруты','Пять сюжетов о Муроме')}</div>`
+  <div class="actions">${btn(finished?'end':s.started?'resume':'route:note',finished?'Итоги квеста':s.started?'Продолжить квест':'Начать квест','primary',finished?'award':'routes')}${btn('free','Гулять','soft guide-link','walk')}</div></div></div>
+  <div class="wide quick"><h3>Свободная прогулка</h3>${row('tab:book','compass','Выбрать место','22 истории на карте') }${row('tab:routes','layers','Все маршруты','1 квест доступен · 4 в подготовке')}</div>`
  }
- const p=byId[t.anchor],after=!!s.inspect, next=steps.find(x=>x.order>t.order&&x.anchor!==p.id)
- return `${fold}<div class="feature progress"><div class="wide">${cover(t.scene,t.volume,t.title,"","stage-cover")}</div>
- <button class="stage-head" data-act="timeline">${eyebrow((demo?'Демо · ':'')+'Этап '+number2(t.order)+' из '+steps.length)}${icon('layers')}</button>
- <div class="bar"><span style="width:${100*count()/steps.length}%"></span></div>
- <div class="targetline"><button class="target" data-act="target"><span>${p.name}</span>${icon('locate')}</button>${ctl('waypoint:'+p.id,'info','Ориентир и доступ','pointinfo')}</div>
- ${['spring','slope'].includes(p.id)?'<small class="caution">Спускаться не нужно. Откройте главу вручную.</small>':''}
- <div class="subline"><span data-distance="${p.id}" data-empty="Вручную"></span>${next?`<span>Далее · ${byId[next.anchor].short}</span>`:''}</div>
- ${demo&&!after?`<div class="demoline">${btn('approach','Я у точки','small','walk')}${btn('weak','Слабый GPS','small')}${btn('exitDemo','Выйти','small')}</div>`:''}
- <div class="actions">${btn('task',after?'К разгадке':!pos||pos.accuracy>35||distance(p)>t.opening.radiusM?'Открыть вручную':'Открыть задание','primary','book')}${ctl('timeline','routes','Все этапы','soft iconbtn')}</div>
- <div class="wide quick">${row('place:'+p.id,'pin','Об этом месте',p.location)}${row('free','walk','Свободная прогулка','Прогресс сохранится')}</div></div>`
+ return fold+journeyDock(t)
 }
 function isWide(){return $('#viewport').clientWidth>=840}
 function format(width){
@@ -168,7 +162,9 @@ function format(width){
  map.resize()
 }
 function drawDock(){
+ dock.dataset.fix=fixSignature()
  dock.innerHTML=dockHTML()
+ dock.scrollTop=0
  shell.classList.toggle('compact',mini&&!isWide())
  drawMap();refreshStatus()
 }
@@ -177,7 +173,7 @@ function toMap(reset=false){
  stack=[];screen='';panel.hidden=true;panel.innerHTML='';selected=reset?'':selected
  shell.classList.remove('reading');dock.inert=false
  document.querySelector('header').inert=false;document.querySelector('#atlas').inert=false
- markTab('map');drawDock()
+ markTab('map');drawDock();syncMini()
  if(reset)map.fit()
 }
 function openPanel(what,replace=false){
@@ -200,6 +196,7 @@ function renderPanel(keep=false){
  document.querySelector('#atlas').inert=!isWide()
  panel.innerHTML=`<div class="panelbar">${ctl('back','back','Назад')}<b>${heading}</b>${ctl('close','close','К карте')}</div><div class="body">${content}${!storeOK?tip('Браузер заблокировал хранилище. Состояние доступно только до закрытия страницы.','warn'):''}</div>`
  if(type==='recordings')LocalClips.bind()
+ if(type==='postcard')bindCard()
  if(type==='book')listPlaces()
  if(type==='task')bindTask()
  if(type==='note')bindNote(id)
@@ -216,9 +213,8 @@ function page(type,id,p,r){
   case 'headphone':return ['Гид по Мурому',guideView()]
   case 'reader':return ['Глава '+number2(p.guideOrder)+' / '+places.length,storyView(p)]
   case 'treasure':return ['Моя находка',treasureView(stepBy(id))]
-  case 'routes':return ['Маршруты',`<h1>Пять историй Мурома</h1>
-   <div class="catalog">${routes.map(routeCard).join('')}</div>
-   ${btn('free','Свободная прогулка','soft','walk')}`]
+  case 'routes':return ['Приключения',routeCatalog()]
+  case 'postcard':return ['Открытка',postcard()]
   case 'route':return ['Об истории',routeView(r)]
   case 'book':return ['Места',book()]
   case 'place':return ['История места',placeView(p)]
@@ -228,14 +224,13 @@ function page(type,id,p,r){
   case 'task':return ['Записка из прошлого',taskView(stepBy(id))]
   case 'result':return ['Записка из прошлого',resultView(stepBy(id))]
   case 'past':return ['Открытые главы',`<h2>${p.name}</h2>${steps.filter(t=>t.anchor===id&&s.answers[t.stopId]).map(t=>row('result:'+t.stopId,'check',t.title)).join('')}${row('place:'+id,'book','История места')}`]
-  case 'locked':return ['Впереди',`<div class="hero">${art(p.art)}</div><h2>${p.name}</h2><p>Этот этап откроется по ходу сюжета. Сейчас вас ждёт ${byId[target().anchor].name}.</p>${btn('target','К текущему месту','primary','locate')}${row('place:'+id,'book','Карточка места','Можно читать вне квеста')}`]
-  case 'waypoint':return ['Остановка',`<div class="place-title">${art(p.art)}<h2>${p.name}</h2></div><p>${txt(p.location)}</p><p data-distance="${p.id}"></p>${p.warning?tip(txt(p.warning)):''}<p>Расстояние и сторона света указывают на ориентир по прямой. По пути сверяйтесь с городскими указателями и переходами. При плохом сигнале откройте главу вручную.</p>${btn('target','Показать метку','soft','locate')}${btn('task','Открыть задание','primary','book')}${sources(p)}`]
+  case 'locked':return ['Впереди',`<div class="hero">${emblem(p)}</div><h2>${p.name}</h2><p>Этот этап откроется по ходу сюжета. Сейчас вас ждёт ${byId[target().anchor].name}.</p>${btn('target','К текущему месту','primary','locate')}${row('place:'+id,'book','Карточка места','Можно читать вне квеста')}`]
+  case 'waypoint':return ['Остановка',`<div class="place-title">${emblem(p)}<h2>${p.name}</h2></div><p>${txt(p.location)}</p><p data-distance="${p.id}"></p>${p.warning?tip(txt(p.warning)):''}<p>Расстояние и сторона света указывают на ориентир по прямой. По пути сверяйтесь с городскими указателями и переходами. При плохом сигнале откройте главу вручную.</p>${btn('target','Показать на карте','soft','locate')}${btn('task','Открыть задание','primary','book')}${sources(p)}`]
   case 'recordings':return ['Мои записи',LocalClips.page(id)]
   case 'removeClip':return ['Мои записи',`<h2>Отключить запись?</h2><p>Копия и её расшифровка исчезнут из путеводителя. Сам файл на телефоне останется.</p>${btn('eraseClip:'+id,'Удалить копию','danger')}${btn('back','Отмена','plain')}`]
   case 'settings':return ['О путеводителе',settings()]
   case 'gps':return ['Геолокация',gpsView(id)]
   case 'end':return ['Финал',finishView()]
-  case 'mode':return ['Свободная прогулка',`<div class="hero">${art(8)}</div><h2>Муром в своём темпе</h2><p>Нажмите на рисунок или метку на карте. Число рядом показывает, сколько ещё мест есть в этой группе. Читайте истории и добавляйте заметки в дневник.</p>${btn('close','К карте','primary','map')}${row('tab:book','book','Все места')}${row('tab:routes','routes','Сюжетные маршруты')}`]
   case 'replay':return ['Начать сначала',`<h2>Повторить квест?</h2><p>Ответы текущего прохождения сотрутся. Заметки, открытые места и полученная награда останутся.</p>${btn('confirmReplay','Начать заново','primary','repeat')}${btn('back','Отмена','plain')}`]
   case 'delete':return ['Заметки',`<h2>Удалить все заметки?</h2><p>Отменить это действие нельзя. Перед удалением можно сохранить копию.</p>${btn('export','Скачать копию','soft','save')}${btn('confirmDelete','Удалить заметки','danger')}${btn('back','Отмена','plain')}`]
  }
@@ -247,12 +242,11 @@ function routeCard(r){
  <span>${eyebrow(state)}<strong>${r.title}</strong>${routeMeta(r)}</span>${icon('more')}</button>`
 }
 function routeView(r){
- const pilot=r.status==='pilot'
- return `${cover(r.scene,r.era+' · '+(pilot?'Доступен':'В подготовке'),r.title,routeMeta(r))}
+ if(r.status==='pilot')return questDetails(r)
+ return `${cover(r.scene,r.era+' · В подготовке',r.title,routeMeta(r))}
  <p>${r.summary}</p><p class="start">${icon('pin')}<b>Старт · ${r.start}</b></p>
- ${pilot?(s.started?`${btn(s.finished?'end':'resume',s.finished?'Посмотреть итог':'Продолжить с этапа '+(target()?.order||step()?.order||steps.length),'primary','routes')}${btn('replay','Пройти заново','plain','repeat')}`:`${btn('gps:start','Пройти с GPS','primary','gps')}${btn('manual','Пройти без GPS','soft','walk')}<p class="smallprint">Вручную можно играть из дома. Приближение к точке ничего не запустит без нажатия.</p>${demo?'':btn('demo','Демо с имитацией GPS','plain','locate')}`):row('related:'+r.routeId,'book','Места из этой истории','Что уже можно посмотреть')}
- ${tip(r.info)}<details><summary>Время и условия прогулки</summary><p>${r.minutes?'Время — сумма этапов по таблице, без гарантии длительности переходов.':'Сумма известных этапов — '+time(r.knownMinutes)+'. Полное время пока неизвестно.'} Длина пешего пути, сложность и доступность для колясок не проверены.</p>${pilot?'<p>На карте пронумерованы 11 остановок. Пунктир отмечает отдельные дорожки по OpenStreetMap. Это не непрерывный трек. Расстояния считаются по прямой. Соблюдайте местные ограждения и знаки.</p>':''}</details>
- <p class="smallprint">Приложение ${r.ref} · ${r.pages} стр. · ${pilot?'Сюжетная адаптация для прогулки':'Доступно только описание'}</p>`
+ ${row('related:'+r.routeId,'book','Места из этой истории','Что уже можно посмотреть')}
+ ${tip(r.info)}<p class="smallprint">Приложение ${r.ref} · ${r.pages} стр. · Доступно только описание. Время указано без переходов.</p>`
 }
 function sources(o){
  return `<details><summary>Источники и привязка</summary><p>«Тропы Мурома» · ${o.citation?'Приложения '+o.citation:'Приложение А, с. '+o.pages}</p>
@@ -269,23 +263,23 @@ function book(){
 }
 function listPlaces(){
  const list=places.filter(p=>(!era||p.era===era)&&(!filter||p.routeIds.includes(filter))&&Core.normalize([p.name,p.short,p.location,p.history].join(' ')).includes(Core.normalize(q)))
- if(pos)list.sort((a,b)=>distance(a)-distance(b))
+ if(accurate())list.sort((a,b)=>distance(a)-distance(b))
  $('#num').textContent=plural(list.length,['место','места','мест'])
  $('#results').innerHTML=list.map(p=>placeRow(p)).join('')||`<p>Ничего не найдено.</p>${btn('reset','Сбросить фильтры','soft')}`
 }
 function placeRow(p,action,sub){
- return `<button class="place-row" data-act="${action||'place:'+p.id}">${art(p.art)}<span><b>${p.name}</b><small>${sub||p.era}${pos?' · '+distanceText(p):''}</small></span>${icon(s.stars.includes(p.id)?'bookmark':'more')}</button>`
+ return `<button class="place-row" data-act="${action||'place:'+p.id}">${emblem(p)}<span><b>${p.name}</b><small>${sub||p.era}${pos?' · '+distanceText(p):''}</small></span>${icon(s.stars.includes(p.id)?'bookmark':'more')}</button>`
 }
 function placeView(p){
  const star=s.stars.includes(p.id),photo=p.media.image
  const nearby=places.filter(v=>v.id!==p.id).sort((a,b)=>Core.distance(a,p)-Core.distance(b,p)).slice(0,2)
  const t=target()
- return `${cover(p.scene,p.era,p.name,'','place-cover')}
+ return `${placeCover(p,p.era,p.name,'place-cover')}
  <div class="location">${escapeHTML(p.location)} <span data-distance="${p.id}"></span></div>
  <div class="actions">${btn('focus:'+p.id,'На карте','soft','map')}${ctl('star:'+p.id,'bookmark',star?'Убрать из избранного':'В избранное','soft iconbtn '+(star?'sel':''))}${ctl('note:'+p.id,'note','Заметка','soft iconbtn')}</div>
  ${t?.anchor===p.id?btn('task','К заданию','primary','flag'):''}
  <p class="reading-text">${txt(p.history)}</p>
- ${photo?`<figure class="${photo.endsWith('.jpg')?'poster':''}"><img src="${asset(photo)}" alt="${photo==='rotunda.webp'?'Парковая ротонда':p.name}"><figcaption>Брендбук «Тропы Мурома» · с. ${photo.endsWith('.jpg')?5:9}</figcaption></figure>`:''}
+ ${photo?`<small>Снимок из брендбука «Тропы Мурома» · с. ${photo.endsWith('.jpg')?5:9}</small>`:''}
  ${p.warning?tip(txt(p.warning)):''}${row('read:'+p.id,LocalClips.src(p)?'headphone':'book',p.chapter,LocalClips.src(p)?'Слушать и читать':'Читать главу гида') }${sources(p)}
  ${s.notes[p.id]?`<h3>Моя заметка</h3><div class="mynote">${txt(s.notes[p.id])}</div>`:''}${btn('note:'+p.id,s.notes[p.id]?'Изменить заметку':'Добавить заметку','plain','note')}
  <h3>Рядом на карте</h3>${nearby.map(v=>placeRow(v,null,fmt(Core.distance(v,p))+' от этого места')).join('')}`
@@ -313,10 +307,10 @@ function journal(){
  const empty=journalTab==='stars'?'Нажмите на закладку в карточке места, чтобы сохранить его здесь.':'Откройте место на карте или в списке. Здесь появится его история.'
  return `<h1>Мой дневник</h1>
  ${demo?tip('Это учебное прохождение. При выходе из демо вернётся ваш основной дневник.'):''}
- <div class="award ${s.badge?'won':''}">${seal(s.badge?"award":"compass")}<div>${eyebrow(s.badge?'Получена награда':'Мои открытия')}<h3>${s.badge?'Знаток летописей':s.opened.length+' из '+places.length+' мест'}</h3><small>${s.badge?'За прохождение «Записки из прошлого»':'Завершите квест, чтобы получить знак.'}</small></div></div>
- ${s.started?row(s.finished?'end':'timeline','routes','Записка из прошлого',count()+' из '+steps.length+' этапов'):''}
- ${journalTab==='finds'?trophyShelf():''}
+ <div class="award ${s.badge?'won':''}">${seal(s.badge?"award":"compass")}<div>${eyebrow(s.badge?'Получена награда':'Мои открытия')}<h3>${s.badge?'Знаток летописей':'Открыто мест · '+s.opened.length+' из '+places.length}</h3><small>${s.badge?'Открыто мест · '+s.opened.length+' из '+places.length:'Завершите квест, чтобы получить знак.'}</small></div></div>
+ ${s.started?row(s.finished?'end':'timeline','routes','Записка из прошлого',count()+' из '+steps.length+' заданий'):''}
  <div class="seg">${[['finds','Находки'],['stars','Избранное'],['notes','Заметки']].map(([id,t])=>btn('jtab:'+id,t,'small '+(journalTab===id?'sel':''))).join('')}</div>
+ ${journalTab==='finds'?trophyShelf():''}
  ${journalTab==='notes'?`${btn('note:general','Общая заметка','soft','note')}${notes.map(([id,text])=>row('note:'+id,'note',byId[id]?.name||'Впечатления',txt(text.slice(0,95)))).join('')}
  ${notes.length?`${btn('export','Скачать заметки','plain','save')}${btn('delete','Очистить заметки','plain red')}`:'<p>Для заметки о конкретном месте откройте его карточку.</p>'}`:
  `${ids.length?[...ids].reverse().map(id=>placeRow(byId[id])).join(''):`<p>${empty}</p>${btn('tab:book','Найти место','soft','search')}`}`}
@@ -324,10 +318,10 @@ function journal(){
 }
 function timeline(){
  const t=stepBy(s.inspect)||step()
- return `${cover("letter","Записка из прошлого",count()+" из "+steps.length+" этапов","11 остановок","stage-cover")}
+ return `${cover("letter","Записка из прошлого",count()+" из "+steps.length+" заданий","11 остановок","stage-cover")}
  ${s.finished?btn('end','Итоги квеста','primary','award'):btn('resume','Продолжить квест','primary','routes')}
  ${running()?btn('free','Свободная прогулка','plain','walk'):''}
- <p class="smallprint">Пунктир отмечает доступные в данных карты фрагменты дорожек. Полный пешеходный путь не проверен.</p>
+ <p class="smallprint">На карте показаны остановки и городские дорожки. Полный пешеходный путь пока не проверен.</p>
  ${steps.map(v=>{
  const done=s.answers[v.stopId],now=t===v
  return `${v.volume!==steps[v.order-2]?.volume?'<h3 class="volume">'+v.volume+'</h3>':''}<button class="stage ${now?'active':''}" ${done?'data-act="result:'+v.stopId+'"':now?'data-act="resume"':'disabled'}><span>${v.order}</span><div>${done||now?v.title:byId[v.anchor].name}<small>${done?(done==='ok'?'Разгадано':'Пропущено')+' · '+byId[v.anchor].short:now?'Сейчас · '+byId[v.anchor].short:'Закрыто'}</small></div>${icon(done==='skip'?'forward':done?'check':now?'flag':'lock')}</button>`
@@ -341,8 +335,10 @@ function taskView(t){
  else controls=`<form id="answerForm">${t.pairs.map((k,j)=>`<label class="pair">${escapeHTML(k)}<select required><option value="">Выберите</option>${t.variants.map((v,i)=>`<option value="${i}" ${String(i)===draft?.[j]?'selected':''}>${escapeHTML(v)}</option>`).join('')}</select></label>`).join('')}<button class="primary">Проверить пары</button></form>`
  const clue=t.clue?`<details class="clue" ${t.order===6||t.order===2?'open':''}><summary>${t.clueTitle||'Путевая заметка'}</summary><blockquote>${txt(t.clue)}</blockquote></details>`:''
  const reveal=t.reveal?`<section class="reveal">${btn('reveal','Проявить чернила','soft','sun')}<blockquote hidden>${txt(t.clue)}</blockquote></section>`:clue
- return `${cover(t.scene,(demo?'Демо · ':'')+'Этап '+number2(t.order)+' / '+steps.length+' · '+p.short,t.title,'','taskcover')}
- <div class="narrative"><div class="story-tools">${eyebrow('Сюжет · '+t.volume)}${typeSwitch()}</div><p>${txt(t.story)}</p></div>
+ return `${cover(t.scene,(demo?'Демо · ':'')+'Задание '+number2(t.order)+' / '+steps.length+' · '+p.short,t.title,'','taskcover')}
+ ${(!steps[t.order-2]||steps[t.order-2].anchor!==p.id)?observe(p):''}
+ <div class="narrative"><div class="story-tools">${eyebrow('Сюжет · '+t.volume)}${typeSwitch()}</div><p>${txt(t.order===1?t.story.split('»')[0]+'».':t.story)}</p></div>
+ ${t.order===1?openLetter(t):''}<div id="afterMail" ${t.order===1&&draft!=='unsealed'?'hidden':''}>
  ${t.image?`<figure><img alt="${escapeHTML(t.alt)}" src="${asset(t.image)}"><figcaption>Приложение А · с. 5</figcaption></figure>`:''}
  ${reveal}${LocalClips.src(t)?audioBox(t):''}<h3 class="question">${txt(a.question)}</h3>
  <div class="options ${t.image?'number-options':''}">${controls}</div>
@@ -350,9 +346,12 @@ function taskView(t){
  <div class="actions">${btn('hint','Подсказка','plain','hint')}${btn('skip','Пропустить','plain')}</div>
  <div id="help" ${s.hints[t.stopId]?'':'hidden'}>${tip(txt(a.hint))}</div>
  ${!LocalClips.src(t)?audioBox(t):''}<p class="smallprint">${pos&&distance(p)<=t.opening.radiusM&&pos.accuracy<=35?'Точка рядом.':'Ручное открытие · можно проходить из дома.'} ${t.adapted?'Задание адаптировано для веб-версии.':''}</p>
- ${btn('note:'+p.id,'Моя заметка','plain','note')}`
+ ${btn('note:'+p.id,'Моя заметка','plain','note')}</div>`
 }
 function bindTask(){
+ if($('#manuscript')&&s.drafts[steps[0].stopId]==='unsealed'){
+  $('#manuscript').hidden=false;$('.seal-it').hidden=true
+ }
  const f=$('#answerForm');if(!f)return
  function input(){return $('#answer')?$('#answer').value:$$('#answerForm select').map(x=>x.value)}
  f.oninput=()=>{s.drafts[step().stopId]=input();save()}
@@ -363,7 +362,7 @@ function answer(value,skip=false){
  if(!t||screen!=='task:'+t.stopId)return
  if(!skip&&!Core.check(t.task,value)){
   const hint=t.task.kind==='text'&&!/[a-zа-яё]/i.test(value)?'Введите ответ буквами.':t.task.kind==='match'?'Некоторые пары не совпали с описью.':'Пока не сходится. Попробуйте ещё раз.'
-  $('#feedback').innerHTML=tip(hint+' '+txt(t.task.hint),'warn')
+  $('#feedback').innerHTML=tip(hint,'warn')
   if(t.task.kind==='choice')$$('.option')[Number(value)]?.classList.add('wrong')
   if(t.task.kind==='match')$$('.pair select').forEach((el,i)=>el.classList.toggle('wrong',String(t.task.key[i])!==el.value))
   $('#feedback').scrollIntoView({block:'nearest'});return
@@ -373,9 +372,9 @@ function answer(value,skip=false){
 function resultView(t){
  const ok=s.answers[t.stopId]==='ok',next=steps[t.order],current=s.inspect===t.stopId
  const right=t.task.kind==='text'?t.task.key[0]:t.task.kind==='match'?t.task.key.map((v,i)=>t.pairs[i]+' — '+t.variants[v]).join('\n'):t.task.choices[t.task.key]
- return `${eyebrow('Этап '+t.order+' · '+(ok?'Разгадано':'Пропущено'))}<h1>${t.title}</h1>
+ return `${eyebrow('Задание '+t.order+' · '+(ok?'Разгадано':'Пропущено'))}<h1>${t.title}</h1>
  <div class="answer-key">${icon(ok?'check':'book')}<span>${txt(right)}</span></div>
- ${ok&&t.treasure?row('treasure:'+t.stopId,t.treasure.symbol,'Находка · '+t.treasure.name,'Сохранено в дневнике'):''}
+ ${ok&&t.treasure?arrivalReward(t):''}
  <h3>Разгадка и контекст</h3><p>${txt(t.solution)}</p>
  ${current?btn('advance',next?(next.anchor===t.anchor?'Следующее задание':'Дальше · '+byId[next.anchor].short):'Завершить расследование','primary','flag'):btn('back','Вернуться','soft')}
  ${row('place:'+t.anchor,'book',byId[t.anchor].name,'История и источники')}
@@ -406,7 +405,8 @@ function finishView(){
  return `<div class="prize">${seal("award")}</div>${eyebrow(demo?'Демо · финал':'Награда за маршрут')}<h1>Знаток летописей</h1>
  <p>«Записка из прошлого» завершена. Вы сопоставили две версии судьбы Глеба. Летописный рассказ и догадка исследователя по-разному отвечают на вопрос о виновнике. Что убедило вас?</p>
  <div class="award"><div><h3>${ok} из ${steps.length} разгадано</h3><small>Пропущено · ${steps.length-ok} &nbsp; Подсказок · ${Object.keys(s.hints).length}</small></div></div>
- ${btn('note:general','Записать свою версию','primary','note')}${btn('tab:journal','Мой дневник','soft','journal')}
+ ${btn('postcard','Создать открытку','primary','award')}
+ ${btn('note:general','Записать свою версию','soft','note')}${btn('tab:journal','Мой дневник','soft','journal')}
  ${row('timeline','book','Вернуться к главам')}${row('tab:routes','routes','Другие истории')}
  ${btn('replay','Пройти заново','plain','repeat')}${demo?btn('exitDemo','Выйти из демо','soft'):''}`
 }
@@ -432,16 +432,16 @@ function offlineText(){
  return 'Кэш ещё не подтверждён. Перед прогулкой оставьте страницу открытой при подключении к сети.'
 }
 function settings(){
- return `<h1>Тропы Мурома</h1>${eyebrow('Версия 2.0 · Пилот')}
+ return `<h1>Тропы Мурома</h1>${eyebrow('Тестовая версия 2.1')}
  <div class="viewOption">${row('format:390','fit','Вид на телефоне','Открыть узкую версию на компьютере')}</div>
  ${row('theme',s.night?'sun':'moon',s.night?'Дневной режим':'Вечерний режим','Карта и чтение')}
  ${row('size','size',s.enlarged?'Обычный размер текста':'Увеличить текст','Главы, задания и справки')}
- ${row('gps','gps','Геолокация',gpsLabel())}${demo?row('exitDemo','walk','Выйти из демо'):row('demo','locate','Демо без GPS','Имитация движения в отдельном дневнике')}
+ ${row('gps','gps','Геолокация',gpsLabel())}${demo?(accurate()?row('weak','gps','Слабый GPS','Проверить неточную позицию в демо'):row('approach','gps','Вернуть точную позицию','У текущей цели'))+row('exitDemo','walk','Выйти из демо'):row('demo','locate','Попробовать дома','Демо без GPS. Результат не сохраняется.')}
  ${demo?'':row('clip:'+(s.last||'bank'),'headphone','Своя озвучка','Подключить запись с устройства')}
  ${row('jtab:notes','note','Заметки и экспорт') }
  <h3>Как пользоваться картой</h3><p>Двигайте карту пальцем и меняйте масштаб щипком. Прицел возвращает к вашей позиции, рамка показывает весь центр. Роза ветров поворачивает карту по курсу, если телефон передаёт направление движения.</p>
  <p>Числа со знаком «+» объединяют места. В квесте оранжевая метка отмечает текущую остановку, фиолетовая метка — следующую, замок — будущие этапы, галочка — открытые.</p>
- ${tip('Пунктир повторяет отдельные пешеходные участки OpenStreetMap. Это не готовый путь. Переходите дороги только по разрешённым переходам. Закрытые участки и неудобные спуски можно пропустить.')}
+ ${tip('Дорожки на карте взяты из OpenStreetMap. Путь между заданиями ещё не проверен. Переходите дороги только по разрешённым переходам. Закрытые участки и неудобные спуски можно пропустить.')}
  <h3>Без сети</h3><p id="offline"></p><p>В полной версии на iPhone откройте ссылку в Safari и выберите «Поделиться» → «На экран Домой». На Android в меню Chrome выберите установку или добавление на главный экран.</p>
  <h3>Материалы</h3><p>Пять авторских приложений «Тропы Мурома». Повествование адаптировано для телефона. В карточках приведены источники. Обложки и рисунки созданы для игры. Они не изображают точный вид памятников. Фотографии и плакаты взяты из брендбука. Режим гида показывает тексты там, где нет оригинальных записей.</p>
  <p>Карта центра и привязки — ${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}, ${link('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')}. Геозоны 35–45 м пока не проверены на месте. Логотип — из брендбука. Kurale и Manrope · SIL OFL.</p>`
@@ -456,7 +456,10 @@ function liveReading(raw){
  const value=Core.reading(raw)
  if(!value||pos&&value.time<pos.time)return
  const first=!pos;pos=value;gps='on'
- map.setPosition(pos);if(first&&map.inside(pos))map.locate()
+ if($('#snack').textContent.startsWith('Нет точного сигнала'))$('#snack').classList.remove('visible')
+ const following=map.trackingGoal
+ map.setPosition(pos)
+ if(running()&&(first||following))bindGoal();else if(first&&localFix()&&!running())map.locate()
  if(first&&!map.inside(pos))toast('Вы вне центра Мурома. Доступен ручной режим.')
  clearTimeout(staleTimer)
  staleTimer=setTimeout(()=>dropSignal(),Math.max(500,30000-(Date.now()-pos.time)))
@@ -465,11 +468,7 @@ function liveReading(raw){
 function refreshAfterFix(first){
  refreshStatus()
  if(screen==='book')listPlaces()
- if(running()){
-  const t=target(),p=byId[t.anchor]
-  const button=dock.querySelector('[data-act="task"]')
-  if(button&&!s.inspect)button.innerHTML=icon('book')+(pos&&pos.accuracy<=t.opening.maxErrorM&&distance(p)<=t.opening.radiusM?'Открыть задание':'Открыть вручную')
- }
+ drawArrival(first)
  if(first&&screen==='gps')renderPanel(true)
 }
 function dropSignal(){
@@ -490,13 +489,12 @@ function startGPS(){
  }catch{stopGPS('unsupported');openPanel('gps',true)}
 }
 function checkNearby(){
- if(!pos||s.inspect&&running()){dismiss();return}
- const t=target()
- const place=t?byId[t.anchor]:places.slice().sort((a,b)=>distance(a)-distance(b))[0]
- const rule=t?.opening||{radiusM:35,maxErrorM:35}
- const key=t?'quest-'+t.anchor:'walk-'+place.id
+ if(!pos||running()){dismiss();return}
+ const place=places.slice().sort((a,b)=>distance(a)-distance(b))[0]
+ const rule={radiusM:35,maxErrorM:35}
+ const key='walk-'+place.id
  if(pending&&(pending.key!==key||pos.accuracy>rule.maxErrorM||distance(place)>rule.radiusM+10))dismiss()
- if(!t&&s.opened.includes(place.id)){dismiss();return}
+ if(s.opened.includes(place.id)){dismiss();return}
  if(!Core.invitation(seen,key,pos,place,rule))return
  pending={key,id:place.id}
  $('#arrival').innerHTML=`<div>${btn('arrive','<span><small>'+(demo?'Демо · ':'')+'Вы рядом · открыть</small><b>'+place.name+'</b></span>','arrive','pin')}${ctl('dismiss','close','Скрыть приглашение')}</div>`
@@ -505,24 +503,24 @@ function focusTarget(){
  const t=target()
  if(!t)return
  mini=false;drawDock()
- if(!map.track||demo)map.focus(byId[t.anchor],Math.min(1.7,map.w/300))
+ bindGoal()
 }
 function newQuest(){
- selected='';Core.replay(s);save();mini=false;dismiss();seen.clear();toMap();map.fit()
+ walkMode=false;selected='';Core.replay(s);save();mini=false;dismiss();seen.clear();toMap();bindGoal()
 }
 function startDemo(){
- releasePlayer();stopGPS();demo=true;s={...Core.fresh(),night:s.night,enlarged:s.enlarged};newQuest()
- fakeFix(false,true);toast('Демо. Нажмите «Я у точки», чтобы приблизиться.')
+ releasePlayer(true);stopGPS();demo=true;s={...Core.fresh(),night:s.night,enlarged:s.enlarged};newQuest()
+ fakeFix(false,true)
 }
 function fakeFix(weak=false,far=false){
  if(!demo)return
  const p=byId[target()?.anchor||'bank']
  liveReading({timestamp:Date.now(),coords:{latitude:p.lat,longitude:p.lon-(far?.00165:0),heading:75,accuracy:weak?115:7}})
  clearTimeout(staleTimer)
- if(map.inside(pos))map.locate()
+ bindGoal()
 }
-function exitDemo(){
- releasePlayer();stopGPS();demo=false;s=restore();applyPreferences();mini=false;toMap(true);toast('Вы вернулись в свой дневник.')
+function exitDemo(silent=false){
+ releasePlayer(true);stopGPS();demo=false;walkMode=false;s=restore();applyPreferences();mini=false;toMap(true);if(!silent)toast('Вы вернулись в свой дневник.')
 }
 function changeTab(k){
  if(k==='map')return toMap()
@@ -533,7 +531,11 @@ function action(button){
  let [a,id]=button.dataset.act.split(':')
  switch(a){
   case 'format':return format(+id)
-  case 'home':return toMap(true)
+  case 'home':walkMode=false;mini=false;return toMap(true)
+  case 'unseal':return unseal(button)
+  case 'postcard':if(s.finished)return openPanel('postcard');return
+  case 'audioClose':return releasePlayer('mini')
+  case 'audioShow':return showPlaying(id)
   case 'clip':return openPanel('recordings:'+id,screen.startsWith('recordings'))
   case 'removeClip':return openPanel(button.dataset.act)
   case 'eraseClip':return LocalClips.remove(id)
@@ -556,8 +558,10 @@ function action(button){
   case 'expand':mini=false;return drawDock()
   case 'search':changeTab('book');$('#query').focus();return
   case 'settings':case 'timeline':case 'replay':case 'delete':case 'end':return openPanel(a)
-  case 'mode':return openPanel(running()?'timeline':'mode')
-  case 'route':case 'note':case 'gps':case 'result':return openPanel(button.dataset.act)
+  case 'mode':return running()?openPanel('timeline'):changeTab('book')
+  case 'route':if(id==='note')return Curtain.start(()=>openPanel('route:note'));return openPanel(button.dataset.act)
+  case 'gps':if(id==='start'&&watch!==null)return newQuest();return openPanel(button.dataset.act)
+  case 'note':case 'result':return openPanel(button.dataset.act)
   case 'waypoint':return openPanel('waypoint:'+id)
   case 'star':s.stars=s.stars.includes(id)?s.stars.filter(x=>x!==id):[...s.stars,id];save();return renderPanel(true)
   case 'export':return exportNotes()
@@ -565,15 +569,17 @@ function action(button){
   case 'jtab':journalTab=id;if(screen==='journal')return renderPanel();return changeTab('journal')
   case 'related':filter=id;era=q='';markTab('book');return openPanel('book')
   case 'reset':q=filter=era='';return renderPanel()
-  case 'near':if(!pos)return openPanel('gps');listPlaces();toast('Ближайшие места показаны первыми');return
+  case 'near':if(!accurate())return openPanel('gps');listPlaces();toast('Ближайшие места показаны первыми');return
   case 'close':return toMap()
   case 'back':return back()
-  case 'free':s.active=false;save();mini=true;dismiss();toMap(true);toast('Выберите метку на карте или откройте «Места».');return checkNearby()
-  case 'manual':case 'confirmReplay':if(a==='manual'&&!demo)stopGPS();newQuest();if(demo)fakeFix(false,true);return
-  case 'resume':s.active=true;save();mini=false;selected='';dismiss();toMap();focusTarget();if(s.inspect)openTask();else checkNearby();return
+  case 'free':return goWalk()
+  case 'walkEnd':if(hasQuest())return resumeQuest();return changeTab('routes')
+  case 'manual':if(!demo)stopGPS();newQuest();if(demo)fakeFix(false,true);return
+  case 'confirmReplay':return Curtain.start(()=>{newQuest();if(demo)fakeFix(false,true)})
+  case 'resume':if(!running()&&!screen.startsWith('route:'))return Curtain.start(resumeQuest);return resumeQuest()
   case 'task':return openTask()
   case 'answer':return answer(id)
-  case 'hint':s.hints[step().stopId]=true;save();$('#help').hidden=false;$('#help').scrollIntoView({block:'nearest'});return
+  case 'hint':s.hints[step().stopId]=true;save();$('#help').hidden=false;button.disabled=true;$('#help').scrollIntoView({block:'nearest'});return
   case 'skip':return answer(null,true)
   case 'advance':return advance()
   case 'target':toMap();map.track=false;return focusTarget()
@@ -581,11 +587,11 @@ function action(button){
   case 'pin':return pinClick(id)
   case 'focus':{
    if(running()&&!steps.some(t=>t.anchor===id)){s.active=false;save();dismiss();toast('Свободная прогулка. Прогресс квеста сохранён.')}
-   selected=id;mini=true;toMap();map.focus(byId[id],Math.min(5.2,Math.max(2.4,map.scale*1.8)));return
+   selected=id;mini=false;toMap();if(running()&&target()?.anchor===id)return bindGoal();map.focus(byId[id],Math.min(5.2,Math.max(2.4,map.scale*1.8)));return
   }
-  case 'demo':return startDemo()
-  case 'approach':return fakeFix()
-  case 'weak':return fakeFix(true)
+  case 'demo':return screen==='settings'?Curtain.start(startDemo):startDemo()
+  case 'approach':if(screen)toMap();return fakeFix()
+  case 'weak':toMap();return fakeFix(true)
   case 'exitDemo':return exitDemo()
   case 'manualMode':case 'stop':if(demo)return exitDemo();stopGPS();toMap();return
   case 'allow':if(id==='start')newQuest();else if(stack.at(-1)?.[0]==='book')back();else toMap();startGPS();return
@@ -614,9 +620,15 @@ async function boot(){
  map=new MuromMap(base,walk,{pin:decorate,open:openGroup})
  applyPreferences()
  toMap()
- LocalClips.init()
+ if(running())bindGoal()
+ enableSwipe()
+ if(!window.BUNDLE&&location.hash==='#note'){
+  history.replaceState(null,'',location.pathname+location.search)
+  Curtain.start(()=>openPanel('route:note'))
+ }else Curtain.hide()
+ LocalClips.init().then(()=>markTab(tab))
  document.addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(b)action(b)})
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&screen)back()})
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(Curtain.busy())Curtain.skip();else if(screen)back()}})
  panel.addEventListener('input',e=>{const t=e.target;if(t.id==='query'){q=t.value;listPlaces()}})
  panel.addEventListener('change',e=>{const t=e.target;if(t.id==='filter'||t.id==='era'){if(t.id==='era')era=t.value;else filter=t.value;listPlaces()}})
  window.addEventListener('pagehide',()=>{for(const audio of $$('audio'))if(!audio.paused)audio.pause();if(!demo)stopGPS()})
@@ -634,5 +646,4 @@ async function boot(){
   catch{offlineReady=false;refreshStatus()}
  }
 }
-boot().catch(err=>{console.error(err);dock.innerHTML='<div class="loading">Не удалось загрузить карту. При первом запуске нужна сеть и открытие через веб-сервер. Для просмотра без сервера используйте автономный HTML.</div>'})
-
+boot().catch(err=>{console.error(err);Curtain.fail()})

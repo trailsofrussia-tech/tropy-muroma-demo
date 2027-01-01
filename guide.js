@@ -12,14 +12,7 @@ function cover(scene,kicker,title,detail='',cls=''){
 function seal(symbol,won=true){
  return `<span class="medal ${won?'gold':''}"><svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46"/><circle r="41" stroke-dasharray="1 3.29" stroke-width="4"/><circle r="35"/><path d="M0 -46 7 -33 0 -29 -7 -33Z M0 46 7 33 0 29 -7 33Z M46 0 33 7 29 0 33 -7Z M-46 0 -33 7 -29 0 -33 -7Z"/></svg>${icon(symbol)}</span>`
 }
-function guideView(){
- const last=byId[s.last]||scenes()[0],total=places.length
- return `${cover(last.scene,s.last?'Продолжить чтение':'Городские истории',last.chapter,'<span>'+last.name+'</span>','featured')}
- ${btn('read:'+last.id,(s.last?'Продолжить':'Читать с начала')+' · '+number2(last.guideOrder),'primary','book')}
- <div class="toc"><h3>Все главы</h3><span>Открыто ${s.chapters.length} из ${total}</span></div>
- <small>${places.some(p=>LocalClips.src(p))?'Наушниками отмечены главы с записью.':'Пока доступны тексты. Оригинальные записи ещё не добавлены.'}</small>
- <div class="guide-list">${scenes().map(p=>`<button class="chapter" data-act="read:${p.id}"><span class="folio">${number2(p.guideOrder)}</span><span>${p.chapter}<small>${p.name}</small></span>${icon(LocalClips.src(p)?'headphone':s.chapters.includes(p.id)?'check':'more')}</button>`).join('')}</div>`
-}
+function guideView(){return guideContents()}
 function readChapter(id,replace=false){
  const p=byId[id]
  if(!p)return
@@ -37,12 +30,13 @@ function storyView(p){
  const list=scenes(),i=list.findIndex(x=>x.id===p.id),prev=list[i-1],next=list[i+1]
  const recording=!LocalClips.record(p)&&LocalClips.src(p)&&p.transcript&&p.transcript!==p.history
  const original=recording?p.transcript:p.excerpt
- return `${cover(p.scene,p.name,p.chapter,'','chapter-top')}
+ return `${placeCover(p,p.name,p.chapter,'chapter-top')}
  ${readingTools(p)}
+ ${observe(p)}
+ ${target()?.anchor===p.id?btn('task',s.inspect?'К разгадке':'К заданию','soft','flag'):''}
  ${LocalClips.src(p)?audioBox(p,true):'<small class="noaudio">'+icon('book')+'Текст главы · аудиозаписи пока нет</small>'}
  ${original?`<div class="author"><div class="eyebrow">${recording?'Текст записи':'Из «Мурома сквозь века»'}</div><p class="reading-text">${txt(original)}</p>${recording?'':'<small>Авторский фрагмент · '+p.excerptRef+'</small>'}</div>`:''}
  <div class="fact">${eyebrow(LocalClips.src(p)&&!LocalClips.record(p)&&!recording?'Текст записи':'О месте')}<p class="reading-text">${txt(p.history)}</p></div>
- <div class="observation">${icon('compass')}<div><b>На прогулке</b><p>${txt(p.observe)}</p></div></div>
  ${p.warning?tip(txt(p.warning)):''}
  ${row('place:'+p.id,'pin','Карточка места','Источники, избранное и места рядом')}
  <div class="nextpage">${prev?ctl('turn:'+prev.id,'back','Предыдущая глава','soft iconbtn'):''}
@@ -53,15 +47,10 @@ function trophyShelf(){
  return `<section class="shelf"><div class="toc"><h3>Находки квеста</h3><span>${s.treasures.length} из ${all.length}</span></div>
  <div class="trove">${all.map(t=>{
   const ok=s.treasures.includes(t.stopId)
-  return `<button ${ok?'data-act="treasure:'+t.stopId+'"':'disabled'} aria-label="${ok?t.treasure.name:'Закрыто, этап '+t.order}">${seal(ok?t.treasure.symbol:'lock',ok)}<span>${ok?t.treasure.name:'Этап '+t.order}</span></button>`
+  return `<button ${ok?'data-act="treasure:'+t.stopId+'"':'disabled'} aria-label="${ok?t.treasure.name:'Закрыто, задание '+t.order}">${ok?prizeArt(t):seal('lock',false)}<span>${ok?t.treasure.name:'Задание '+t.order}</span></button>`
  }).join('')}</div><small>За разгадку отмеченного этапа вы получите находку. Пропущенные можно собрать при повторной игре.</small></section>`
 }
-function treasureView(t){
- return `<div class="prize">${seal(t.treasure.symbol)}${eyebrow('Этап '+t.order+' · '+byId[t.anchor].short)}<h1>${t.treasure.name}</h1></div>
- <p class="reading-text">${txt(t.solution)}</p>${t.image?`<figure><img src="${asset(t.image)}" alt="${escapeHTML(t.alt)}"></figure>`:''}
- ${t.clue?`<blockquote>${txt(t.clue)}</blockquote>`:''}${sources(t)}
- ${row('place:'+t.anchor,'pin',byId[t.anchor].name)}${btn('back','Назад','plain','back')}`
-}
+function treasureView(t){return openTreasure(t)}
 function audioBox(o,reader=false){
  const f=LocalClips.src(o),key=o.stopId||o.id,local=LocalClips.record(o)
  const text=o.transcript||o.story||o.history
@@ -80,7 +69,9 @@ function audioBox(o,reader=false){
  ${reader?'':`<details><summary>${local?'Текст главы':'Читать текст'}</summary><p class="reading-text">${txt(text)}</p>${excerpt}</details>`}</section>`
 }
 function bindAudio(){
- for(const el of $$('.deck')){
+ for(const el of $$('#panel .deck')){
+  const kept=$('#miniAudio .deck')
+  if(kept?.dataset.key===el.dataset.key){el.replaceWith(kept);continue}
   const a=el.querySelector('audio'),btn=el.querySelector('.listen'),key=el.dataset.key
   const range=el.querySelector('input'),err=el.querySelector('.audio-error')
   const sync=()=>{
@@ -104,12 +95,21 @@ function bindAudio(){
    if(s.tracks[key]>0&&s.tracks[key]<a.duration)a.currentTime=s.tracks[key]
    a.playbackRate=s.speed||1;sync()
   }
-  a.onplay=()=>{err.textContent='';button()}
-  a.onpause=a.onended=()=>{position();button()}
+  a.onplay=()=>{
+   if(!el.closest('#miniAudio')&&$('#miniAudio .deck')){
+    const prior=$('#miniAudio .deck audio')
+    prior.pause();prior.closest('.deck').remove();syncMini()
+   }
+   for(const audio of $$('audio'))if(audio!==a&&!audio.paused)audio.pause()
+   err.textContent='';button()
+  }
+  a.onpause=()=>{position();button()}
+  a.onended=()=>{position();button();if(el.closest('#miniAudio'))releasePlayer('mini')}
   a.ontimeupdate=()=>{sync();if(Math.floor(a.currentTime)%3===0)position()}
   range.oninput=()=>{a.currentTime=+range.value;sync()}
   button()
  }
+ syncMini()
 }
 function playerAction(button,a,id){
  const el=button.closest('.deck'),audio=el.querySelector('audio')
@@ -124,13 +124,36 @@ function playerAction(button,a,id){
   el.querySelectorAll('.speeds button').forEach(b=>b.classList.toggle('sel',b===button))
  }
 }
-function releasePlayer(){
- for(const el of $$('.deck audio')){
-  const key=el.parentNode.dataset.key
+function syncMini(){
+ const host=$('#miniAudio'),deck=host.querySelector('.deck')
+ host.hidden=!deck
+ shell.classList.toggle('with-audio',!!deck)
+ if(!deck){host.replaceChildren();return}
+ const id=deck.dataset.key,o=byId[id]||stepBy(id)
+ if(!host.querySelector('.returnTrack')){
+  host.insertAdjacentHTML('afterbegin',btn('audioShow:'+id,escapeHTML(o.chapter||o.title),'returnTrack','headphone'))
+  host.insertAdjacentHTML('beforeend',ctl('audioClose','close','Остановить и закрыть запись'))
+ }
+}
+function showPlaying(id){
+ if(byId[id])return readChapter(id)
+ if(target()?.stopId===id)return openTask()
+ if(s.answers[id])return openPanel('result:'+id)
+ return openPanel('recordings:'+id)
+}
+function releasePlayer(stop=false){
+ for(const el of $$(stop&&stop!=='mini'?'.deck audio':stop==='mini'?'#miniAudio audio':'#panel .deck audio')){
+  const deck=el.closest('.deck'),key=deck.dataset.key
   if(el.readyState){s.tracks[key]=el.ended?0:Math.floor(el.currentTime);save()}
+  if(!stop&&!el.ended&&(!el.paused||el.currentTime>0)){
+   const host=$('#miniAudio')
+   if(!host.querySelector('.deck')){host.append(deck);continue}
+  }
   el.onended=el.ontimeupdate=el.onpause=el.onerror=el.onplay=el.onloadedmetadata=null
   if(!el.paused)el.pause()
+  if(deck.closest('#miniAudio'))deck.remove()
  }
+ syncMini()
 }
 function applyPreferences(){
  document.documentElement.classList.toggle('night',!!s.night)

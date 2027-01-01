@@ -66,7 +66,7 @@ class MuromMap{
   this.w=this.root.clientWidth;this.h=this.root.clientHeight;this.dpr=Math.min(devicePixelRatio||1,2.4)
   this.cv.width=Math.round(this.w*this.dpr);this.cv.height=Math.round(this.h*this.dpr)
   this.minScale=Math.max(.22,Math.min(this.w/2550,this.h/1910))
-  if(this.overview)this.fit();else this.redraw()
+  if(this.trackingGoal)this.frameGoal(this.trackingGoal);else if(this.overview)this.fit();else this.redraw()
  }
  screen([x,y]){let c=Math.cos(this.rotation),s=Math.sin(this.rotation),X=x-this.center[0],Y=y-this.center[1]
   return [this.w/2+(X*c-Y*s)*this.scale,this.h/2+(Y*c+X*s)*this.scale]}
@@ -77,14 +77,30 @@ class MuromMap{
   this.center=[Math.max(l,Math.min(r,this.center[0])),Math.max(t,Math.min(b,this.center[1]))]
  }
  inside(p){const [x,y]=Core.project(p),[l,t,r,b]=this.base.bounds;return x>=l&&y>=t&&x<=r&&y<=b}
+ // Screen-space fit for a pair of geographic positions, with room for pin, labels and controls.
+ frameGoal(p){
+  this.trackingGoal=p;this.track=false;this.overview=false
+  const a=Core.project(p),pair=this.pos&&this.pos.accuracy<=35&&this.inside(this.pos)
+  const b=pair?Core.project(this.pos):a
+  const c=Math.cos(this.rotation),s=Math.sin(this.rotation)
+  const dx=Math.abs((a[0]-b[0])*c-(a[1]-b[1])*s),dy=Math.abs((a[0]-b[0])*s+(a[1]-b[1])*c)
+  const w=this.w,h=this.h,short=h<340
+  const left=w<580?(short?65:67):72,right=w<580?(w<366?89:105):119
+  const top=Math.min(short?100:137,h*.45),bottom=Math.min(short?53:71,h*.25)
+  this.scale=Math.max(.025,Math.min(w<360?1.32:1.75,Math.max(58,w-left-right)/Math.max(dx,1),Math.max(32,h-top-bottom)/Math.max(dy,1)))
+  const X=(left-right)/2/this.scale,Y=(top-bottom)/2/this.scale
+  this.center=[(a[0]+b[0])/2-X*c-Y*s,(a[1]+b[1])/2-Y*c+X*s]
+  this.redraw()
+ }
  fit(){
+  this.trackingGoal=null
   this.overview=true;this.track=false;this.center=[this.w<365?411:this.w<580?396:265,this.h<410?-83:-48]
   this.scale=Math.max(this.minScale,Math.min(1.75,this.w/(this.w<580?1140:1520),this.h/820))
   this.redraw()
  }
  focus(p,scale=1.6){
   if(!this.inside(p))return false
-  this.track=false;this.overview=false;this.center=Core.project(p);this.scale=Math.max(this.minScale,Math.min(scale,6))
+  this.trackingGoal=null;this.track=false;this.overview=false;this.center=Core.project(p);this.scale=Math.max(this.minScale,Math.min(scale,6))
   this.redraw();return true
  }
  locate(){
@@ -113,10 +129,10 @@ class MuromMap{
  orient(){
   if(this.pos?.heading==null||!this.inside(this.pos))return false
   this.oriented=!this.oriented
-  this.rotation=this.oriented?-this.pos.heading*Math.PI/180:0;this.redraw();return true
+  this.rotation=this.oriented?-this.pos.heading*Math.PI/180:0;if(this.trackingGoal)this.frameGoal(this.trackingGoal);this.redraw();return true
  }
  zoom(factor,around=[this.w/2,this.h/2],newCenter=around){
-  this.overview=false
+  this.trackingGoal=null;this.track=false;this.overview=false
   const a=this.ground(around)
   this.scale=Math.min(6,Math.max(this.minScale,this.scale*factor))
   const b=this.ground(newCenter)
@@ -152,6 +168,7 @@ class MuromMap{
  }
  redraw(){if(!this.frame)this.frame=requestAnimationFrame(()=>{this.frame=null;this.draw()})}
  update(points,story,selected){
+  if(!story)this.trackingGoal=null
   this.points=points;this.story=story;this.selected=selected;this.redraw()
  }
  draw(){
@@ -191,18 +208,18 @@ class MuromMap{
    if(k%2){g.moveTo(x,y-sz*2.35);g.lineTo(x+sz*.78,y-4);g.lineTo(x-sz*.78,y-4);g.closePath()}
    else g.ellipse(x,y-sz-3,sz*.83,sz,0,0,7)
    g.fill();g.stroke()
+   g.save();g.clip();g.fillStyle='#15362933';g.beginPath();g.ellipse(x+sz*.72,y-sz*.63,sz*.77,sz*1.52,.11,0,7);g.fill();g.restore()
    g.fillStyle=tone('#ecdfa478');g.beginPath();g.ellipse(x-sz*.28,y-sz*1.35,sz*.25,sz*.38,.3,0,7);g.fill()
   }
   const lines=[['lane',Math.max(2.4/z,5.5)],['road',Math.max(5/z,10)],['main',Math.max(7/z,14)]]
   for(const [k,n] of lines)stroke(k,tone('#c7ab7b'),n+1.65/z)
   for(const [k,n] of lines)stroke(k,k==='lane'?tone('#f9efd6'):tone('#fffaf0'),n)
   stroke('walk',tone('#fff7db'),Math.max(1.65/z,3.8))
-  g.save();g.translate(1.4,2.6);fill('house',tone('#bf9d75'));fill('shrine',tone('#a8876f'));g.restore()
+  stroke('highlight',tone('#fff7db'),Math.max(1.65/z,3.8))
+  g.save();g.globalAlpha=.22;g.translate(3.2,5.4);fill('house','#69422b');fill('shrine','#533321');g.restore()
+  g.save();g.translate(1.6,3);fill('house',tone('#bf9d75'));fill('shrine',tone('#a8876f'));g.restore()
   fill('house',tone('#e2c39d'));stroke('house',tone('#c09e73'),Math.min(1.8,.74/z))
   fill('shrine',tone('#d89a68'));stroke('shrine',tone('#b07758'),1.8)
-  if(this.story){
-   stroke('highlight',tone('#fff9ec'),6/z);g.setLineDash([4/z,6/z]);stroke('highlight',tone('#ce6312'),3.3/z);g.setLineDash([])
-  }
   if(this.pixel&&this.pos){
    const radius=this.pos.accuracy
    g.fillStyle=tone('#245ecd21');g.strokeStyle=tone('#245ecda9');g.lineWidth=1.4/z
@@ -210,6 +227,20 @@ class MuromMap{
   }
   g.restore()
   const boxes=this.drawPins()
+  // The sail illustration must fit entirely inside Oka's projected polygon.
+  const ripple=document.querySelector('#ripple')
+  ripple.hidden=true
+  if(z>.23){
+   const [rx,ry]=this.screen([811,-98])
+   const clear=rx>30&&rx<w-30&&ry>98&&ry<h-66&&(rx<w-78||ry<h-228)&&
+    boxes.every(([u,v,r,s])=>Math.abs(rx-u)>29+r/2||Math.abs(ry-v)>26+s/2)
+   if(clear){
+    g.save();g.resetTransform()
+    const wet=[[-18,-20],[18,-20],[18,19],[-18,19]].every(([dx,dy])=>g.isPointInPath(p.river,...this.ground([rx+dx,ry+dy])))
+    g.restore()
+    if(wet){ripple.hidden=false;ripple.style.transform='translate3d('+rx+'px,'+ry+'px,0)';boxes.push([rx,ry,44,44])}
+   }
+  }
   const free=(x,y,bw,bh)=>boxes.every(a=>Math.abs(x-a[0])>(bw+a[2])/2||Math.abs(y-a[1])>(bh+a[3])/2)
   const label=(title,x,y,angle,size,color,bold=false)=>{
    g.save();g.translate(x,y);g.rotate(angle);g.textAlign='center';g.textBaseline='middle'
@@ -217,7 +248,7 @@ class MuromMap{
    g.strokeStyle=bold?tone('#d8ebe9'):tone('#fff8e6');g.lineWidth=bold?3:3.4;g.lineJoin='round';g.strokeText(title,0,0)
    g.fillStyle=color;g.fillText(title,0,0);g.restore()
   }
-  for(const p of [[781,-243,1.19],[1135,351,1.06],[703,-425,1.24],[1320,707,1.03]]){
+  for(const p of [[737,-352,1.19],[781,-243,1.19],[1135,351,1.06],[703,-425,1.24],[1320,707,1.03]]){
    const [x,y]=this.screen(p)
    if(x>22&&y>76&&x<w-28&&y<h-44&&free(x,y,38,86)){
     label('О к а',x,y,p[2]+this.rotation,Math.min(31,20+z*4),tone('#396c83'),true);boxes.push([x,y,45,95]);break
@@ -238,7 +269,8 @@ class MuromMap{
   walker.hidden=!(this.pixel&&this.pos)
   if(!walker.hidden){
    const [x,y]=this.screen(this.pixel)
-   walker.style.transform='translate3d('+x+'px,'+y+'px,0) rotate('+((this.pos.heading||0)*Math.PI/180+this.rotation)+'rad)'
+   walker.style.transform='translate3d('+x+'px,'+y+'px,0)'
+   walker.style.setProperty('--bearing',((this.pos.heading||0)*Math.PI/180+this.rotation)+'rad')
    walker.firstChild.hidden=this.pos.heading==null
    walker.classList.toggle('uncertain',this.pos.accuracy>35)
   }
@@ -250,19 +282,26 @@ class MuromMap{
  drawPins(){
   const {scale:z,w,h}=this
   const groups=[],boxes=[]
+  const bounds=this.root.getBoundingClientRect()
+  const areas=[...this.root.querySelectorAll('#buttons button,#compass,.top-tools')].map(e=>e.getBoundingClientRect()).filter(r=>r.width).map(r=>[r.left-bounds.left,r.top-bounds.top,r.right-bounds.left,r.bottom-bounds.top])
+  const blocked=(x,y,r,u,d)=>areas.some(([l,t,a,b])=>x+r>l-2&&x-r<a+2&&y+d>t-2&&y-u<b+2)
+  const me=this.pixel&&this.pos?this.screen(this.pixel):null
+  if(me)boxes.push([me[0],me[1],39,39])
   for(const p of this.points){
    const [x,y]=this.screen(Core.project(p))
    if(x < -20 || y < -16 || x > w+20 || y>h+85)continue
    if(this.overview&&p.state!=='now'&&(x<11||x>w-11||y<16||y>h-15))continue
    const full=p.id===this.selected||p.state==='now'||p.priority===1&&(!this.story||z>1.3)||z>1.7
-   const clear=x<w-86||y<h-175||!this.overview||p.state==='now'
+   const clear=p.state==='now'||!blocked(x,y,42,76,15)
+   if(p.state!=='now'&&p.id!==this.selected&&blocked(x,y,28,34,11))continue
    const large=full&&clear&&(!this.story||p.state==='now'||z>1.65)
-   const size=large?Math.min(94,Math.round((w<580?46:57)+z*28)):36
+   const size=large?Math.min(h<340?57:87,Math.round((w<580?49:57)+z*28)):36
+   if(me&&p.state!=='now'&&p.id!==this.selected&&Math.abs(me[0]-x)<size*.49+18&&Math.abs(me[1]-(y-size*.34))<size*.45+15)continue
    const group=groups.find(a=>Math.abs(a.x-x)<(a.size+size)*.47+3&&Math.abs((a.y-a.size*.32)-(y-size*.32))<(a.size+size)*.49+5)
    if(group){group.ids.push(p.id);continue}
    groups.push({p,x,y,size,large,ids:[p.id]})
   }
-  for(const {x,y,size} of groups)boxes.push([x,y-size*.38,size+6,size+7])
+  boxes.unshift(...groups.map(({x,y,size})=>[x,y-size*.38,size+6,size+7]))
   const keep=new Set()
   for(const a of groups){
    const {p,x,y,size,large,ids}=a
@@ -272,7 +311,8 @@ class MuromMap{
    const bw=Math.min(160,p.short.length*(w<580?6.6:8)+9),bh=18
    let label=large||z>.8||(!this.story&&p.priority===2)||p.state==="next"
    const textX=Math.max(6+bw/2,Math.min(w-6-bw/2,x))
-   if(Math.abs(x-textX)>30||y>h-49||y<18||y>h-(w<580?184:252)&&textX+bw/2>w-60)label=false
+   if(blocked(textX,y+23,bw/2,11,11)||Math.abs(x-textX)>30||y>h-49||y<18||y>h-(w<580?184:252)&&textX+bw/2>w-60)label=false
+   if(me&&Math.abs(me[0]-x)<37&&Math.abs(me[1]-y)<35&&p.state==='now')label=false
    if(label&&p.state!=='now'&&p.id!==this.selected){
     label=boxes.every(([u,v,r,s],i)=>groups[i]===a||Math.abs(textX-u)>(bw+r)/2-3||Math.abs(y+12+bh/2-v)>(bh+s)/2-2)
    }
@@ -283,6 +323,7 @@ class MuromMap{
     pin._html=html;pin.innerHTML=html
     pin.className='map-pin '+(large?'large ':'')+(p.state||'')+(p.id===this.selected?' chosen':'')
    }
+   pin.classList.toggle('at-me',!!(me&&p.state==='now'&&Math.abs(me[0]-x)<32&&Math.abs(me[1]-y)<35))
    pin.setAttribute('aria-label',p.name+(ids.length>1?' и ещё '+(ids.length-1):'')+(p.state==='locked'?', этап закрыт':''))
    pin.style.setProperty('--shift',(textX-x)+'px');pin.dataset.ids=ids.join(',');pin.style.setProperty('--pin',size+'px')
    pin.style.transform='translate3d('+Math.round(x)+'px,'+Math.round(y)+'px,0)'
