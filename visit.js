@@ -1,5 +1,5 @@
 'use strict'
-// A destination is always a fixed landmark. No device position or personal data in links.
+// Landmark photos and contact form shared with the audio guide.
 const Visit=(()=>{
  const photos={
   bank:['view20c.webp','Набережная с высоты. Старт на дорожке у Оки. Точное место показано меткой.'],
@@ -37,10 +37,6 @@ const Visit=(()=>{
   const [src,cap]=photos[id]
   return `<details class="look24" ${open?'open':''}><summary>Как выглядит точка</summary><figure><img alt="${esc(cap)}" src="${src}" loading="lazy"><figcaption>${esc(cap)}</figcaption></figure></details>`
  }
- const url=p=>`https://yandex.ru/maps/?rtext=~${p.lat},${p.lon}&rtt=pd`
- function route(p,label='Построить маршрут'){
-  return `<a class="directions24" href="${url(p)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${icon('forward')}<span>${label}<small>В Яндекс Картах · пешком</small></span></a>`
- }
  function report(place,where=''){
   return `<button type="button" class="report24" data-feedback="${esc(place)}" data-where="${esc(where)}">${icon('flag')}Сообщить о проблеме</button>`
  }
@@ -61,6 +57,6 @@ const Visit=(()=>{
   d.showModal()
  }
  document.addEventListener('click',e=>{const b=e.target.closest('[data-feedback]');if(b)feedback(b.dataset.feedback,b.dataset.where)})
- return {photo,photos,route,report}
+ return {photo,photos,report}
 })()
 

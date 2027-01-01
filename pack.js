@@ -6,7 +6,7 @@ const Pocket=(()=>{
  const fmt=n=>(n/1e6).toLocaleString('ru-RU',{maximumFractionDigits:1})+' МБ'
  const supported=()=>window.isSecureContext&&'caches' in window&&'serviceWorker' in navigator
  const groups={sound:'Аудио · 35 глав',quests:'Короткие записи · 19 фрагментов',photos:'Фотографии и улики'}
- let have=new Set(),busy='',cancel=null,error='',ready=false,visibleSubset=[]
+ let have=new Set(),busy='',cancel=null,error='',ready=false,visibleSubset=[],activeFiles=null
  const names=g=>Object.keys(PACK24).filter(n=>g==='photos'?!n.endsWith('.mp3'):n.startsWith(g==='sound'?'voice':'stage')&&n.endsWith('.mp3'))
  const size=ls=>ls.reduce((a,n)=>a+PACK24[n],0)
  function block(g){
@@ -21,23 +21,32 @@ const Pocket=(()=>{
    ${error&&error.startsWith(g)?`<small class="error24" role="status">${error.slice(g.length)}</small>`:''}</div>`
  }
  function card(){
-  return `<section class="offline24"><h2>Квест-маршрут без сети</h2><p id="offline">${offlineText()}</p>${supported()?`<div id="packRows">${Object.keys(groups).map(block).join('')}</div><small>Сохранение на этом устройстве. Загружайте по Wi-Fi и оставьте вкладку открытой. Браузер может освободить место автоматически.</small>`:''}</section>`
+  return `<section class="offline24"><h2>Квест-маршрут без сети</h2><p id="offline">${offlineText()}</p>${supported()?`<div id="packRows">${Object.keys(groups).map(block).join('')}</div><small>Файлы останутся на этом устройстве. Скачивайте по Wi-Fi и оставьте вкладку открытой. Браузер может освободить место автоматически.</small>`:''}</section>`
  }
  function summary(){
   const all=[...names('sound'),...names('quests')],n=all.filter(k=>have.has(k)).length
   return (ready?'Карта и тексты доступны офлайн':'Подготовка квест-маршрута')+' · '+(n===all.length?'аудио скачано':n?'аудио '+n+'/'+all.length:'аудио '+fmt(size(all)))
  }
- function subset(list,later){
+ function downloading(list){
+  return busy==='route'&&activeFiles?.length===list.length&&activeFiles.every((n,i)=>n===list[i])
+ }
+ function badge(list){
+  const done=ready&&list.every(n=>have.has(n))
+  const label=done?'Материалы скачаны':downloading(list)?'Загрузка…':'Предзагрузить'
+  return icon(done?'check':'save')+'<span>'+label+'</span>'+icon('down')
+ }
+ function subset(list){
   visibleSubset=list
-  if(!supported())return '<small>Сохранение на этом устройстве недоступно. Для записей и фотографий понадобится интернет.</small>'
+  if(!supported())return '<small>Скачивание на это устройство недоступно. Для записей и фотографий понадобится интернет.</small>'
   if(!list.length)return ''
   const done=list.filter(v=>have.has(v)),remaining=size(list)-size(done),count=list.filter(v=>v.endsWith('.mp3')).length
   const label=(count?'Аудио и фотографии':'Фотографии и иллюстрации')+' · '+fmt(size(list))
-  if(!remaining)return `<div class="done25" role="status">${icon('check')}<span>Материалы скачаны<small>${label}</small></span></div>`
-  const msg=busy==='route'?(ready?'Загружаем…':'Сохраняем карту и тексты…'):later?'Скачать можно позже в меню.':done.length?'Продолжите с места остановки.':'Только для выбранного квест-маршрута.'
-  return `<div class="down25"><b>${label}</b><small class="${!busy&&!later&&!done.length?'initial28':''}" role="status">${msg}</small>
-   ${done.length||busy==='route'?`<progress value="${size(done)}" max="${size(list)}" aria-label="Загружено"></progress><small>${done.length} из ${list.length} · осталось ${fmt(remaining)}</small>`:''}
-   ${busy?btn('pack:stop','Остановить загрузку','plain'):later?btn('subset25','Скачать сейчас','plain'):`<div class="dual25">${btn('subset25',done.length?'Докачать':'Скачать материалы','soft')}${btn('laterPack25','Скачать позже','soft')}</div>`}
+  if(!remaining&&ready)return `<div class="done25" role="status">${icon('check')}<span>Материалы скачаны<small>${label}</small></span></div>`
+  const own=downloading(list)
+  const msg=own?(ready?'Скачиваем материалы…':'Подготавливаем карту и тексты…'):busy?'Идёт другая загрузка. Дождитесь её завершения.':done.length?'Уже скачанные файлы загружать повторно не нужно.':'Скачайте материалы этого квест-маршрута, чтобы открыть их без интернета.'
+  return `<div class="down25"><b>${label}</b><small role="status">${msg}</small>
+   ${done.length||own?`<progress value="${size(done)}" max="${size(list)}" aria-label="Загружено"></progress><small>${done.length} из ${list.length} · осталось ${fmt(remaining)}</small>`:''}
+   ${own?btn('pack:stop','Остановить загрузку','plain'):busy?'':`<div class="dual25">${btn('subset25',done.length&&remaining?'Докачать':'Скачать материалы','primary')}${btn('laterPack25','Скачать позже','soft')}</div>`}
    ${error.startsWith('route')?'<small role="alert">'+error.slice(5)+'</small>':''}</div>`
  }
  // Keep the stop button connected between pointerdown and pointerup.
@@ -88,7 +97,7 @@ const Pocket=(()=>{
   if(remove&&!confirm('Удалить скачанные файлы с этого устройства? Прогресс и заметки сохранятся.'))return
   await refresh()
   if(busy)return
-  busy=g;cancel=new AbortController();error='';draw()
+  busy=g;activeFiles=files;cancel=new AbortController();error='';draw()
   try{
    if(!remove&&!ready){
     let timer
@@ -100,7 +109,7 @@ const Pocket=(()=>{
     clearTimeout(timer)
     if(signal.aborted)return
     await refresh(true)
-    if(!ready){error=g+'Не удалось сохранить карту. Проверьте сеть и повторите загрузку.';return}
+    if(!ready){error=g+'Не удалось скачать карту. Проверьте сеть и повторите загрузку.';return}
    }
    const cache=await caches.open(filename)
    for(const f of files||names(g)){
@@ -117,11 +126,11 @@ const Pocket=(()=>{
     }
     progress()
    }
-   if(!remove&&!cancel.signal.aborted)toast((groups[g]||'Материалы квест-маршрута')+' · сохранено на устройстве')
+   if(!remove&&!cancel.signal.aborted)toast((groups[g]||'Материалы квест-маршрута')+' · загрузка завершена')
   }catch(e){if(!cancel.signal.aborted)error=g+(e.name==='QuotaExceededError'?'Недостаточно места. Освободите память и продолжите.':'Загрузка прервалась. Проверьте сеть и продолжите с этого места.')}
-  finally{busy='';cancel=null;draw();await refresh()}
+  finally{busy='';cancel=null;activeFiles=null;draw();await refresh()}
  }
  if(supported())navigator.serviceWorker.addEventListener('controllerchange',()=>refresh())
- return {summary,card,run,refresh,subset,download:files=>run('route',files)}
+ return {summary,card,run,refresh,subset,badge,download:files=>run('route',files)}
 })()
 

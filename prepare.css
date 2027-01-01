@@ -57,7 +57,7 @@ html.less25 *,html.less25 *:before,html.less25 *:after{animation:none!important;
 .tick25 .icon{background:var(--violet25);color:var(--surface25);border-radius:50%;padding:3px;stroke-width:3;width:19px;height:19px}
 .gridChoice25 [aria-pressed=true] .tick25{display:block}
 .wizard25 [aria-pressed=true]{border-color:var(--violet25);box-shadow:inset 0 0 0 1px var(--violet25);color:var(--violet25);background:var(--tint25)}
-.segments25[aria-labelledby=theme25]{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.segments25:is([aria-labelledby=theme25],[aria-labelledby=where25]){grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .sample25{margin-top:12px;display:flex;align-items:center;background:var(--surface25);border-radius:14px;padding:13px;gap:13px}
 .sample25 .art{width:57px;flex:none}
 .sample25 p{font-size:16px;line-height:1.45;margin:0;text-wrap:pretty}
@@ -97,7 +97,7 @@ html.less25 *,html.less25 *:before,html.less25 *:after{animation:none!important;
  .gridChoice25 b{font-size:14px}.gridChoice25 small{font-size:12px}
  .gridChoice25 button>.icon{margin-bottom:4px;width:22px;height:22px}
  .segments25 button{min-height:44px;font-size:13px}
- .segments25[aria-labelledby=theme25] button{font-size:12px;padding:7px 3px}
+ .segments25:is([aria-labelledby=theme25],[aria-labelledby=where25]) button{font-size:12px;padding:7px 3px}
  .sample25{padding:9px;gap:10px}
  .sample25 .art{width:43px}
  .buttons25{padding-block:7px calc(2px + var(--safe))}
@@ -181,7 +181,6 @@ html.less25 *,html.less25 *:before,html.less25 *:after{animation:none!important;
 }
 
 @container(max-width:350px){.suggestions button{padding-inline:3px}.suggestions b{font-size:13px}}
-#panel[data-type=saved25] #subset25{margin-bottom:18px}
 #panel[data-type=portion25] .saveHead25{padding-top:0}
 
 /* Two questions and optional comfort settings. */
@@ -229,11 +228,6 @@ html.less25 *,html.less25 *:before,html.less25 *:after{animation:none!important;
 .routeHead25{padding-bottom:12px}
 .routeHead25 h1{margin-block:5px}
 .routeHead25 b{display:block;line-height:1.38;color:var(--muted)}
-.navStart28{display:flex;width:100%;text-align:left;gap:10px;color:var(--deep);font-size:15px;font-weight:770;
- margin-top:12px;padding:10px 12px;min-height:56px;background:#8576cb16;border-radius:13px;border:1px solid #7862ae30}
-.navStart28 span{flex:1}
-.navStart28 small{font-size:13px;line-height:1.3;margin-top:4px;font-weight:560}
-.navStart28 svg:last-child{width:16px}
 .lineTitle25 h3{font-size:22px}
 .geoNote28{font-size:12px;font-weight:650;margin-left:auto;color:var(--muted)}
 .prepGroup25{padding:12px 0 15px}
@@ -259,8 +253,6 @@ html.less25 *,html.less25 *:before,html.less25 *:after{animation:none!important;
  .routeHead25 .eyebrow{font-size:10px;letter-spacing:.5px}
  .routeHead25 h1{font-size:24px;margin:3px 0}
  .routeHead25 b{font-size:12.5px}
- .navStart28{margin-top:7px;font-size:14px;min-height:48px;padding:6px 8px;gap:7px}
- .navStart28 small{font-size:12px;margin:2px 0 0}
  .prepGroup25{padding:7px 0}
  .prepGroup25 .lineTitle25 h3{font-size:19px}
  .prepGroup25 .lineTitle25 svg{width:18px;height:18px}
@@ -309,7 +301,6 @@ html.less25 *,html.less25 *:before,html.less25 *:after{animation:none!important;
 
 #panel[data-type=ready25] .body:before{display:none}
 @container(max-height:705px){
- #panel .prepGroup25 .down25 .initial28{display:none}
  .routeHead25{padding-bottom:6px}
 }
 .large-type #panel[data-type=ready25] #access25 p{font-size:17px;line-height:1.35}
@@ -417,6 +408,53 @@ html.less25 *,html.less25 *:before,html.less25 *:after{animation:none!important;
 @media (max-width:355px) and (max-height:610px) {
  #panel[data-type=ready25] .routeHead25 h1{font-size:21px;line-height:1.1}
  #panel[data-type=ready25] .routeHead25{padding-bottom:5px}
- #panel[data-type=ready25] .navStart28{margin-top:5px}
  #panel[data-type=ready25] .prepGroup25{padding-block:5px}
+}
+
+.preload31{border-top:1px solid var(--line);border-bottom:1px solid var(--line);scroll-margin-block:4px}
+#preload31,.advice25>summary{display:flex;width:100%;justify-content:flex-start;align-items:center;text-align:left;gap:10px;font:740 15px/1.35 var(--ui);color:var(--deep);min-height:51px;padding:8px 0}
+#preload31>svg:first-child,.advice25>summary svg{width:20px;height:20px}
+#preload31>svg:last-child{width:18px;height:18px;margin:0 2px 0 auto}
+#preload31[aria-expanded=true]>svg:last-child{transform:rotate(180deg)}
+#panel .advice25{margin:0;padding:0}
+#panel .advice25 p{margin:2px 0 16px}
+#panel .preload31 .prepGroup25{padding:0 0 12px;border:0}
+#panel .preload31 .down25{margin:0}
+#panel .preload31 .down25 small,#panel .preload31 .done25 small{display:block;color:var(--muted);line-height:1.45}
+#panel .preload31 .down25 b{font-size:14px}
+#panel #packBody31[hidden]{display:none}
+#panel .preload31 .dual25{margin-top:10px}
+#panel[data-type=saved25] .saveHead25 h1{text-wrap:balance}
+@container(max-height:705px){
+ #panel[data-type=saved25] .saveHead25{padding:0}
+ #panel[data-type=saved25] .saveHead25 .art{width:53px;margin-bottom:6px}
+ #panel[data-type=saved25] .saveHead25 h1{font-size:23px;margin-bottom:8px}
+ #panel[data-type=saved25] .saveHead25 p{margin:5px 0 10px;line-height:1.35}
+ #panel[data-type=saved25] .sticky24{padding-block:6px}
+ #preload31,.advice25>summary{min-height:45px;font-size:14px}
+}
+
+#panel[data-type=routes] .erasHeading29:first-child{margin-top:0}
+.eraLine31{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;align-self:stretch}
+.eraLine31 .fee24{position:static;flex:none;margin-top:1px}
+.eraLine31 .era29{text-wrap:balance}
+.eraLine31 .era29:after{flex-shrink:1;min-width:0}
+#panel .mainTrip31{padding:63px 20px 20px;min-height:clamp(224px,59cqw,272px);border:2px solid #bc7832;
+ box-shadow:0 0 0 1px #ffdf97 inset,0 5px 13px #43200d27;border-radius:18px;background:#231d38}
+#panel .mainTrip31:before{inset:6px;border:1px solid #f6c578;border-radius:10px;box-shadow:0 0 0 3px #3021405c,0 0 0 1px #51352566 inset}
+#panel .mainTrip31 .panorama{--artmin:500px;inset:2px;border-radius:14px}
+#panel .mainTrip31:has(.era29) .panorama:after{background:linear-gradient(0deg,#18162dfd,#17152de0 34%,#17132948 84%,#19162d33),linear-gradient(65deg,#100d26a6,transparent 85%)}
+#panel .ribbon31{display:inline-flex;position:absolute;align-items:center;gap:7px;top:17px;left:0;padding:7px 22px 7px 15px;max-width:calc(100% - 13px);
+ font:800 clamp(12px,3.55cqw,14px)/1.3 var(--ui);background:linear-gradient(100deg,#ffdf94,#ffc158);
+ color:#312139;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 50%,100% 100%,0 100%)}
+#panel .ribbon31 svg{color:inherit;width:19px;height:19px}
+#panel .mainTrip31 strong{font-size:clamp(26px,8cqw,34px);line-height:1.04}
+#panel #stories31{color:var(--ink);font:400 clamp(21px,6.6cqw,27px)/1.2 var(--serif);margin:24px 0 14px;text-wrap:balance}
+#panel .mainTrip31 .type24{color:#ffdc95}
+#panel[data-type=routes] .body{padding-top:16px}
+.night #panel .mainTrip31{border-color:#f5be66;box-shadow:0 0 0 1px #f4ca83 inset,0 5px 15px #10101b85}
+@container(max-width:365px){
+ #panel .mainTrip31{padding:62px 17px 18px}
+ #panel .ribbon31{padding:7px 19px 7px 12px;gap:6px}
+ #panel .tripCard24 .eraLine31 .era29:after{display:none}
 }

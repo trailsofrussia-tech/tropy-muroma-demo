@@ -137,7 +137,7 @@ function journeyDock(t){
  <div class="landmark">${escapeHTML(p.location)}</div>
  <div class="travel24">${meters}</div>
  ${note&&!arrived?`<div role="status" class="location-tip ${weak?'weak':''}">${note}</div>`:''}
- <div class="actions">${btn('waypoint:'+p.id,'Ориентир и маршрут','soft','pin')}${btn('target',primary,'primary',after?'check':'openStage')}</div>
+ <div class="actions">${btn('waypoint:'+p.id,'Ориентир','soft','pin')}${btn('target',primary,'primary',after?'check':'openStage')}</div>
  ${demo?btn('exitDemo','Выйти из демо','plain'):''}
  <div class="wide quick">${row('place:'+p.id,'pin','Об этом месте',p.location)}${row('free','walk','Свободный квест-маршрут','Прогресс сохранится')}</div></div>`
 }
@@ -210,7 +210,7 @@ function postcard(){
  return `<h2>${Quests.award()}</h2><label class="picker">Имя на открытке<input id="cardName" type="text" maxlength="32" autocomplete="off" placeholder="Можно оставить пустым"></label>
  <small>Имя попадёт только на открытку. В дневник оно не записывается.</small>
  <img id="cardPreview" alt="Открытка о прохождении квеста">
- <a id="takeCard" download="Murom.png" class="primary">${icon('save')}Сохранить PNG</a>
+ <a id="takeCard" download="Murom.png" class="primary">${icon('save')}Скачать PNG</a>
  <p class="smallprint">Можно также удерживать изображение, чтобы сохранить его на телефоне.</p>`
 }
 async function bindCard(){

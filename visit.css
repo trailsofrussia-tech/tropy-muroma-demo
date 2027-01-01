@@ -59,18 +59,33 @@
 #panel .tripCover24 .caption{padding:24px 21px 19px;font-size:14px}
 #panel .tripCover24 h1{font-size:clamp(26px,8cqw,35px);margin:5px 0 7px}
 .metrics24{display:flex;align-items:center;font-size:15px;font-weight:770;line-height:1.36;gap:20px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:13px}
-.metrics24 span,.begin24{display:flex;align-items:center;gap:8px}
-.metrics24 svg,.begin24 svg{color:var(--deep);width:20px}
-.begin24{align-items:flex-start;margin:11px 0 6px}
-.begin24>span{display:flex;flex-direction:column}
-.begin24>span>b{font-size:17px;line-height:1.35}
-.begin24 small{margin:1px 0}
-.nav24{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:13px 0 5px}
-.nav24>*{border-radius:12px;background:#7564bd12}
-.nav24 .link24,.directions24,.report24,.where24{display:flex;align-items:center;text-align:left;min-height:45px;text-decoration:none;font-size:14px;font-weight:735;color:var(--deep,var(--v));line-height:1.3;gap:8px}
-.directions24 svg,.report24 svg,.nav24 svg,.where24 svg{width:18px;height:18px}
-.directions24 small{display:block;color:var(--muted);font-size:11px;line-height:1.28;font-weight:620;margin-top:3px}
-.nav24 .link24,.nav24 .directions24{min-width:0;padding:10px;font-size:13px;gap:6px;justify-content:start}
+.metrics24 span{display:flex;align-items:center;gap:8px}
+.metrics24 svg{color:var(--deep);width:20px}
+.begin24{display:grid;grid-template-columns:minmax(0,1fr) clamp(118px,37cqw,153px);align-items:center;gap:4px 10px;margin:14px 0 7px}
+.spot31{display:flex;align-items:flex-start;justify-content:flex-start;gap:8px;min-width:0;text-align:left;line-height:1.35}
+.spot31>svg{color:var(--deep);width:19px;height:20px}
+.point31{min-width:0}
+.begin24 .point31 small{display:flex;align-items:center;gap:6px;color:var(--muted);margin:0 0 2px;font:650 13px/1.35 var(--ui)}
+.point31 small svg{color:var(--deep);width:15px;height:15px}
+.point31 strong{font-size:17px;font-weight:760;display:block;overflow-wrap:break-word}
+.begin24 .address31{grid-column:1/-1;margin:0 0 0 27px;line-height:1.36}
+.mapStart31{font-size:13px;font-weight:750;line-height:1.28;min-height:48px;gap:7px;padding:8px 9px;border:1px solid #7564bd33;border-radius:12px;color:var(--deep);background:#7564bd12;text-align:left;text-wrap:balance}
+.mapStart31 svg{width:18px;height:18px}
+@container(max-width:379px){
+ .begin24 .mapStart31{padding-inline:6px;justify-content:center;text-align:center}
+ .begin24 .mapStart31 svg{display:none}
+}
+@container(min-width:380px){
+ .begin24 .mapStart31{gap:6px;padding-inline:7px}
+}
+.night .mapStart31{border-color:#ffda8b42;background:#ffc1650d}
+.routeHead25 .begin24{margin:12px 0 0}
+.routeHead25 .spot31{align-items:center}
+.routeHead25 .point31 strong{font-size:15px}
+.routeHead25 .point31 small{color:var(--deep)}
+.ret24 .soft{margin:12px 0 0}
+.report24,.where24{display:flex;align-items:center;text-align:left;min-height:45px;text-decoration:none;font-size:14px;font-weight:735;color:var(--deep,var(--v));line-height:1.3;gap:8px}
+.report24 svg,.where24 svg{width:18px;height:18px}
 .report24{font-size:13.5px;color:var(--muted);margin:5px 0}
 .look24{margin:10px 0;font-size:15px}
 .look24 summary{color:var(--deep,var(--v));font-weight:720;padding:11px 0;cursor:pointer}
@@ -117,8 +132,14 @@
  .small24 .type24{letter-spacing:.2px;font-size:9.5px}
  .small24 .origin24{font-size:11px}
  .start24 button.primary,.start24 button.soft{font-size:13px;padding:10px 5px;gap:4px}
- .start24 svg,.nav24 svg{display:none}
- .nav24 .directions24,.nav24 .link24{padding-inline:8px}
+ .start24 svg{display:none}
+ .begin24{gap:4px 6px}
+ .spot31{gap:5px}
+ .mapStart31{gap:5px;padding:7px 5px}
+ .point31 strong{font-size:15px}
+ .begin24 .address31{margin-left:24px}
+ .routeHead25 .begin24{margin-top:7px}
+ .routeHead25 .point31 strong{font-size:14px}
  .metrics24{font-size:14px}
 }
 @container(max-height:700px) and (max-width:839px){
@@ -173,7 +194,6 @@ html.night24{--paper:#222039;--ink:#fff5e0;--v:#c7c1ff;--muted:#d0c8b7;--hair:#4
 #shell.onQuest #dock .actions{position:sticky;bottom:0;background:var(--paper);z-index:2;box-shadow:0 6px var(--paper),0 -4px 6px var(--paper)}
 #shell .direction .aim{min-height:40px}
 @container(max-height:660px){#shell .direction .aim{min-height:34px}}
-#mapDetail .poi .directions24{margin-block:4px;line-height:1.18}
 .night24 .timer,.night24 figcaption{color:var(--muted)}
 .night24 .map-pin:not(.now) .point{color:#443989}
 .night24 .morePins{color:#241e3b}

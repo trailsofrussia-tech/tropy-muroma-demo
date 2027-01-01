@@ -185,7 +185,7 @@ function finish(){
  <div class="inset summary"><h2>${n} из ${len} ${isStory()?'эпизодов':'глав'}</h2><p>${num(z,'верный ответ','верных ответа','верных ответов')} · ${num(Object.values(st.notes).filter(Boolean).length,'заметка','заметки','заметок')}</p>
  ${isStory()?'<h2>Разгадка квеста</h2>'+para(TOUR.ending):'<p>Вот и всё! Надеемся, нам удалось вас удивить и помочь познакомиться с Муромом.</p>'}
  ${n<len?btn(mode+':'+route(mode).findIndex((d,i)=>!st.read[key(mode,i)]),'Вернуться к пропущенному','primary','back'):''}
- ${guidedNow()&&complete(mode)?btn('map','Пройденная тропа','secondary','map')+btn('souvenir','Сохранить открытку','primary','picture'):''}
+ ${guidedNow()&&complete(mode)?btn('map','Пройденная тропа','secondary','map')+btn('souvenir','Скачать открытку','primary','picture'):''}
  ${btn('diary','Мои открытия','secondary','journal')}${btn('home','Выбрать квест-маршрут','primary','routes')}${guidedNow()&&complete(mode)?btn('replay','Пройти заново','textLink flat','repeat'):''}</div>`
 }
 function render(){
@@ -380,7 +380,7 @@ function diary(){
  modal('Дневник',`${info}<div class="diaryStats"><div>${icon(isStory()?'journal':'headphone')}<b>${done} / ${len}</b><small>${isStory()?'Эпизодов пройдено':'Глав пройдено'}</small></div><div>${icon('flag')}<b>${correct}</b><small>Верных ответов</small></div></div>
  ${scene==='page'&&!waiting()?btn('note',st.notes[k()]?'Изменить заметку':'Добавить заметку','primary','note'):''}
  ${rows||'<p>Здесь появятся пройденные главы, закладки и личные заметки.</p>'}
- <p class="fine">Фото и улики можно рассмотреть ещё раз. Заметки хранятся на этом устройстве.</p>${btn('export','Сохранить заметки файлом','secondary','save')}`)
+ <p class="fine">Фото и улики можно рассмотреть ещё раз. Заметки хранятся на этом устройстве.</p>${btn('export','Скачать заметки файлом','secondary','save')}`)
 }
 function evidence(d,id){return [...d.pics,...d.quiz?.pics||[],...st.answers[id]?d.quiz?.after||[]:[]]}
 function memory(id,j){
@@ -465,7 +465,7 @@ function pins(){
 function targetCard(withButton=true){
  const i=frontier(mode),d=route(mode)[i],p=places[d.poi]
  return `<section class="destination"><div class="detailKicker">${isStory()?progressAt(i,true)+' · '+(d.along?'По пути':'Ваша цель'):progressAt(i,true)}</div><h2>${safe(p.name)}</h2><p>${safe(d.way||(!isStory()&&d.hint)||p.addr)}</p>
- ${withButton?`<button class="where24" data-go="way24">${icon('pin')}Ориентир и маршрут ${icon('more')}</button>`:''}
+ ${withButton?`<button class="where24" data-go="way24">${icon('pin')}Ориентир ${icon('more')}</button>`:''}
  ${withButton?btn(waiting()?'arrive':scene==='page'&&i===idx?'close':'resume',isStory()?'Открыть задание':'Открыть главу','primary goal28','openStage'):''}</section>`
 }
 function mapInfo(ids){
@@ -475,9 +475,9 @@ function mapInfo(ids){
  $('#mapDetail').innerHTML=path&&mapId===currentGoal&&currentGoal?targetCard():ids.length?ids.map(id=>{
   let p=places[id]
   return `${!path&&id===entry().poi&&partAt(idx)?progressAt(idx,true):''}<div class="poi"><div><strong>${safe(p.name)}</strong><small>${safe(p.addr)}</small></div>
-  ${!path?Visit.route(p):''}
+  
   ${atPOI(id).map(i=>btn(mode+':'+i,(scene==='page'&&i===idx?'Вернуться · ':'')+pad(i+1)+' '+safe(label(mode,i)),'textLink','forward')).join('')}</div>`
- }).join('')+(path&&currentGoal?btn('target',isStory()?'Открыть задание':'Открыть главу','secondary','openStage'):''):path?`<div class="completeMap"><strong>${title(mode)}</strong><p>${num(trailStops().length,'остановка','остановки','остановок')} · Пунктир показывает порядок открытий.</p>${btn('souvenir','Сохранить открытку','primary','picture')}</div>`:'<div class="poi">Выберите место на карте</div>'
+ }).join('')+(path&&currentGoal?btn('target',isStory()?'Открыть задание':'Открыть главу','secondary','openStage'):''):path?`<div class="completeMap"><strong>${title(mode)}</strong><p>${num(trailStops().length,'остановка','остановки','остановок')} · Пунктир показывает порядок открытий.</p>${btn('souvenir','Скачать открытку','primary','picture')}</div>`:'<div class="poi">Выберите место на карте</div>'
  const reading=scene==='page'&&!waiting()
  const same=reading&&mapId===currentGoal&&currentGoal&&idx===frontier(mode)
  atlas.classList.toggle('reading29',reading)
@@ -620,7 +620,7 @@ function act(a){
  case 'home':case 'prologue':return Host.go('routes')
  case 'way24':{
   const d=route(mode)[frontier(mode)],p=places[d.poi]
-  modal('Ориентир',`<h2>${safe(p.name)}</h2><p>${safe(p.addr)}</p>${Visit.route(p)}${Visit.photo(d.poi,true)}${Visit.report(p.name,title(mode))}<p class="fine">Метка выбрана по карте. Точность на месте ещё не проверена.</p><button class="secondary" data-go="sheetClose">Вернуться на карту</button>`)
+  modal('Ориентир',`<h2>${safe(p.name)}</h2><p>${safe(p.addr)}</p>${Visit.photo(d.poi,true)}${Visit.report(p.name,title(mode))}<p class="fine">Метка выбрана по карте. Точность на месте ещё не проверена.</p><button class="secondary" data-go="sheetClose">Вернуться на карту</button>`)
   return
  }
  case 'sheetClose':return paper.close()
@@ -634,7 +634,7 @@ function act(a){
   return
  case 'resume':return resume()
  case 'replay':
-  return modal('Пройти заново?',`<p>Карта и ответы этой тропы сбросятся. Личные заметки и закладки сохранятся. Сохраните открытку до нового старта.</p>${btn('close','Оставить как есть','primary')}${btn('restart','Начать заново','secondary','repeat')}`)
+  return modal('Пройти заново?',`<p>Карта и ответы этой тропы сбросятся. Личные заметки и закладки сохранятся. Скачайте открытку до нового старта.</p>${btn('close','Оставить как есть','primary')}${btn('restart','Начать заново','secondary','repeat')}`)
  case 'restart':
   if(!guidedNow()||!complete(mode))return
   route(mode).forEach((d,i)=>{

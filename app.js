@@ -189,7 +189,7 @@ function sizeStage(full,focus=true){
  const fold=$('#mapFold29'),audio=panel.querySelector('.deck audio')
  fold.innerHTML=(audio?ctl('mapSound29','play','Слушать','glass29 disc29'):'<span></span>')+
   btn('paperSize','Свернуть карту','glass29 fold29','up')+
-  ctl('waypoint:'+target().anchor,'pin','Ориентир и маршрут','glass29 disc29')
+  ctl('waypoint:'+target().anchor,'pin','Ориентир','glass29 disc29')
  if(audio){
   audio.addEventListener('play',toggleMapSound)
   audio.addEventListener('pause',toggleMapSound)
@@ -278,7 +278,7 @@ function page(type,id,p,r){
   case 'group':return ['На этом участке',`<h2>Выберите место</h2>${id.split(',').map(key=>{const x=currentPoints().find(v=>v.id===key)||byId[key];return placeRow(x,'pin:'+key,x.state==='locked'?'Сюжетный этап закрыт':x.state==='now'?'Текущая остановка':x.state==='next'?'Следующая остановка':null)}).join('')}${btn('focus:'+id.split(',')[0],'Приблизить участок','soft','fit')}`]
   case 'stops25':return ['Моя подборка',Plans.list()]
   case 'suggest25':return ['Подбор маршрута',Plans.suggestions()]
-  case 'way28':return ['Ориентир и маршрут',Plans.directions()]
+  case 'way28':return ['Ориентир',Plans.directions()]
   case 'ready25':return ['Подготовить квест-маршрут',Plans.prepare()]
   case 'saved25':return ['План поездки',Plans.savedPage()]
   case 'portion25':return ['Квест-маршрут',Plans.breakPane()]
@@ -298,7 +298,7 @@ function page(type,id,p,r){
   case 'task':return [Quests.title(),taskView(stepBy(id))]
   case 'result':return [Quests.title(),resultView(stepBy(id))]
   case 'past':return ['Открытые главы',`<h2>${p.name}</h2>${steps.filter(t=>t.anchor===id&&s.answers[t.stopId]).map(t=>row('result:'+t.stopId,'check',t.title)).join('')}${row('place:'+id,'book','История места')}`]
-  case 'waypoint':return ['Остановка',`<div class="place-title">${emblem(p)}<h2>${p.name}</h2></div><p>${txt(p.location)}</p><p data-distance="${p.id}"></p>${Visit.route(p)}${p.warning?tip(txt(p.warning)):''}${Visit.photo(p.id,true)}<p>Расстояние указано по прямой. Сверяйтесь с указателями и переходами. Если GPS неточен, нажмите «Открыть задание».</p>${Visit.report(p.name,Quests.title())}${sources(p)}<div class="sticky24">${btn('task','Открыть задание','primary','openStage')}</div>`]
+  case 'waypoint':return ['Остановка',`<div class="place-title">${emblem(p)}<h2>${p.name}</h2></div><p>${txt(p.location)}</p><p data-distance="${p.id}"></p>${p.warning?tip(txt(p.warning)):''}${Visit.photo(p.id,true)}<p>Расстояние указано по прямой. Сверяйтесь с указателями и переходами. Если GPS неточен, нажмите «Открыть задание».</p>${Visit.report(p.name,Quests.title())}${sources(p)}<div class="sticky24">${btn('task','Открыть задание','primary','openStage')}</div>`]
   case 'recordings':return ['Мои записи',LocalClips.page(id)]
   case 'removeClip':return ['Мои записи',`<h2>Отключить запись?</h2><p>Копия и её расшифровка исчезнут из путеводителя. Сам файл на телефоне останется.</p>${btn('eraseClip:'+id,'Удалить копию','danger')}${btn('back','Отмена','plain')}`]
   case 'settings':return ['О путеводителе',settings()]
@@ -353,7 +353,7 @@ function placeView(p){
  <div class="actions">${btn('focus:'+p.id,'На карте','soft','map')}${ctl('star:'+p.id,'bookmark',star?'Убрать из избранного':'В избранное','soft iconbtn '+(star?'sel':''))}${ctl('note:'+p.id,'note','Заметка','soft iconbtn')}</div>
  ${t?.anchor===p.id?btn('task','Открыть задание','primary','openStage'):''}${Visit.photo(p.id)}
  <p class="reading-text">${txt(p.history)}</p>${album(p)}
- ${Visit.route(p)}${Visit.report(p.name,p.location)}${photo?`<small>Снимок из брендбука «Тропы Мурома» · с. ${photo.endsWith('.jpg')?5:9}</small>`:''}
+ ${Visit.report(p.name,p.location)}${photo?`<small>Снимок из брендбука «Тропы Мурома» · с. ${photo.endsWith('.jpg')?5:9}</small>`:''}
  ${p.warning?tip(txt(p.warning)):''}${audioLink(p)}${row('read:'+p.id,LocalClips.src(p)?'headphone':'book',p.chapter,LocalClips.src(p)?'Слушать и читать':'Читать главу гида') }${sources(p)}
  ${s.notes[p.id]?`<h3>Моя заметка</h3><div class="mynote">${txt(s.notes[p.id])}</div>`:''}${btn('note:'+p.id,s.notes[p.id]?'Изменить заметку':'Добавить заметку','plain','note')}
  ${nearby.length?'<h3>Рядом на карте</h3>':''}${nearby.map(v=>placeRow(v,null,fmt(Core.distance(v,p))+' от этого места')).join('')}`
@@ -512,8 +512,8 @@ function offlineText(){
 }
 function settings(){
  return `<h1>Тропы Мурома</h1>
- ${row('edit25','compass','Изменить мои предпочтения','Маршрут, текст, тема и звук')}
- ${Prep.pref.done?row('suggest25','routes','Моя подборка','Вернуться к рекомендациям'):''}
+ ${row('edit25','compass','Изменить мои предпочтения','Режим прохождения, текст, тема и звук')}
+ ${Prep.recommendations&&Prep.pref.done?row('suggest25','routes','Моя подборка','Вернуться к рекомендациям'):''}
  ${Desk.packRow()}
  ${row('gps','gps','Геолокация',gpsLabel())}
  ${demo?row('exitDemo','walk','Выйти из демо'):row('demo','walk','Попробовать дома','Три задания без сохранения')}
@@ -527,7 +527,7 @@ function settings(){
  ${tip('Дорожки на карте взяты из OpenStreetMap. Путь между заданиями ещё не проверен. Переходите дороги только по разрешённым переходам. Закрытые участки и неудобные спуски можно пропустить.')}
  <h3>Без сети</h3><p id="offline"></p><p>В полной версии на iPhone откройте ссылку в Safari и выберите «Поделиться» → «На экран Домой». На Android в меню Chrome выберите установку или добавление на главный экран.</p>
  <h3>Материалы</h3><p>Пять авторских приложений «Тропы Мурома». В квестах звучат записи из аудиогида «Муром сквозь века». Сцены из авторского сценария можно прочитать под плеером. В карточках приведены источники. Обложки и рисунки созданы для игры. Они не изображают точный вид памятников. В аудиогиде использованы оригинальные записи, снимки и тексты «Троп Мурома». Для работы без сети скачайте материалы заранее.</p>
- <p>Карта центра и привязки — ${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}, ${link('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')}. Геозоны 35–45 м пока не проверены на месте. Логотип — из брендбука. Kurale и Manrope · SIL OFL.</p><small class="release24">Тропы Мурома · 3.0</small>`
+ <p>Карта центра и привязки — ${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}, ${link('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')}. Геозоны 35–45 м пока не проверены на месте. Логотип — из брендбука. Kurale и Manrope · SIL OFL.</p><small class="release24">Тропы Мурома · 3.1</small>`
 }
 function dismiss(){pending=null;$('#arrival').innerHTML=''}
 function stopGPS(state='off'){

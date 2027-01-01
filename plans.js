@@ -9,7 +9,7 @@ const Plans=(()=>{
  const home=()=>pref.where==='home'
  const themeMap={note:'letter',brief:'domes',city:'river',listen:'river',free:'caravan',sample:'letter',book:'letter'}
  const explain={note:'Разберите тайную записку и выясните, о каких событиях XI века она рассказывает.',brief:'Рассмотрите свитки, сопоставьте улики и восстановите ход событий.',city:'Слушайте рассказы и открывайте остановки по порядку.',listen:'Слушайте записи в своём темпе. Тексты и фотографии можно открыть в любой момент.',free:'Начните где удобно и выбирайте места в любом порядке.',sample:'Первые три задания «Записки из прошлого». Пробная игра без сохранения и без GPS.',book:'Читайте истории о городе и его жителях в любом порядке.'}
- let picks=[],selectedPlan=null,access='off',geoInfo='',later=false,ticket=0,ended=null
+ let picks=[],selectedPlan=null,access='off',geoInfo='',preloadOpen=false,ticket=0,ended=null
  let walkSelection=null,shownList=null
  const names={...Prep.titles,sample:'Записка из прошлого',book:'Истории Мурома'}
  const nextPlace=id=>StorySlots.is(id)?Quests.next(id)?.anchor||Desk.pages[id].start:id==='brief'?TOUR.story[Math.floor((state().road?.story||0)/2)]?.poi||'ilya':'asc'
@@ -73,6 +73,7 @@ const Plans=(()=>{
   return q===60?[quest[0],sound,walk]:[sound,quest[0],walk]
  }
  function results(){
+  if(!Prep.recommendations)return changeTab('routes')
   if(Desk.view())Desk.hide()
   changeTab('routes')
   picks=recommend()
@@ -125,7 +126,7 @@ const Plans=(()=>{
    if(StorySlots.is(p.id)){Quests.select(p.id);return openPanel('end')}
    return Desk.open(p.id)
   }
-  selectedPlan=p;access='off';geoInfo='';later=false;ticket++
+  selectedPlan=p;access='off';geoInfo='';preloadOpen=false;ticket++
   if(p.id==='book'){
    Desk.end();if(demo)exitDemo(true)
    stopGPS()
@@ -178,27 +179,47 @@ const Plans=(()=>{
   if(!spot)return ''
   return `${eyebrow(p.title)}<h1>${spot.name}</h1>
    <p>${p.id==='note'&&byId[p.start]?byId[p.start].location:spot.addr}</p>
-   ${Visit.route(spot)}${Visit.photo(p.start,true)}
+   ${Visit.photo(p.start,true)}
    ${Visit.report(spot.name,p.title)}
    <div class="sticky24">${btn('back','Вернуться к подготовке','primary','back')}</div>`
+ }
+ function prologue(p){
+  // Use the supplied introduction of this itinerary, or the selected audio chapter.
+  const text=p.id==='brief'||p.id==='note'?TOUR.prologue:p.id==='city'?TOUR.city[p.from]?.text:Quests.list(p.id)[0]?.excerpt
+  if(!text)return ''
+  return `<details class="advice25"><summary>${icon('book')}Зачин квест-маршрута</summary><p>${txt(text.split(/\n\s*\n/)[0])}</p></details>`
  }
  function prepare(){
   const p=selectedPlan,spot=TOUR.places[p.start]
   const delayed=pref.where==='later'&&!p.saved
-  const continuing=started(p),where=continuing?'Текущая точка':'Старт'
-  const action=continuing?'Как добраться до точки':'Как добраться до старта'
+  const where=started(p)?'Текущая точка':'Старт'
   return `<div class="routeHead25">${eyebrow(p.how+' · Бесплатно')}<h1>${p.title}</h1>
   <b>${length(p)} · ${StorySlots.extra.includes(p.id)?plural(Desk.pages[p.id].count,['задание','задания','заданий'])+' · '+Desk.pages[p.id].distance:p.details}</b>
-  ${spot?`<button class="navStart28" data-act="way28">${icon('pin')}<span>${action}<small>${where} · ${spot.name}</small></span>${icon('more')}</button>`:'<p>Начните в любом удобном месте.</p>'}</div>
-  ${delayed?'<section class="prepGroup25"><p>Сохраните квест-маршрут до поездки. Настроить GPS можно будет в Муроме.</p></section>':`<section class="prepGroup25" id="access25">${gpsSection()}</section>`}
-  <section class="prepGroup25"><div class="lineTitle25">${icon('save')}<h3>Работа без интернета</h3></div>
-   <div id="subset25">${downloadBox()}</div><p id="offline">${offlineText()}</p></section>
-  ${Desk.pages[p.id]?`<details class="advice25"><summary>Условия квест-маршрута</summary><p>${(explain[p.id]||Desk.pages[p.id].about)}</p><p>${Desk.pages[p.id].level}. ${Desk.pages[p.id].limits}</p><p>Продолжительность и длина пути ориентировочные. Проходы и геозоны ещё не проверены на месте.</p></details>`:''}
-  <div class="sticky24">${delayed?btn('later25','Сохранить квест-маршрут','primary','bookmark')+btn('here25','Я уже в Муроме','plain'):btn('depart25',departName(p),'primary','forward')}</div>`
+  ${spot?Desk.startRow(p.start,'preview31',where):'<p>Начните в любом удобном месте.</p>'}</div>
+  ${delayed?'<section class="prepGroup25"><p>Добавьте маршрут в план, чтобы открыть его при следующем входе. GPS можно включить на месте.</p></section>':`<section class="prepGroup25" id="access25">${gpsSection()}</section>`}
+  ${preload()}${prologue(p)}
+  <div class="sticky24">${delayed?btn('later25','Добавить в план поездки','primary','bookmark')+btn('here25','Я уже в Муроме','plain'):btn('depart25',departName(p),'primary','forward')}</div>`
  }
- function downloadBox(){
-  if(!selectedPlan)return ''
-  return Pocket.subset(files(selectedPlan),later)
+ function preload(){
+  const list=files(selectedPlan)
+  if(!list.length)return ''
+  return `<section class="preload31">
+   <button id="preload31" type="button" data-act="preload31" aria-controls="packBody31" aria-expanded="${preloadOpen}">${Pocket.badge(list)}</button>
+   <div id="packBody31" class="prepGroup25" ${preloadOpen?'':'hidden'}>
+    <div id="subset25">${Pocket.subset(list)}</div>
+    <p id="offline">${offlineText()}</p>
+   </div></section>`
+ }
+ function togglePreload(open){
+  const button=document.getElementById('preload31'),body=document.getElementById('packBody31')
+  if(!button||!body)return
+  preloadOpen=open
+  button.setAttribute('aria-expanded',String(open))
+  body.hidden=!open
+  if(open){
+   Pocket.refresh()
+   requestAnimationFrame(()=>button.closest('.preload31')?.scrollIntoView({block:'nearest'}))
+  }else button.focus({preventScroll:true})
  }
  function breakPane(){
   if(!ended)return suggestions()
@@ -211,8 +232,8 @@ const Plans=(()=>{
    ${btn('further25','Продолжить с главы '+(ended.to+1),'soft','forward')}`
  }
  function savedPage(){
-  return `<div class="saveHead25">${art(8)}${eyebrow('План поездки')}<h1>Квест-маршрут сохранён</h1><p>При следующем входе вы увидите «${selectedPlan.title}». На месте откройте её и выберите, нужен ли GPS.</p></div>
-  <div id="subset25">${downloadBox()}</div>${btn('here25','Перейти к подготовке','primary','gps')}${btn('tab:map','Открыть карту','plain','map')}`
+  return `<div class="saveHead25">${art(8)}<h1>«${selectedPlan.title}» в плане поездки</h1><p>При следующем входе откроется ваш план. Материалы можно скачать отдельно.</p></div>
+  ${preload()}<div class="sticky24">${btn('here25','Перейти к подготовке','primary','forward')}${btn('tab:map','Открыть карту','plain','map')}</div>`
  }
  function begin(p,gps){
   if(!p)return
@@ -243,11 +264,14 @@ const Plans=(()=>{
   }
   Desk.open(p.id,gps)
  }
+ function savedPlan(){
+  const saved=Prep.get('tropy.saved25')
+  return plan(saved.id,minutes[saved.time]||Infinity,false)
+ }
  function restore(v){
   if(!v)return
   if(v.prepared){
-   const saved=Prep.get('tropy.saved25')
-   const p=plan(v.id,minutes[saved.time]||Infinity,false);p.saved=true
+   const p=savedPlan();p.saved=true
    changeTab('routes');return choose(p)
   }
   if(Parts.get(v.id)?.status==='choice')return review(v.id)
@@ -298,27 +322,29 @@ const Plans=(()=>{
    case 'edit25':Prep.edit();break
    case 'suggest25':results();break
    case 'way28':if(selectedPlan?.start)openPanel('way28');break
-   case 'quick28':choose(k==='short'?plan('city',30):recommend()[0]);break
+   case 'quick28':if(!Prep.recommendations)return changeTab('routes'),true;choose(k==='short'?plan('city',30):recommend()[0]);break
    case 'resume28':restore({id:k});break
    case 'review28':review(k);break
    case 'finish28':
     follow='';history.replaceState(null,'',location.pathname+location.search);journalTab='finds';Parts.status(ended.id,'closed');changeTab('journal');toast('Квест-маршрут завершён. Пройденные главы в дневнике.');break
    case 'extend28':further(k);break
-   case 'choose25':choose(picks[+k]);break
+   case 'choose25':if(Prep.recommendations)choose(picks[+k]);else changeTab('routes');break
    case 'playHome28':choose(plan(k,Infinity,true));break
    case 'plan25':choose(plan(home()&&k==='city'?'listen':k,Infinity,home()&&k!=='free'));break
    case 'savedPlan25':restore({id:Prep.get('tropy.saved25').id,prepared:true});break
    case 'permission25':permission();break
    case 'manual25':ticket++;access='manual';geoInfo='';updateGPS();break
-   case 'laterPack25':later=true;refreshBox();break
-   case 'subset25':later=false;Pocket.download(files(selectedPlan));break
+   case 'preview31':if(selectedPlan?.start)Desk.startPreview(selectedPlan.id,selectedPlan.start,started(selectedPlan)?'Текущая точка':'Старт');break
+   case 'preload31':togglePreload(!preloadOpen);break
+   case 'laterPack25':togglePreload(false);break
+   case 'subset25':Pocket.download(files(selectedPlan));break
    case 'later25':{
     const p=selectedPlan
     const saved=Prep.put('tropy.saved25',{id:p.id,time:Number.isFinite(p.limit)?pref.time:'any'})
-    if(saved)openPanel('saved25',true);else toast('Сохранить не удалось. Разрешите хранение данных в браузере.')
+    if(saved){history.replaceState(null,'',location.pathname+location.search);preloadOpen=false;openPanel('saved25',true)}else toast('Не удалось добавить маршрут в план. Разрешите хранение данных в браузере.')
     break
    }
-   case 'here25':selectedPlan.saved=true;openPanel('ready25',true);Pocket.refresh();break
+   case 'here25':preloadOpen=false;selectedPlan.saved=true;openPanel('ready25',true);Pocket.refresh();break
    case 'depart25':if(access!=='pending')begin(selectedPlan,access==='on');break
    case 'further25':
     if(ended.id==='sample')openPanel('route:note')
@@ -330,8 +356,16 @@ const Plans=(()=>{
  }
  function refreshBox(){
   const el=document.querySelector('#subset25')
-  if(el)el.innerHTML=downloadBox()
+  if(!el||!selectedPlan)return
+  const list=files(selectedPlan),button=document.getElementById('preload31')
+  const label=Pocket.badge(list),content=Pocket.subset(list)
+  if(button&&button.innerHTML!==label)button.innerHTML=label
+  if(el.innerHTML!==content){
+   const focused=el.contains(document.activeElement)
+   el.innerHTML=content
+   if(focused)button?.focus({preventScroll:true})
+  }
  }
- return {list,directions,plan,label,length,get walk(){return walkSelection},setWalk:p=>{walkSelection=p},results,act,prepare,restore,suggestions,refreshBox,stopAt,finish,breakPane,savedPage,recommend,files}
+ return {list,directions,plan,savedPlan,label,length,get walk(){return walkSelection},setWalk:p=>{walkSelection=p},results,act,prepare,restore,suggestions,refreshBox,stopAt,finish,breakPane,savedPage,recommend,files}
 })()
 

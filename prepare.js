@@ -2,6 +2,8 @@
 // First visit and preferences run without the map, the map data or the audio document.
 const Prep=(()=>{
  const screen=document.getElementById('welcome25'),site=document.getElementById('viewport')
+ // The recommendation engine and existing time-limited plans remain available for a future release.
+ const recommendations=false
  const theme=matchMedia('(prefers-color-scheme: dark)'),motion=matchMedia('(prefers-reduced-motion: reduce)')
  const get=(k,d={})=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}
  const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}
@@ -98,8 +100,8 @@ const Prep=(()=>{
    ${button('other','Выбрать другой квест-маршрут','outline25','routes')}${button('map','Открыть карту','light25','map')}`:
    `<h1 class="word27"><img src="title27.svg" alt="Тропы Мурома" width="1990" height="389"></h1>
     <p class="lead25">Исторические квест-маршруты, аудиогид и&nbsp;необычные места города.</p>
-    <p class="sub25">Подберём квест-маршрут по вашим планам и подготовим телефон.</p>
-    ${arrow('begin','Подобрать квест-маршрут')}${button('map','Сразу открыть карту','light25','map')}`}
+    <p class="sub25">${recommendations?'Подберём квест-маршрут по вашим планам и подготовим телефон.':'Узнайте, как менялся Муром век за веком.'}</p>
+    ${arrow('begin',recommendations?'Подобрать квест-маршрут':'Выбрать квест-маршрут')}${button('map','Сразу открыть карту','light25','map')}`}
    </div></div>${offerReset()?button('resetAsk','Обнулить прохождение','resetLink29','repeat'):''}</div>`
  }
  const options=(field,values,cls='')=>`<div class="segments25 ${cls}" role="group" aria-labelledby="${field}25">${Object.entries(values).map(([v,t])=>`<button type="button" data-prep="${field}:${v}" aria-pressed="${String(draft[field])===v}">${t}</button>`).join('')}</div>`
@@ -109,7 +111,8 @@ const Prep=(()=>{
   if(step===2)return `<h1 id="formats25">Формат и время</h1>
   <div class="gridChoice25" role="group" aria-labelledby="formats25">${Object.entries(formats).map(([v,t],i)=>`<button type="button" data-prep="what:${v}" aria-pressed="${draft.what===v}">${icon(['headphone','hint','map','compass'][i])}${tick}<b>${t}</b>${i===2?'':`<small>${['Аудиогид','Квест с заданиями','','Посоветуем'][i]}</small>`}</button>`).join('')}</div>
   <h2 id="time25">Сколько есть времени?</h2>${options('time',periods,'hours25')}`
-  return `<h1>Настроить удобство</h1>
+  return `<h1>${recommendations?'Настроить удобство':'Мои настройки'}</h1>
+   ${recommendations?'':`<h2 id="where25">Прохождение</h2>${options('where',{here:'В Муроме',later:'Планирую поездку',home:'Дома'})}`}
    <h2 id="big25">Размер текста</h2>${options('big',{false:'Обычный',true:'Крупный'})}
    <div class="sample25" aria-live="polite">${art(5)}<p>Туман расстилался над рекой…</p></div>
    <h2 id="theme25">Оформление</h2>${options('theme',{day:'Светлое',night:'Вечернее',auto:'Как на телефоне'})}
@@ -117,6 +120,10 @@ const Prep=(()=>{
    <button type="button" data-prep="quiet" class="silence25" role="switch" aria-checked="${draft.quiet}"><span><b>Не включать звук автоматически</b><small>${draft.quiet?'Каждую главу запускаете вы.':'После первого нажатия записи идут подряд в свободном аудиогиде.'}</small></span><i></i></button>`
  }
  function wizard(){
+  if(!recommendations)return `<div class="wizard25 step3">
+   <div class="top25">${button('back','Назад','ico25','back')}<b>Тропы Мурома</b>${button('quit','Закрыть','ico25','close')}</div>
+   <div class="body25">${content()}</div>
+   <div class="buttons25">${button('finish','Готово','primary')}</div></div>`
   return `<div class="wizard25 step${step}">
    <div class="top25">${button('back','Назад','ico25','back')}<b>${step===3?'Настройки':'Подобрать маршрут'}</b>${button('quit','Закрыть','ico25','close')}</div>
    <div class="body25">${step===3?'':`<div class="steps25"><div class="gauge25">${[1,2].map(n=>`<i class="${n<=step?'on25':''}"></i>`).join('')}</div><small>Шаг ${step} из 2</small></div>`}
@@ -147,7 +154,7 @@ const Prep=(()=>{
   Object.assign(pref,obj,{seen:true});actualSave=put(key,pref)
  }
  function edit(from=1){
-  draft={...pref};step=from
+  draft={...pref};step=recommendations?from:3
   if(running){site.inert=true;mode='edit'}
   render()
  }
@@ -157,7 +164,7 @@ const Prep=(()=>{
  }
  function ready(){
   running=true;loading=false;close()
-  if(after==='results')Plans.results()
+  if(recommendations&&after==='results')Plans.results()
   if(after==='catalog')changeTab('routes')
   if(after==='continue')Plans.restore(resume)
   if(!actualSave)toast('Настройки действуют до закрытия страницы.')
@@ -194,19 +201,21 @@ const Prep=(()=>{
    case 'resetAsk':return confirmReset()
    case 'cancelReset':return screen.querySelector('dialog.confirm29')?.close()
    case 'resetAll':return resetAll()
-   case 'begin':return edit()
+   case 'begin':if(recommendations)return edit();remember({});return enter('catalog')
    case 'other':remember({});return enter('catalog')
    case 'continue':remember({});return enter('continue')
    case 'map':remember({});return enter()
-   case 'where':draft.where=k;step=2;return render()
+   case 'where':draft.where=k;if(!recommendations)return render(cmd,true);step=2;return render()
    case 'time':case 'what':case 'theme':case 'big':case 'less':case 'quiet':
     draft[a]=a==='quiet'?!draft.quiet:k==='true'?true:k==='false'?false:k
     return render(cmd,true)
    case 'more':step=3;return render()
-   case 'finish':remember({...draft,done:true});return enter('results')
+   case 'finish':
+    if(recommendations){remember({...draft,done:true});return enter('results')}
+    remember(draft);return enter('map')
    case 'skip':return skip()
    case 'reload':return location.reload()
-   case 'back':if(step>1){step--;return render()}if(mode==='edit')return close();step=0;return render()
+   case 'back':if(recommendations&&step>1){step--;return render()}if(mode==='edit')return close();step=0;return render()
    case 'quit':if(mode==='edit')return close();remember({});return enter()
   }
  }
@@ -222,14 +231,15 @@ const Prep=(()=>{
   }
   if(location.hash==='#prepare'){
    history.replaceState(null,'',location.pathname+location.search)
-   return edit()
+   if(recommendations)return edit()
+   remember({});return enter('catalog')
   }
   if(location.hash){remember({});return enter('direct')}
   if(resume){mode='resume';return render()}
   if(pref.seen||old.opened?.length||old.finished||tour.open||tour.done?.city){remember({});return enter()}
   render()
  }
- return {init,edit,ready,fail,preferences,update:remember,pref,get,put,titles,periods,formats,contexts,dark,limited,
+ return {init,edit,ready,fail,preferences,update:remember,pref,get,put,titles,periods,formats,contexts,dark,limited,recommendations,
   sound:v=>{remember({quiet:!v})},get requested(){return after}}
 })()
 Prep.init()
