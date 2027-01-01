@@ -81,7 +81,7 @@ function pinClick(id){
 function showPlace(id){if(pending?.id===id&&!running())dismiss();remember(id);drawMap();openPanel('place:'+id)}
 function markTab(k){
  tab=k
- const audio=canHear()
+ const audio=true
  $('nav').innerHTML=tabs.map(([key,t])=>`<button data-act="tab:${key}" ${tab===key||tab==='book'&&key==='headphone'?'aria-current="page"':''}>${icon(key==='headphone'&&!audio?'book':key)}<span>${key==='headphone'&&audio?'Аудиогид':t}</span></button>`).join('')
 }
 function gpsLabel(){
@@ -141,7 +141,7 @@ function dockHTML(){
   </button>
   <div class="adventure-info"><p class="wide">${r.summary}</p>
   <div class="actions">${btn(finished?'end':s.started?'resume':'route:note',finished?'Итоги квеста':s.started?'Продолжить квест':'Начать квест','primary',finished?'award':'routes')}${btn('free','Гулять','soft guide-link','walk')}</div></div></div>
-  <div class="wide quick"><h3>Свободная прогулка</h3>${row('tab:book','compass','Выбрать место','22 истории на карте') }${row('tab:routes','layers','Все маршруты','1 квест доступен · 4 в подготовке')}</div>`
+  <div class="wide quick"><h3>Свободная прогулка</h3>${row('tab:book','compass','Выбрать место','22 истории на карте') }${row('tab:routes','layers','Все маршруты','Аудиогид и квест · ещё 3 в подготовке')}</div>`
  }
  return fold+journeyDock(t)
 }
@@ -242,6 +242,7 @@ function routeCard(r){
  <span>${eyebrow(state)}<strong>${r.title}</strong>${routeMeta(r)}</span>${icon('more')}</button>`
 }
 function routeView(r){
+ if(r.routeId==='ages')return cover('river','Аудиогид','Муром сквозь века')+btn('listen','35 глав · Слушать','primary','headphone')
  if(r.status==='pilot')return questDetails(r)
  return `${cover(r.scene,r.era+' · В подготовке',r.title,routeMeta(r))}
  <p>${r.summary}</p><p class="start">${icon('pin')}<b>Старт · ${r.start}</b></p>
@@ -270,6 +271,8 @@ function listPlaces(){
 function placeRow(p,action,sub){
  return `<button class="place-row" data-act="${action||'place:'+p.id}">${emblem(p)}<span><b>${p.name}</b><small>${sub||p.era}${pos?' · '+distanceText(p):''}</small></span>${icon(s.stars.includes(p.id)?'bookmark':'more')}</button>`
 }
+const mappedAudio={"asc": 3, "kalach": 2, "exhibit": 4, "merchant": 5, "troits": 9, "couple": 10, "ann": 11, "square": 13, "zv": 14, "park": 17, "hill": 20, "ilya": 21, "emb": 22, "kosma": 23, "smol": 24, "ermak": 31, "victory": 34},audioTitles={"asc": "Вознесенская церковь", "kalach": "Муромский калач", "exhibit": "Историко-художественный музей", "merchant": "История древнего Мурома", "troits": "Троицкий монастырь", "couple": "Пётр и Феврония", "ann": "Благовещенский монастырь", "square": "Площадь Крестьянина", "zv": "Дом Зворыкина", "park": "Окский парк", "hill": "Смотровая площадка", "ilya": "Илья Муромец", "emb": "Набережная Оки", "kosma": "Церковь Космы и Дамиана", "smol": "Смоленская церковь", "ermak": "Сквер Ермакова", "victory": "Площадь Победы"}
+function audioLink(p){return mappedAudio[p.id]?row('listen:city-'+mappedAudio[p.id],'headphone',audioTitles[p.id],'Слушать в «Муроме сквозь века»'):''}
 function placeView(p){
  const star=s.stars.includes(p.id),photo=p.media.image
  const nearby=places.filter(v=>v.id!==p.id).sort((a,b)=>Core.distance(a,p)-Core.distance(b,p)).slice(0,2)
@@ -280,7 +283,7 @@ function placeView(p){
  ${t?.anchor===p.id?btn('task','К заданию','primary','flag'):''}
  <p class="reading-text">${txt(p.history)}</p>
  ${photo?`<small>Снимок из брендбука «Тропы Мурома» · с. ${photo.endsWith('.jpg')?5:9}</small>`:''}
- ${p.warning?tip(txt(p.warning)):''}${row('read:'+p.id,LocalClips.src(p)?'headphone':'book',p.chapter,LocalClips.src(p)?'Слушать и читать':'Читать главу гида') }${sources(p)}
+ ${p.warning?tip(txt(p.warning)):''}${audioLink(p)}${row('read:'+p.id,LocalClips.src(p)?'headphone':'book',p.chapter,LocalClips.src(p)?'Слушать и читать':'Читать главу гида') }${sources(p)}
  ${s.notes[p.id]?`<h3>Моя заметка</h3><div class="mynote">${txt(s.notes[p.id])}</div>`:''}${btn('note:'+p.id,s.notes[p.id]?'Изменить заметку':'Добавить заметку','plain','note')}
  <h3>Рядом на карте</h3>${nearby.map(v=>placeRow(v,null,fmt(Core.distance(v,p))+' от этого места')).join('')}`
 }
@@ -443,7 +446,7 @@ function settings(){
  <p>Числа со знаком «+» объединяют места. В квесте оранжевая метка отмечает текущую остановку, фиолетовая метка — следующую, замок — будущие этапы, галочка — открытые.</p>
  ${tip('Дорожки на карте взяты из OpenStreetMap. Путь между заданиями ещё не проверен. Переходите дороги только по разрешённым переходам. Закрытые участки и неудобные спуски можно пропустить.')}
  <h3>Без сети</h3><p id="offline"></p><p>В полной версии на iPhone откройте ссылку в Safari и выберите «Поделиться» → «На экран Домой». На Android в меню Chrome выберите установку или добавление на главный экран.</p>
- <h3>Материалы</h3><p>Пять авторских приложений «Тропы Мурома». Повествование адаптировано для телефона. В карточках приведены источники. Обложки и рисунки созданы для игры. Они не изображают точный вид памятников. Фотографии и плакаты взяты из брендбука. Режим гида показывает тексты там, где нет оригинальных записей.</p>
+ <h3>Материалы</h3><p>Пять авторских приложений «Тропы Мурома». Повествование адаптировано для телефона. В карточках приведены источники. Обложки и рисунки созданы для игры. Они не изображают точный вид памятников. В аудиогиде использованы оригинальные записи, снимки, схемы и тексты «Троп Мурома». Для фотографий и звука нужен интернет.</p>
  <p>Карта центра и привязки — ${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}, ${link('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')}. Геозоны 35–45 м пока не проверены на месте. Логотип — из брендбука. Kurale и Manrope · SIL OFL.</p>`
 }
 function dismiss(){pending=null;$('#arrival').innerHTML=''}
@@ -523,6 +526,7 @@ function exitDemo(silent=false){
  releasePlayer(true);stopGPS();demo=false;walkMode=false;s=restore();applyPreferences();mini=false;toMap(true);if(!silent)toast('Вы вернулись в свой дневник.')
 }
 function changeTab(k){
+ if(k==='headphone'&&!demo){location.href='listen.html';return}
  if(k==='map')return toMap()
  if(k==='book')q=era=filter=''
  markTab(k);screen='';stack=[];openPanel(k)
@@ -530,6 +534,7 @@ function changeTab(k){
 function action(button){
  let [a,id]=button.dataset.act.split(':')
  switch(a){
+  case 'listen':location.href='listen.html'+(id?'#'+id:'');return
   case 'format':return format(+id)
   case 'home':walkMode=false;mini=false;return toMap(true)
   case 'unseal':return unseal(button)
@@ -625,7 +630,11 @@ async function boot(){
  if(!window.BUNDLE&&location.hash==='#note'){
   history.replaceState(null,'',location.pathname+location.search)
   Curtain.start(()=>openPanel('route:note'))
- }else Curtain.hide()
+ }else{
+  Curtain.hide()
+  if(location.hash==='#walk'){history.replaceState(null,'',location.pathname+location.search);goWalk()}
+  if(location.hash==='#book'){history.replaceState(null,'',location.pathname+location.search);openPanel('headphone')}
+ }
  LocalClips.init().then(()=>markTab(tab))
  document.addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(b)action(b)})
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(Curtain.busy())Curtain.skip();else if(screen)back()}})

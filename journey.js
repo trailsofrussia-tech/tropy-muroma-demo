@@ -179,10 +179,12 @@ function placeCover(p,kicker,title,cls=''){
 }
 function routeCatalog(){
  return `<h1>Приключения</h1>
+ <button data-act="listen" class="route-card live" style="width:100%;margin-bottom:12px">${panorama('river')}<span>${eyebrow('Аудиогид · Бесплатно')}<strong>Муром сквозь века</strong><span class="meta">${icon('headphone')}35 глав<b></b>1 ч 53 мин</span></span>${icon('more')}</button>
  <div class="catalog">${routeCard(routes[0])}</div>
+ ${row('listen:story','journal','Записка · по версии бота','10 эпизодов с авторскими иллюстрациями')}
  <button class="walk-card" data-act="free">${art(8)}<span><b>Гулять самостоятельно</b><small>22 места · любой порядок</small></span>${icon('more')}</button>
  <h3>В подготовке</h3>
- ${routes.slice(1).map(r=>`<button class="soon" data-act="route:${r.routeId}">${art(r.art)}<span><b>${r.title}</b><small>${r.era} · О маршруте</small></span>${icon('more')}</button>`).join('')}`
+ ${routes.slice(1).filter(r=>r.routeId!=="ages").map(r=>`<button class="soon" data-act="route:${r.routeId}">${art(r.art)}<span><b>${r.title}</b><small>${r.era} · О маршруте</small></span>${icon('more')}</button>`).join('')}`
 }
 function questDetails(r){
  const action=s.started?`${btn(s.finished?'end':'resume',s.finished?'Посмотреть итог':'Продолжить · задание '+(stepBy(s.inspect)||step())?.order,'primary','routes')}${btn('replay','Пройти заново','plain','repeat')}`:
@@ -204,8 +206,8 @@ function guideContents(){
  ${btn('read:'+p.id,(clip?'Слушать':goal?'Читать':s.last?'Продолжить':'Читать')+' · '+p.chapter,'primary',clip?'headphone':'book')}
  ${goal?btn('task',s.inspect?'К разгадке':'Открыть задание','soft','flag'):''}
  ${row('tab:book','search','Найти место','По названию, эпохе или маршруту')}
- <div class="toc"><h3>Все главы</h3><span>Начато глав · ${s.chapters.length} из ${places.length}</span></div>
- <small>${canHear()?'Наушниками отмечены главы с записью.':'Доступны тексты. Оригинальные записи пока не добавлены.'}</small>
+ ${row('listen','headphone','Муром сквозь века','35 озвученных глав и 18 вопросов')}<div class="toc"><h3>Все главы</h3><span>Начато глав · ${s.chapters.length} из ${places.length}</span></div>
+ <small>${canHear()?'Наушниками отмечены главы с записью.':'Здесь собраны тексты об отдельных местах.'}</small>
  <div class="guide-list">${scenes().map(p=>`<button class="chapter" data-act="read:${p.id}"><span class="folio">${number2(p.guideOrder)}</span><span>${p.chapter}<small>${p.name}</small></span>${icon(LocalClips.src(p)?'headphone':s.chapters.includes(p.id)?'check':'more')}</button>`).join('')}</div>`
 }
 function arrivalReward(t){
