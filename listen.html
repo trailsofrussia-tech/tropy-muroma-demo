@@ -5,7 +5,7 @@
 <script>
 if(window===window.top||new URLSearchParams(location.search).get('frame')!=='24'){
  const go=/^#(?:story|trail|free|(?:story|city|trail)-[0-9]+|end-(?:story|trail|city))$/.test(location.hash)?location.hash:'#listen'
- location.replace('./?v=28'+go)
+ location.replace('./?v=29'+go)
 }else document.documentElement.classList.add('embedded24')
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -15,14 +15,14 @@ if(window===window.top||new URLSearchParams(location.search).get('frame')!=='24'
 <title>Муром сквозь века · Тропы Мурома</title>
 <link rel="icon" href="mark.png"><link rel="apple-touch-icon" href="icon192.png">
 <link rel="preload" href="kurale.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="tour.css?v=28">
-<script defer src="icons.js?v=28"></script><script defer src="core.js?v=28"></script><script defer src="map.js?v=28"></script>
-<script defer src="trail.js?v=28"></script>
-<script defer src="visit.js?v=28"></script><script defer src="tour-data.js?v=28"></script><script defer src="stage.js?v=28"></script>
-<script defer src="tour.js?v=28"></script>
-<link rel="stylesheet" href="trail.css?v=28"><link rel="stylesheet" href="visit.css?v=28">
-<link rel="stylesheet" href="prepare.css?v=28">
-<link rel="stylesheet" href="stage.css?v=28"></head>
+<link rel="stylesheet" href="tour.css?v=29">
+<script defer src="icons.js?v=29"></script><script defer src="core.js?v=29"></script><script defer src="map.js?v=29"></script>
+<script defer src="trail.js?v=29"></script>
+<script defer src="visit.js?v=29"></script><script defer src="tour-data.js?v=29"></script><script defer src="stage.js?v=29"></script>
+<script defer src="tour.js?v=29"></script>
+<link rel="stylesheet" href="trail.css?v=29"><link rel="stylesheet" href="visit.css?v=29">
+<link rel="stylesheet" href="prepare.css?v=29">
+<link rel="stylesheet" href="stage.css?v=29"></head>
 <body>
 <div id="pre"><img src="mark.png" alt=""><h1>Тропы Мурома</h1><p role="status">Открываем путеводитель…</p><progress></progress></div>
 <main id="root"></main>
@@ -32,10 +32,11 @@ if(window===window.top||new URLSearchParams(location.search).get('frame')!=='24'
 <dialog id="paper" aria-labelledby="modalTitle"><div id="sheet"></div></dialog>
 <dialog id="viewer" aria-label="Просмотр иллюстраций"></dialog>
 <dialog id="atlasPane" aria-label="Карта прогулки">
- <div class="topbar"><button data-go="close" class="round" aria-label="Закрыть карту">×</button><b>Карта прогулки</b><button class="textLink" data-go="fit">Вся карта</button></div>
+ <div class="topbar"><button data-go="title29" class="round homeSeal29" aria-label="Тропы Мурома · На главную"><img src="mark.png" alt=""></button><b>Карта прогулки</b><button class="textLink" data-go="fit">Вся карта</button></div>
  <div id="atlas"><canvas id="ground"></canvas><div id="pins"></div><div id="walker" hidden><span></span></div><div id="ripple" hidden></div>
  <div id="buttons"><button data-go="plus" aria-label="Приблизить">+</button><button data-go="minus" aria-label="Отдалить">−</button><button id="locate" data-go="locate" aria-label="Показать меня"></button></div>
  <button id="compass" data-go="fit" aria-label="Сбросить масштаб"><svg viewBox="0 0 30 30"><path d="M15 1 7 28 15 23 23 28Z" fill="#554ba2"/><path d="M15 1 7 28 15 23Z" fill="#f39415"/></svg></button>
+ <button id="foldMap29" class="glass29 fold29" data-go="fold29" hidden>Свернуть карту</button>
  <div id="scale"></div><a id="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></div>
  <div id="mapAudio" hidden></div><section id="mapDetail"></section><div id="gpsLine"><button data-go="gps"></button><span id="gpsText" role="status"></span></div>
 </dialog>

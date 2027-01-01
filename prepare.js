@@ -39,9 +39,52 @@ const Prep=(()=>{
  const button=(act,t,cl='',i='')=>`<button type="button" class="${cl}" data-prep="${act}">${i?icon(i):''}<span>${t}</span></button>`
  const arrow=(act,t,i)=>`<button type="button" data-prep="${act}" class="gold25">${i?icon(i):''}<span>${t}</span>${icon('forward')}</button>`
  const firstLoad=screen.innerHTML
+ const resetKeys=['tropy.murom.2','tropy.murom.tour.1','tropy.active.trip','tropy.saved25','tropy.span25','tropy.parts28','tropy.seen.note']
+ // The title runs before any player or GPS watcher is mounted.
+ const offerReset=()=>pref.seen||!!resume||!!old.started||!!tour.open||!!old.opened?.length||!!tour.road&&Object.keys(tour.road).length>0
+ function confirmReset(){
+  if(screen.querySelector('dialog'))return
+  const dialog=document.createElement('dialog')
+  dialog.className='confirm29'
+  dialog.setAttribute('aria-labelledby','resetHeading29')
+  dialog.innerHTML=`<h2 id="resetHeading29">Обнулить прохождение?</h2>
+   <p>Все маршруты на этом устройстве начнутся заново. Сбросятся ответы, открытые места, находки и позиции в записях.</p>
+   <p>Заметки, избранное, настройки и скачанные материалы останутся.</p>
+   <p role="alert" hidden></p>
+   ${button('cancelReset','Отмена','primary')}${button('resetAll','Начать сначала','plain')}`
+  screen.append(dialog)
+  dialog.addEventListener('close',()=>{dialog.remove();screen.querySelector('[data-prep="resetAsk"]')?.focus({preventScroll:true})},{once:true})
+  dialog.showModal()
+ }
+ function resetAll(){
+  const dialog=screen.querySelector('dialog.confirm29[open]')
+  if(!dialog||running||loading)return
+  const before=new Map()
+  try{
+   for(const k of resetKeys)before.set(k,localStorage.getItem(k))
+   const keep=(k,keys)=>{
+    const record=JSON.parse(before.get(k)||'{}')||{}
+    const kept=Object.fromEntries(keys.filter(field=>record[field]!=null).map(field=>[field,record[field]]))
+    localStorage.setItem(k,JSON.stringify(kept))
+   }
+   keep(resetKeys[0],['notes','stars','night','enlarged','speed'])
+   keep(resetKeys[1],['notes','mark','large','continuous','speed'])
+   for(const k of resetKeys.slice(2))localStorage.removeItem(k)
+  }catch{
+   try{for(const [k,v] of before)v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}
+   const warn=dialog.querySelector('[role=alert]')
+   warn.textContent='Не удалось сбросить прохождение. Проверьте доступ к памяти устройства.'
+   warn.hidden=false
+   return
+  }
+  dialog.close()
+  // Rebuild Parts, the quest and the guide from the cleared records, never from an old closure.
+  history.replaceState(null,'',location.pathname+location.search+'#welcome')
+  location.reload()
+ }
  function intro(){
   const returning=mode==='resume'
-  return `<div class="nightSky27 front27${returning?' again25':''}">
+  return `<div class="nightSky27 front27${offerReset()?' resettable29':''}${returning?' again25':''}">
    <div class="outside27">
    <div class="kicker27" aria-hidden="true">${returning?'<img class="brand27" alt="" src="title27.svg">':'Городской путеводитель'}</div>
    <div class="seal27"><img src="seal27.svg" alt="" fetchpriority="high" width="640" height="640"></div>
@@ -54,7 +97,7 @@ const Prep=(()=>{
     <p class="lead25">Аудиопрогулки, исторические квесты и&nbsp;необычные места города.</p>
     <p class="sub25">Подберём прогулку по вашим планам и подготовим телефон.</p>
     ${arrow('begin','Подобрать прогулку')}${button('map','Сразу открыть карту','light25','map')}`}
-   </div></div></div>`
+   </div></div>${offerReset()?button('resetAsk','Обнулить прохождение','resetLink29','repeat'):''}</div>`
  }
  const options=(field,values,cls='')=>`<div class="segments25 ${cls}" role="group" aria-labelledby="${field}25">${Object.entries(values).map(([v,t])=>`<button type="button" data-prep="${field}:${v}" aria-pressed="${String(draft[field])===v}">${t}</button>`).join('')}</div>`
  const tick='<span class="tick25">'+icon('check')+'</span>'
@@ -145,6 +188,9 @@ const Prep=(()=>{
  function act(cmd){
   const [a,k]=cmd.split(':')
   switch(a){
+   case 'resetAsk':return confirmReset()
+   case 'cancelReset':return screen.querySelector('dialog.confirm29')?.close()
+   case 'resetAll':return resetAll()
    case 'begin':return edit()
    case 'other':remember({});return enter('catalog')
    case 'continue':remember({});return enter('continue')

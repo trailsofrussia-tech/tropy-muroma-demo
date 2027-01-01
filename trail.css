@@ -38,9 +38,6 @@
 .nowText b,.nowText span{display:block}
 .nowText span{font-size:13px;line-height:1.35;color:var(--muted)}
 .nowText b{font:400 20px/1.14 var(--serif)}
-.sheetSize{font-size:15px;min-height:44px;font-weight:730;color:var(--deep)}
-.sheetSize svg{width:17px}
-.paperFull .sheetSize svg{transform:rotate(180deg)}
 .summaryMap{padding:14px 19px}
 .summaryMap p{font-size:14px;margin:5px 0 12px}
 .fieldAlbum figure{margin:12px 0}
@@ -55,23 +52,6 @@
  #shell.onQuest #dock .landmark{font-size:15px;margin-bottom:4px}
  #shell.onQuest #dock .actions{margin-top:5px}
  #shell.onQuest #dock .actions .primary{min-height:52px}
- #shell.storySheet #dock{display:none}
- #shell.storySheet:not(.paperFull){--fold:clamp(214px,39cqh,414px)}
- #shell.storySheet #atlas{grid-row:2;height:calc(var(--fold,100cqh) - var(--head) + 22px)}
- #shell.storySheet:not(.paperFull) #panel{top:var(--fold);border-radius:24px 24px 0 0;box-shadow:0 -4px 12px #29223c19}
- #shell.storySheet #panel .panelbar{padding:5px 12px 6px;touch-action:pan-x}
- #shell.storySheet.paperFull #panel .panelbar{padding-top:calc(6px + env(safe-area-inset-top,0px))}
- #shell.storySheet #panel .body{padding-top:12px}
- #shell.storySheet #compass,#shell.storySheet .top-tools{display:none}
- #shell.storySheet #buttons{bottom:auto;top:10px}
- #shell.storySheet #buttons button[data-act="locate"]{display:none}
- #shell.storySheet #buttons .round{margin-top:0}
- #shell.storySheet #panel .taskcover{min-height:104px;--artmin:260px;margin-bottom:13px;border-radius:17px}
- #shell.storySheet #panel .taskcover .caption{padding:16px}
- #shell.storySheet #panel .taskcover .caption h1{font-size:26px;margin:4px 0}
- #shell.storySheet #panel .taskcover .caption .eyebrow{font-size:10px;letter-spacing:.5px}
- #shell.storySheet #panel .observation{margin:10px 0}
- #shell.storySheet #panel .narrative p{margin:8px 0}
 }
 @container(max-width:839px) and (max-height:710px) and (min-height:526px){
  #shell.onQuest #dock .progress{padding:8px 14px}
@@ -82,10 +62,8 @@
  #shell.onQuest #compass{display:none}
  #shell.onQuest #buttons{bottom:42px}
  #shell.onQuest #buttons .round[data-act=locate]{display:none}
- #shell.storySheet:not(.paperFull){--fold:clamp(218px,38cqh,270px)}
- #shell.storySheet #buttons .round{display:none}
 }
-@container(min-width:840px){.sheetSize .icon{display:none}.sheetSize{pointer-events:none}.onQuest #dock{border-radius:0}}
+@container(min-width:840px){.onQuest #dock{border-radius:0}}
 
 
 /* Chapters and guided listening */

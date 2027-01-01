@@ -3,7 +3,7 @@
 const Desk=(()=>{
  const frame=document.getElementById('listen24'),bar=document.getElementById('playing24')
  const pages={
- note:{title:'Записка из прошлого',scene:'letter',kind:'Уличный квест',subtitle:'XI век · 11 остановок · 19 заданий',duration:'≈ 2 ч 30 мин',distance:'≈ 3 км',start:'bank',short:'Берег Оки',level:'Для подростков и взрослых · сложный',limits:'У парка есть лестницы, у родника крутой склон. Можно решить задания без спуска к воде.',about:'На берегу Оки вы находите записку. Прочитайте тайные строки и выясните, кому верить в споре о княжеской власти.',timing:'Около 1 ч 45 мин на задания, ещё 45 минут на переходы.'},
+ note:{title:'Записка из прошлого',scene:'letter',kind:'Уличный квест',subtitle:'11 остановок · 19 заданий',duration:'≈ 2 ч 30 мин',distance:'≈ 3 км',start:'bank',short:'Берег Оки',level:'Для подростков и взрослых · сложный',limits:'У парка есть лестницы, у родника крутой склон. Можно решить задания без спуска к воде.',about:'На берегу Оки вы находите записку. Прочитайте тайные строки и выясните, кому верить в споре о княжеской власти.',timing:'Около 1 ч 45 мин на задания, ещё 45 минут на переходы.'},
  city:{title:'Муром сквозь века',scene:'river',kind:'Аудиопрогулка',subtitle:'35 глав · 18 вопросов',duration:'≈ 3 ч 30 мин',distance:'≈ 6 км',start:'asc',short:'Вознесенская церковь',level:'Для всей семьи · длинная прогулка',limits:'По пути есть спуски к набережной и лестницы. Записи можно слушать у верхней площадки или дома.',about:'От Вознесенской церкви через купеческие улицы к Оке. Можно идти по порядку или слушать отдельные главы.',timing:'1 ч 53 мин записей. С переходами и вопросами заложите около трёх с половиной часов.'},
  brief:{title:'По следам записки',scene:'domes',kind:'Короткий квест',subtitle:'10 эпизодов · 6 остановок',duration:'≈ 1 ч',distance:'≈ 1,4 км',start:'ilya',short:'Илья Муромец',level:'Для подростков и взрослых · средний',limits:'Старт наверху, на смотровой площадке. Подход со стороны реки по лестнице можно заменить входом через парк.',about:'Короткая версия «Записки из прошлого» с другим стартом. Изучите старый план и свитки, чтобы сопоставить версии событий.',timing:'Около 40 минут на улики и 20 минут на переходы.'}
  }
@@ -37,10 +37,37 @@ const Desk=(()=>{
   try{r=localStorage.getItem('tropy.active.trip')}catch{}
   return [r,'note','city','brief','listen'].find(x=>(pages[x]||x==='listen')&&progress(x))
  }
+ // The marks locate the themes of the five original itineraries in time.
+ // The merchant story describes 19th-century Murom without dating the mystery itself.
+ const epochs=[
+  ['city','IX','Летопись','IX–XXI века'],
+  ['note','XI','Князья','XI век'],
+  ['forge','XVII','Кузнецы','XVII век · 1612 год'],
+  ['caravan','XIX','Купцы','XIX век · Купеческий Муром'],
+  ['signal','XX','Радио','XX век · 1961 год']
+ ]
+ function eraName(id,part){
+  if(id==='book'||id==='free')return 'Разные эпохи'
+  if(id==='brief'||id==='sample')id='note'
+  if(id==='listen')id='city'
+  if(id==='city'&&part?.from>0)return 'Разные эпохи'
+  if(id==='city'&&part&&part.to<35)return part.to>1?'С IX века':'IX век'
+  return epochs.find(x=>x[0]===id)?.[3]||''
+ }
+ function epoch(id,part){
+  const name=eraName(id,part)
+  return name?`<span class="era29">${name}</span>`:''
+ }
+ function centuries(){
+  return `<div class="eras29" role="group" aria-label="Маршруты по векам">${epochs.map(([id,n,topic],i)=>{
+   const label=id==='city'?pages.city.title:routeBy(id).title
+   return `<button type="button" class="${i>1?'future29':''}" data-act="era29:${id}" aria-label="${n} век · ${label}${i>1?' · Скоро':''}"><b>${n}</b><i aria-hidden="true"></i><span>${topic}</span></button>`
+  }).join('')}</div>`
+ }
  function entry(id,compact=false){
   const r=pages[id],p=progress(id),part=Parts.active(id)
   return `<button class="tripCard24 ${compact?'small24':''}" data-act="route:${id}">${panorama(r.scene)}
-   <span class="words24"><span class="type24">${icon(id==='city'?'headphone':id==='brief'?'journal':'routes')}${part?'Часть аудиопрогулки':r.kind}</span>
+   <span class="words24">${epoch(id,part)}<span class="type24">${icon(id==='city'?'headphone':id==='brief'?'journal':'routes')}${part?'Часть аудиопрогулки':r.kind}</span>
    <strong>${r.title}</strong><span class="stats24">${part?Plans.length(part)+' · '+Plans.plan(id).details:distance(id)}</span><span class="origin24">${icon('pin')}${part?TOUR.places[TOUR.city[part.from].poi].name:r.short}</span>
    ${compact?'':`<span class="fee24">Бесплатно</span>${p?`<span class="ongoing24">${p}</span>`:''}`}</span></button>`
  }
@@ -60,19 +87,19 @@ const Desk=(()=>{
   return `<div class="wide introMap25">${cover(scene==='river'||scene==='caravan'?'domes':'river','Путеводитель','Тропы Мурома')}
    <p>Откройте место на карте или выберите прогулку по времени и интересам.</p>
    <h2>${head}</h2><button class="tripCard24 context28" data-act="${action}">${panorama(scene)}
-   <span class="words24"><strong>${id?Prep.titles[id]:plan.title}</strong><span class="stats24">${info}</span>
+   <span class="words24">${epoch(id||plan.id,id?Parts.active(id):plan)}<strong>${id?Prep.titles[id]:plan.title}</strong><span class="stats24">${info}</span>
    <span class="action28">${id||saved.id?next:Plans.label(plan)} ${icon('forward')}</span></span></button></div>
    ${btn('edit25','Подобрать маршрут','primary prepMap25','compass')}`
  }
  const packRow=()=>`<button class="row" data-act="packs">${icon('save')}<span>Без интернета<small data-pack-summary>${Pocket.summary()}</small></span>${icon('more')}</button>`
  function tasks(){
   const coming=routes.filter(r=>!['ages','note'].includes(r.routeId))
-  return `<div class="pickAgain25">${btn('edit25','Подобрать маршрут','primary','compass')}</div><h1>Прогулки по городу</h1>${entry('city')}${entry('note')}${entry('brief')}
+  return `<div class="pickAgain25">${btn('edit25','Подобрать маршрут','primary','compass')}</div><h1 class="erasHeading29">Муром по векам</h1>${centuries()}${entry('city')}${entry('note')}${entry('brief')}
    ${row('route:free','walk','Свободная прогулка','22 места · откуда угодно · бесплатно')}
    <h3>Истории для дома</h3>${row('plan25:listen','headphone',Plans.label(Plans.plan('listen')),progress('listen')||'Муром сквозь века · 35 глав · 1 ч 53 мин')}
    ${row('tab:headphone','book','Читать истории','22 истории о городе и его жителях')}
    ${row('demo','journal','Начать играть','«Записка из прошлого» без сохранения')}
-   ${packRow()}<details class="soon24"><summary>Скоро · ${coming.length}</summary>${coming.map(r=>row('route:'+r.routeId,'routes',r.title,r.era)).join('')}</details>`
+   ${packRow()}<details class="soon24"><summary>Скоро · ${coming.length}</summary>${coming.map(r=>row('route:'+r.routeId,'routes',r.title,eraName(r.routeId))).join('')}</details>`
  }
  function actions(id){
   const home=Prep.pref.where==='home'&&id!=='free',route=home&&id==='city'?'listen':id
@@ -94,7 +121,7 @@ const Desk=(()=>{
    r={...r,kind:plan.how,subtitle:Parts.range(part.from,part.to),duration:Plans.length(plan),distance:walk,start:TOUR.city[part.from].poi,timing:Parts.progress(part.id,data())}
   }
   const p=TOUR.places[r.start],address=id==='note'?byId.bank.location:id==='brief'?'Окский парк · смотровая площадка':p.addr
-  return `${cover(r.scene,r.kind+' · Бесплатно',r.title,r.subtitle,'tripCover24')}
+  return `${cover(r.scene,eraName(id,part)+' · '+r.kind+' · Бесплатно',r.title,r.subtitle,'tripCover24')}
    <div class="metrics24"><span>${icon('clock')}${r.duration}</span><span>${icon('walk')}${r.distance}</span></div>
    <div class="begin24">${icon('pin')}<span><small>Старт</small><b>${p.name}</b><small>${address}</small></span></div>
    <div class="nav24">${btn('startMap:'+id,'Показать старт на карте','link24','map')}${Visit.route(p)}</div>
@@ -216,7 +243,7 @@ const Desk=(()=>{
     if(!ready){if(pending)toast('Не удалось открыть экскурсию. Проверьте сеть и повторите.');frame.removeAttribute('src');return}
     if(pending){const p=pending;pending=null;open(...p)}
    },{once:true})
-   frame.src='listen.html?frame=24&v=28'
+   frame.src='listen.html?frame=24&v=29'
   }
  }
  function switchTab(k){
@@ -265,11 +292,11 @@ const Desk=(()=>{
   return true
  }
  const coverFiles={0:'river',1:'view02b.webp',2:'view03c.webp',4:'view05c.webp',6:'view07b.webp',11:'view10b.webp',12:'view09b.webp',15:'view16b.webp',17:'view18b.webp',21:'view20c.webp',25:'river',27:'view28b.webp',29:'domes',32:'view33b.webp'}
- return {Parts,coverFiles,pages,act,home,load,launch,end,notes,hide,view,tasks,packRow,packPage,statement,modeTab,previewSpot,previewDock,endPreview,diaryAdd,rememberTrip,sheet,open,sound,status,switchTab,
+ return {Parts,coverFiles,pages,epoch,eraName,act,home,load,launch,end,notes,hide,view,tasks,packRow,packPage,statement,modeTab,previewSpot,previewDock,endPreview,diaryAdd,rememberTrip,sheet,open,sound,status,switchTab,
   get quiet(){return !!Prep.pref.quiet},get less(){return Prep.limited(Prep.pref)},get homeMode(){return Prep.pref.where==='home'},
   audioPref:v=>Prep.sound(v),setLarge:b=>{s.enlarged=b;save();Prep.update({big:b});applyPreferences()},
   stopAt:(id,n)=>Plans.stopAt(id,n),finishPart:(id,gps)=>Plans.finish(id,gps),
-  go:k=>changeTab(k),stopAudio:()=>api()?.stop(),pauseAudio:()=>api()?.pause(),pref:()=>api()?.style(!!s.night,!!s.enlarged),
+  title:()=>titlePage(),go:k=>changeTab(k),stopAudio:()=>api()?.stop(),pauseAudio:()=>api()?.pause(),pref:()=>api()?.style(!!s.night,!!s.enlarged),
   get active(){return active},get preview(){return preview}}
 })()
 window.MuromDesk=Desk

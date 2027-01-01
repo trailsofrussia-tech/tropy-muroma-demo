@@ -80,8 +80,13 @@ function caption(){return mode==='story'?'Эпизод':'Глава'}
 const total=city.reduce((s,d)=>s+d.sec,0)
 const isPlaying=()=>!sound.paused&&!sound.ended
 function notice(t){const n=$('#toast');n.textContent=t;n.hidden=false;clearTimeout(timer);timer=setTimeout(()=>n.hidden=true,3200)}
-function head(){return `<header class="topbar">${scene==='home'?`<a href="./" aria-label="На главную карту">${brand}</a>`:ctl('home','back','К выбору прогулки')+`<button data-go="list" class="headtitle">${title(mode)} ${icon('down')}</button>`}
- ${scene==='home'?btn('list','Все главы','light','layers'):scene==='page'&&!waiting()?ctl('mark',st.mark[k()]?'bookmark':'bookmark',st.mark[k()]?'Убрать из избранного':'В избранное','round '+(st.mark[k()]?'gold':'')):ctl('list','layers','Открытые главы')}</header>`}
+function head(){
+ const chapters=ctl('list','layers',isStory()?'Эпизоды квеста':'Главы аудиогида','round headtitle')
+ if(scene==='home')return `<header class="topbar"><button data-go="title29" aria-label="Тропы Мурома · На главную">${brand}</button>${chapters}</header>`
+ return `<header class="topbar stageBar29">${ctl('home','back','К выбору прогулки')}
+ ${scene==='page'?btn('map','Открыть карту','glass29 openMap29','map'):''}
+ ${chapters}${scene==='page'&&!waiting()?ctl('mark','bookmark',st.mark[k()]?'Убрать из избранного':'В избранное','round '+(st.mark[k()]?'gold':'')):''}</header>`
+}
 function nav(){foot.hidden=true}
 function showMini(){
  const on=current>=0&&(sticky||!(scene==='page'&&mode===currentMode&&idx===current))
@@ -92,9 +97,6 @@ function showMini(){
 }
 function landing(){return ''}
 function prologue(){return ''}
-const coverFiles=Host.coverFiles||{}
-function coverSource(i){return coverFiles[i]||city[i].pics.find(p=>!p.plan)?.src||'domes'}
-function coverHTML(src,cls=''){return src.endsWith('.webp')?`<img class="photo ${cls}" alt="" src="${src}">`:`<span class="mural ${src} ${cls}"></span>`}
 const audioMode=()=>guided?'city':'listen'
 const partAt=i=>{
  if(isStory())return null
@@ -117,13 +119,8 @@ function partStats(){
  const info=part?`<p class="subset28">${Parts.range(first,end)} из ${city.length} · ≈ ${Parts.fmt(part.estimate)}<br>${Parts.remaining(audioMode(),guided?frontier(mode):idx,st,undefined,waiting())}</p>`:''
  return {part,first,end,len,done,info}
 }
-function pageCover(d){
- let s=coverSource(idx),p=d.pics.findIndex(x=>x.src===s)
- return `<div class="chapterArt">${coverHTML(s)}<div class="shade"></div>${p!==-1?ctl('mainImage:'+p,'picture','Увеличить фотографию','lens'):''}
- <div class="heroCopy">${progressAt(idx)}<h1 class="${d.name.length>26?'long':''}">${safe(d.name)}</h1></div></div>`
-}
 function transport(d){
- return Stage.markup({frame:true,body:d.recordingText||d.text,title:d.recordingTitle||'',n:st.pos[posKey()]||0,sec:d.sec,speed:st.speed})
+ return Stage.markup({frame:true,body:d.recordingText||d.text,title:d.recordingTitle||(isStory()?'':d.name),status:isStory()?'':progressAt(idx),n:st.pos[posKey()]||0,sec:d.sec,speed:st.speed})
 }
 function gallery(list,asStory=false){
  const offset=activeGallery.length
@@ -149,7 +146,7 @@ function quizBody(q){
  const ans=q.opts?q.ok.map(i=>q.opts[i]).join(' · '):q.keys?q.keys[0].join(', '):''
  const pics=[...(isStory()?entry().pics:[]),...(q.pics||[]),...(open?q.after||[]:[])]
  return `<div class="quiz">
- <h2>${safe(q.q)}</h2>
+ <h2 class="prompt29">${safe(q.q)}</h2>
  ${gallery(pics,true)}
  ${open?`<section class="answer" tabindex="-1"><h3>${got?'Верно!':hasKey?'Разгадка':'Что удалось найти'}</h3>
  ${ans?`<strong>${safe(ans)}</strong>`:''}${para(q.why)}${hasKey?btn('retry','Попробовать ещё раз','textLink','repeat'):''}</section>`:
@@ -180,8 +177,7 @@ function renderPane(jump=false){
 function chapter(){
  const d=entry()
  if(waiting())return ''
- const cover=isStory()?`<div class="storyTitle"><div class="mural letter"></div><div class="shade"></div><div class="heroCopy"><span class="eyeline">Эпизод ${pad(idx+1)} / 10</span><h1>${safe(d.name)}</h1></div></div>`:pageCover(d)
- return (guidedNow()&&idx<frontier(mode)?btn('resume','Вернуться к текущему шагу','backToTrail','pin'):'')+cover+transport(d)+`<section class="inset content" id="chapterBody"></section>`+(guidedNow()?'':`<div class="tools">${btn('auto',st.continuous?'Главы подряд':'После главы','textLink','headphone')}</div>`)
+ return (guidedNow()&&idx<frontier(mode)?btn('resume','Вернуться к текущему шагу','backToTrail','pin'):'')+transport(d)+`<section class="inset content" id="chapterBody"></section>`+(guidedNow()?'':`<div class="tools">${btn('auto',st.continuous?'Главы подряд':'После главы','textLink','headphone')}</div>`)
 }
 function finish(){
  const n=counts(mode),z=right(mode),len=route(mode).length
@@ -482,6 +478,11 @@ function mapInfo(ids){
   ${!path?Visit.route(p):''}
   ${atPOI(id).map(i=>btn(mode+':'+i,(scene==='page'&&i===idx?'Вернуться · ':'')+pad(i+1)+' '+safe(label(mode,i)),'textLink','forward')).join('')}</div>`
  }).join('')+(path&&currentGoal?btn('target',isStory()?'Открыть задание':'Открыть главу','secondary','openStage'):''):path?`<div class="completeMap"><strong>${title(mode)}</strong><p>${num(trailStops().length,'остановка','остановки','остановок')} · Пунктир показывает порядок открытий.</p>${btn('souvenir','Сохранить открытку','primary','picture')}</div>`:'<div class="poi">Выберите место на карте</div>'
+ const reading=scene==='page'&&!waiting()
+ const same=reading&&mapId===currentGoal&&currentGoal&&idx===frontier(mode)
+ atlas.classList.toggle('reading29',reading)
+ atlas.classList.toggle('here29',!!same)
+ $('#foldMap29').hidden=!reading
  $('#mapDetail').scrollTop=0;geoLine()
 }
 function mapControls(){
@@ -512,6 +513,7 @@ async function showMap(){
  $('#atlasPane .topbar b').textContent=path?'Карта тропы':'Карта прогулки'
  mapControls()
  $('#locate').innerHTML=icon('locate')
+ $('#foldMap29').innerHTML=icon('up')+'Свернуть карту'
  const id=firstPOI()
  mapInfo(id?[id]:[])
  if(!map){
@@ -613,7 +615,8 @@ atlas.onclose=()=>{if(!atlas.open){stopWatch();if(!covered24)Host.modeTab('route
 function act(a){
  const [x,arg]=a.split(':'),n=Number(arg)
  switch(x){
- case 'close':if(viewer.open)return viewer.close();if(paper.open)return paper.close();if(atlas.open){if(waiting())return arrive();closeAll();Stage.enter(root);return}return closeAll()
+ case 'fold29':case 'close':if(viewer.open)return viewer.close();if(paper.open)return paper.close();if(atlas.open){if(waiting())return arrive();closeAll();Stage.enter(root);return}return closeAll()
+ case 'title29':return Host.title()
  case 'home':case 'prologue':return Host.go('routes')
  case 'way24':{
   const d=route(mode)[frontier(mode)],p=places[d.poi]

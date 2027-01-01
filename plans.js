@@ -85,7 +85,7 @@ const Plans=(()=>{
   return started(p)?Parts.resumeLabel(p.id):homeStart(p)
  }
  const choice=(p,i)=>`<button class="tripCard24 choice25" data-act="choose25:${i}">${panorama(p.scene)}
-  <span class="words24"><span class="type24">${icon(['city','listen'].includes(p.id)?'headphone':['free','book'].includes(p.id)?'map':'routes')}${p.how}</span>
+  <span class="words24">${Desk.epoch(p.id,p)}<span class="type24">${icon(['city','listen'].includes(p.id)?'headphone':['free','book'].includes(p.id)?'map':'routes')}${p.how}</span>
   <strong>${p.title}</strong><span class="stats24">${length(p)} · ${p.details}</span><span class="origin24">${p.start&&!indoors(p)?TOUR.places[p.start]?.name+' · ':''}Бесплатно</span><span class="action28">${label(p)}</span></span>${icon('more')}</button>`
  function suggestions(){
   if(!picks.length)picks=recommend()

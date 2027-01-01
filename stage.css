@@ -1,19 +1,11 @@
 
 :root{--stage-ease:cubic-bezier(.22,.74,.18,1);--player-ink:#474190;--player-tint:#ece9f8;--stage-rule:#ddceb6;--rail-tint:#cfc8ba;--stage-fill:#fffcf6}
 html:is(.night,.night24){--player-ink:#ffd28b;--stage-rule:#51485b;--player-tint:#3b3449;--rail-tint:#585468;--stage-fill:#25243c}
-#shell.storySheet #panel{transition:top .34s var(--stage-ease),border-radius .33s ease}
-#shell.storySheet #panel .panelbar{transition:padding .33s ease}
-#shell.storySheet #atlas{transition:height .34s var(--stage-ease)}
-#shell .sheetSize svg,.continue26 svg{transition:transform .32s var(--stage-ease)}
-#shell .sheetSize{gap:7px;line-height:1.15}
 #shell.onQuest #dock .actions{display:grid;grid-template-columns: minmax(0, .9fr) minmax(0,1.15fr);align-items:stretch}
 #shell.onQuest #dock .actions button{line-height:1.2;font-size:14px;min-width:0;padding:9px 5px}
 #panel .deck.quest26{margin:0 0 16px;padding:0;border:0;background:none;color:var(--ink);box-shadow:none}
 #root .transport.station26,#panel .transport.station26{display:block;color:var(--ink);border:1px solid var(--stage-rule);border-radius:19px;background:var(--stage-fill);box-shadow:0 3px 6px #37284b07,0 1px 2px #37284b08;padding:13px 15px 14px;scroll-margin-top:68px}
 #root .station26{margin:14px var(--pad) 4px}
-#root .storyTitle,#root .chapterArt{height:auto;min-height:clamp(128px,20svh,215px)}
-#root :is(.storyTitle,.chapterArt) .heroCopy{padding-top:23px;padding-bottom:17px}
-#root :is(.storyTitle,.chapterArt) h1{font-size:clamp(26px,7vw,35px);line-height:1.13}
 #chapterBody{padding-top:11px}
 #chapterBody .quiz{margin-top:0}
 #chapterBody .quiz h2,#panel .question{margin:13px 0 14px;font:400 clamp(22px,6.1vw,26px)/1.21 Kurale,Georgia,serif;color:var(--ink);white-space:pre-line}
@@ -66,28 +58,19 @@ html.large-type #panel .question,body.large #root .quiz h2{font-size:27px}
  .controls26{grid-template-columns:1fr 1fr 57px 1fr 1fr}
  #root .station26 button.play26,#panel .station26 button.play26{height:52px;min-height:52px;width:52px;min-width:52px}
  #shell.onQuest #dock .actions button.soft svg{display:none}
- #shell .sheetSize{font-size:14px;gap:3px}
 }
-@media(prefers-reduced-motion:reduce){.reveal26,#shell.storySheet #panel,#shell.storySheet #panel .panelbar,#shell.storySheet #atlas,#shell .sheetSize svg,.continue26 svg,.controls26 button{transition:none!important}}
-html.less25 :is(.reveal26,#shell.storySheet #panel,#shell.storySheet #panel .panelbar,#shell.storySheet #atlas,#shell .sheetSize svg,.continue26 svg,.controls26 button){transition:none!important}
+@media(prefers-reduced-motion:reduce){.reveal26,#shell.storySheet #panel,#shell.storySheet #panel .panelbar,.continue26 svg,.controls26 button{transition:none!important}}
+html.less25 :is(.reveal26,#shell.storySheet #panel,#shell.storySheet #panel .panelbar,.continue26 svg,.controls26 button){transition:none!important}
 
 
 #shell.onQuest #dock .actions button {margin:0}
-#shell.storySheet #panel .taskcover{margin-inline:0;width:100%;isolation:isolate}
 #panel .deck.quest26 .audio-error:not(:empty),#root .station26 #audioIssue:not(:empty){padding:9px 10px;background:var(--player-tint);color:var(--ink);font-weight:600;line-height:1.35;border-radius:11px}
 #panel .quest26 .transport.station26 button.rate26,#root .station26 button.rate26{font-size:14px}
 #root .station26+#chapterBody{padding-top:2px}
 #panel .scene26,#root .scene26{overflow-anchor:none}
 @media (max-height:650px),(max-width:365px){
  #shell.storySheet #panel .body{padding-top:7px}
- #shell.storySheet #panel .taskcover{min-height:84px;margin-bottom:9px}
- #shell.storySheet #panel .taskcover .caption{padding:13px 15px}
- #shell.storySheet #panel .taskcover .caption h1{font-size:23px;margin-top:3px;line-height:1.1}
- #shell.storySheet #panel .panelbar{padding-block-end:3px}
  #root .topbar{min-height:calc(50px + var(--top))}
- #root :is(.storyTitle,.chapterArt){min-height:92px}
- #root :is(.storyTitle,.chapterArt) .heroCopy{padding-block:12px}
- #root :is(.storyTitle,.chapterArt) h1{font-size:23px}
  #root .transport.station26,#panel .transport.station26{padding-block:8px 10px}
  #root .transport.station26{margin-top:9px}
  #panel .station26 .rail26 input[type=range],#root .station26 #scrub{height:31px;min-height:31px}
@@ -110,3 +93,111 @@ button.primary svg.icon.ring27{color:#fff2cf}
  #shell.onQuest #dock [data-act="target"]{gap:5px}
  #shell.onQuest #dock [data-act="target"] .ring27{width:16px;height:16px}
 }
+
+/* All three players share the same question and map controls. */
+:root{--rim29:#7365be82;--hint29:#8175d00b;--glass29:#fffdf6aa;--edge29:#6f61aa60;--ink29:#443a80;--glint29:#fff9}
+html:is(.night,.night24){--rim29:#b0a1ff90;--hint29:#a594ff0c;--glass29:#282441af;--edge29:#ebe2ff4d;--ink29:#fff2d6;--glint29:#fff1}
+#panel .body .prompt29,#root #chapterBody .prompt29{
+ border:1px solid var(--rim29);border-radius:13px;
+ padding:.62em .72em .7em;background:var(--hint29);color:var(--ink);
+ margin:12px 0 16px;line-height:1.28;overflow-wrap:anywhere;scroll-margin-top:78px;
+}
+#panel h3.prompt29,#root #chapterBody h2.prompt29{
+ font-family:Kurale,Georgia,serif;font-weight:400;font-size:clamp(20px,5.6vw,23px)
+}
+#root #chapterBody .quiz>.prompt29:first-child{margin-top:5px}
+#root .station26 .progress28{font-size:13px;color:var(--ink);margin:13px 3px 1px;line-height:1.4}
+#root .station26 .progress28 small{color:var(--muted)}
+#root .station26 .progress28 small span{display:inline}
+#root .station26 .progress28 small span:before{content:' · '}
+#root .station26 .progress28:has(>b+small[data-eta]){display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 6px}
+html.large-type #panel h3.prompt29,body.large #root #chapterBody h2.prompt29{font-size:25px}
+@media(max-width:365px){
+ #panel .body .prompt29,#root #chapterBody .prompt29{padding:10px 12px 11px}
+ html.large-type #panel h3.prompt29,body.large #root #chapterBody h2.prompt29{font-size:23px}
+}
+#panel .scene26,#root .scene26{border-bottom:0;padding-bottom:0}
+#panel .scene26 .continue26,#root .scene26 .continue26{margin-bottom:0}
+.continue26 svg{transition:transform .32s var(--stage-ease)}
+#shell .glass29,#root .glass29,#atlasPane .glass29{
+ position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;
+ box-sizing:border-box;min-height:44px;padding:9px 18px;gap:8px;white-space:nowrap;
+ font:740 15px/1.18 Manrope,system-ui,sans-serif;letter-spacing:-.12px;
+ border:1px solid var(--edge29);border-radius:40px;color:var(--ink29);background:var(--glass29);
+ -webkit-backdrop-filter:blur(16px) saturate(1.28);backdrop-filter:blur(16px) saturate(1.28);
+ box-shadow:inset 0 1px 0 var(--glint29),0 3px 12px #23194118
+}
+#shell .glass29 svg,#root .glass29 svg,#atlasPane .glass29 svg{width:19px;height:19px;flex:none}
+#shell .mapFold29 .glass29,#atlasPane #foldMap29{border-color:#fff9;background:linear-gradient(138deg,#fff3,#ffffff03 80%),var(--glass29);box-shadow:0 3px 14px #23194140,inset 0 1px #fff3}
+html.night #shell .mapFold29 .glass29,html.night24 #atlasPane #foldMap29{border-color:#f8e9ff59;background:linear-gradient(145deg,#fff1,transparent 70%),#201d38af}
+#shell .mapFold29 .disc29{width:44px;padding:0}
+#shell .mapFold29 [data-act="mapSound29"] svg{fill:currentColor}
+#shell .mapFold29{display:grid;grid-template-columns:44px auto 44px;gap:10px;justify-content:center;align-items:center}
+#shell .mapFold29,#atlasPane #foldMap29{
+ position:absolute;z-index:6;left:50%;bottom:clamp(34px,5dvh,52px);transform:translateX(-50%);width:max-content
+}
+#shell.storySheet{grid-template-columns:100%;grid-template-rows:var(--head) minmax(0,1fr) var(--nav);overflow:hidden;--lift29:0px}
+#shell.storySheet:where(.hasTune24,.with-audio){--lift29:57px}
+#shell.storySheet>header{grid-column:1;grid-row:1}
+#shell.storySheet #atlas{grid-column:1;grid-row:2;height:auto;margin-bottom:var(--lift29)}
+#shell.storySheet #dock{display:none}
+#shell.storySheet nav{grid-column:1;grid-row:3}
+#shell.storySheet #panel{
+ top:0;bottom:auto;height:calc(100% - var(--nav) - var(--lift29));width:100%;left:0;right:0;
+ scroll-padding-top:72px;transition:top .34s var(--stage-ease),visibility 0s
+}
+#shell.storySheet:not(.paperFull) #panel{
+ top:100%;visibility:hidden;transition-delay:0s,.34s;pointer-events:none;box-shadow:none
+}
+#shell.storySheet #panel>.panelbar,#root .stageBar29{
+ background:linear-gradient(110deg,#8b74c01a,transparent 60%,#9b82e11c),var(--paper);
+ justify-content:space-between;gap:4px;padding:calc(7px + env(safe-area-inset-top,0px)) 12px 7px;
+ touch-action:pan-x;border-bottom:1px solid var(--stage-rule);box-shadow:none
+}
+#shell.storySheet #panel>.panelbar:before{display:none}
+#shell.storySheet #panel>.body:before{display:none}
+#shell.storySheet #panel>.body{padding-top:14px}
+#shell.storySheet .credits{bottom:8px}
+#shell.storySheet #compass{display:none}
+#shell.storySheet #buttons{top:12px;bottom:auto;right:10px}
+#shell.storySheet #buttons .round[data-act="locate"]{display:flex;position:static;margin:0}
+#shell.storySheet #buttons [data-act=fit]{display:none}
+#shell.storySheet .top-tools{display:flex;top:12px}
+#shell.storySheet #status{min-height:41px}
+#root .stageBar29{padding-inline:10px;gap:4px}
+#root .stageBar29 .headtitle{flex:0 0 44px}
+#root .stageBar29 .headtitle svg{width:22px}
+#root .stageBar29 .openMap29{margin-inline:auto}
+#root .stageBar29 .round{padding:0}
+#atlasPane .homeSeal29 img{width:36px;height:36px;display:block;border-radius:50%}
+.embedded24 #atlasPane.reading29.here29 .destination :is(h2,p,.goal28:not(.pair28)){display:none}
+.embedded24 #atlasPane.reading29.here29 .destination .detailKicker{min-width:0}
+.embedded24 #atlasPane.reading29.here29 .destination{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px}
+.embedded24 #atlasPane.reading29.here29 .where24{width:auto;margin:0;min-height:42px}
+.embedded24 #atlasPane.reading29.here29 .where24 .icon:last-child{margin-left:3px}
+.embedded24 #atlasPane.reading29.here29 #mapDetail{padding-block:5px}
+.embedded24 #atlasPane.reading29 #buttons{top:9px;bottom:auto}
+@media(max-width:365px){
+ #shell .glass29,#root .glass29{font-size:14px;padding-inline:13px;gap:6px}
+ #root .stageBar29{padding-inline:6px;gap:2px}
+ #shell.storySheet #panel>.body{padding-top:10px}
+ #root .stageBar29 .openMap29{padding-inline:10px}
+ #shell .mapFold29{gap:7px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #shell .mapFold29{bottom:25px}
+ #atlasPane #foldMap29{bottom:25px;left:max(65px,env(safe-area-inset-left,0px));transform:none}
+ #shell.storySheet #buttons{gap:3px}
+ .embedded24 #atlasPane.reading29.here29 #mapDetail{padding-block:0;max-height:46px}
+ .embedded24 #atlasPane.reading29.here29 .destination .detailKicker{display:none}
+}
+@media(max-height:440px) and (orientation:landscape){
+ .embedded24 #atlasPane.reading29 #mapAudio{display:none}
+ #shell.storySheet .top-tools{top:8px;left:8px}
+ #shell.storySheet #buttons{top:5px}
+ #atlasPane #foldMap29{left:max(60px,env(safe-area-inset-left,0px));bottom:24px;padding-inline:12px}
+}
+@media(min-width:840px){
+ #shell.storySheet #panel>.panelbar{padding-inline:max(18px,calc(50% - 298px))}
+}
+

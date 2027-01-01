@@ -154,7 +154,7 @@ function format(width){
  if(screen==='settings')toMap()
  else{
   drawDock()
-  $('#atlas').inert=!!screen&&!isWide()&&(!shell.classList.contains('storySheet')||shell.classList.contains('paperFull'))
+  $('#atlas').inert=!!screen&&(shell.classList.contains('storySheet')?shell.classList.contains('paperFull'):!isWide())
  }
  map.resize()
 }
@@ -166,15 +166,41 @@ function drawDock(){
  shell.classList.toggle('compact',mini&&!isWide())
  drawMap();refreshStatus()
 }
-function sizeStage(full){
+function toggleMapSound(){
+ const button=$('#mapFold29 [data-act="mapSound29"]'),audio=panel.querySelector('.deck audio')
+ if(!button||!audio)return
+ const playing=!audio.paused
+ button.innerHTML=icon(playing?'pause':'play')
+ button.setAttribute('aria-label',playing?'Пауза':'Слушать')
+ button.title=button.getAttribute('aria-label')
+}
+function mapAccess(active){
+ panel.inert=active
+ $('#mapFold29').hidden=!active
+ document.querySelector('#shell>header').inert=!active&&!panel.hidden
+ $('#atlas').inert=!active&&!panel.hidden&&(!isWide()||shell.classList.contains('storySheet'))
+}
+function sizeStage(full,focus=true){
+ if(!shell.classList.contains('storySheet'))return
  shell.classList.toggle('paperFull',full)
- const b=panel.querySelector('.sheetSize')
- if(b){
-  b.setAttribute('aria-expanded',String(full))
-  b.setAttribute('aria-label',full?'Свернуть к карте':'Развернуть на весь экран')
+ const b=panel.querySelector('[data-act=paperSize]')
+ b?.setAttribute('aria-expanded',String(!full))
+ mapAccess(!full)
+ if(full){
+  if(focus)b?.focus({preventScroll:true})
+  return
  }
- $('#atlas').inert=!isWide()&&full
- if(!full)requestAnimationFrame(()=>{map.resize();if(target())map.frameGoal(byId[target().anchor])})
+ const fold=$('#mapFold29'),audio=panel.querySelector('.deck audio')
+ fold.innerHTML=(audio?ctl('mapSound29','play','Слушать','glass29 disc29'):'<span></span>')+
+  btn('paperSize','Свернуть карту','glass29 fold29','up')+
+  ctl('waypoint:'+target().anchor,'pin','Ориентир и маршрут','glass29 disc29')
+ if(audio){
+  audio.addEventListener('play',toggleMapSound)
+  audio.addEventListener('pause',toggleMapSound)
+  toggleMapSound()
+ }
+ if(focus)fold.querySelector('.fold29').focus({preventScroll:true})
+ requestAnimationFrame(()=>{if(!fold.hidden){map.resize();bindGoal()}})
 }
 function mapFromStage(){
  if(!shell.classList.contains('storySheet')||Stage.quiet()||!panel.animate||isWide())return toMap()
@@ -188,7 +214,7 @@ function toMap(reset=false){
  if(reset)overview=false
  shell.classList.remove('storySheet','paperFull')
  releasePlayer()
- stack=[];screen='';panel.hidden=true;panel.innerHTML='';selected=reset?'':selected
+ stack=[];screen='';panel.hidden=true;mapAccess(false);panel.innerHTML='';selected=reset?'':selected
  shell.classList.remove('reading');dock.inert=false
  document.querySelector('header').inert=false;document.querySelector('#atlas').inert=false
  markTab('map');drawDock();syncMini()
@@ -201,12 +227,13 @@ function openPanel(what,replace=false){
   if(['reader','note','place','waypoint','past'].includes(kind)&&key!=='general'&&!revealed(key))return
   if(['treasure','result'].includes(kind)&&!s.answers[key])return
  }
- if(screen&&!replace)stack.push([screen,panel.querySelector(':scope > .body.scroll28')?.scrollTop??panel.scrollTop])
+ if(screen&&!replace)stack.push([screen,panel.querySelector(':scope > .body.scroll28')?.scrollTop??panel.scrollTop,shell.classList.contains('storySheet')&&!shell.classList.contains('paperFull')])
  screen=what;renderPanel()
 }
 function back(){
  if(!stack.length)return mapFromStage()
- const [what,top]=stack.pop();screen=what;renderPanel();(panel.querySelector(':scope > .body.scroll28')||panel).scrollTop=top
+ const [what,top,expanded]=stack.pop();screen=what;renderPanel();(panel.querySelector(':scope > .body.scroll28')||panel).scrollTop=top
+ if(expanded)sizeStage(false)
 }
 function renderPanel(keep=false){
 
@@ -224,11 +251,13 @@ function renderPanel(keep=false){
  else if(type==='result'&&s.inspect===id)s.view=screen
  if(folding)save()
  panel.hidden=false;shell.classList.add('reading')
- dock.inert=true;document.querySelector('header').inert=true
- document.querySelector('#atlas').inert=!isWide()&&!folding
- panel.innerHTML=`<div class="panelbar">${ctl('back','back','Назад')}${folding?btn('paperSize','<span>'+heading+'</span>','sheetSize','up'):('<b>'+heading+'</b>')}${ctl('close',folding?'map':'close','К карте')}</div><div class="body">${content}${!storeOK?tip('Браузер заблокировал хранилище. Состояние доступно только до закрытия страницы.','warn'):''}</div>`
+ dock.inert=true;mapAccess(false)
+ const toolbar=folding?
+  ctl('back','back','Назад')+btn('paperSize','Открыть карту','glass29 openMap29','map')+ctl('timeline','layers','Пройденные задания'):
+  ctl('back','back','Назад')+'<b>'+heading+'</b>'+ctl('close','close','К карте')
+ panel.innerHTML=`<div class="panelbar">${toolbar}</div><div class="body">${content}${!storeOK?tip('Браузер заблокировал хранилище. Состояние доступно только до закрытия страницы.','warn'):''}</div>`
  if(folding){
-  sizeStage(!keep||full)
+  sizeStage(!keep||full,false)
   if(!inStage&&!keep)Stage.enter(panel)
  }
  const bar24=panel.querySelector('.body>.sticky24')
@@ -284,7 +313,7 @@ function page(type,id,p,r){
  }
 }
 function routeView(r){
- return `${cover(r.scene,r.era+' · В подготовке',r.title,routeMeta(r))}
+ return `${cover(r.scene,Desk.eraName(r.routeId)+' · В подготовке',r.title,routeMeta(r))}
  <p>${r.summary}</p><p class="start">${icon('pin')}<b>Старт · ${r.start}</b></p>
  ${row('related:'+r.routeId,'book','Места из этой истории','Что уже можно посмотреть')}
  ${tip(r.info)}<p class="smallprint">Приложение ${r.ref} · ${r.pages} стр. · Доступно только описание. Время указано без переходов.</p>`
@@ -390,9 +419,8 @@ function taskView(t){
  else controls=`<form id="answerForm">${t.pairs.map((k,j)=>`<label class="pair">${escapeHTML(k)}<select required><option value="">Выберите</option>${t.variants.map((v,i)=>`<option value="${i}" ${String(i)===draft?.[j]?'selected':''}>${escapeHTML(v)}</option>`).join('')}</select></label>`).join('')}<button class="primary">Проверить пары</button></form>`
  const clue=t.clue?`<details class="clue" ${t.order===6||t.order===2?'open':''}><summary>${t.clueTitle||'Путевая заметка'}</summary><blockquote>${txt(t.clue)}</blockquote></details>`:''
  const reveal=t.reveal?`<section class="reveal">${btn('reveal','Проявить чернила','soft','sun')}<blockquote hidden>${txt(t.clue)}</blockquote></section>`:clue
- return `${cover(t.scene,(demo?'Демо · ':'')+'Задание '+number2(t.order)+' / '+steps.length+' · '+p.short,t.title,'','taskcover')}
- ${audioBox(t)}${Stage.narrative(t.excerpt)}
- <h3 class="question">${txt(a.question)}</h3>
+ return `${audioBox(t)}${Stage.narrative(t.excerpt)}
+ <h3 class="question prompt29">${txt(a.question)}</h3>
  ${t.image?`<figure><img alt="${escapeHTML(t.alt)}" src="${asset(t.image)}"></figure>`:''}
  ${reveal}
  <div class="options ${t.image?'number-options':''}">${controls}</div>
@@ -430,7 +458,7 @@ function resultView(t){
  <h3>Разгадка и контекст</h3><p>${txt(t.solution)}</p>
  ${current?btn('advance',demo&&t.order===3?'Завершить демо':next?(next.anchor===t.anchor?'Следующее задание':'Дальше · '+byId[next.anchor].short):'Завершить расследование','primary','flag'):btn('back','Вернуться','soft')}
  ${row('place:'+t.anchor,'book',byId[t.anchor].name,byId[t.anchor].media.audio?'Слушать об этом месте и смотреть фотографии':'История и источники')}
- <details><summary>Прочитать задание</summary><p>${txt(t.excerpt)}</p>${t.clue?`<blockquote>${txt(t.clue)}</blockquote>`:''}${t.image?`<img src="${asset(t.image)}" alt="${escapeHTML(t.alt)}">`:''}<p>${txt(t.task.question)}</p></details>
+ <details><summary>Прочитать задание</summary><p>${txt(t.excerpt)}</p>${t.clue?`<blockquote>${txt(t.clue)}</blockquote>`:''}${t.image?`<img src="${asset(t.image)}" alt="${escapeHTML(t.alt)}">`:''}<p class="prompt29">${txt(t.task.question)}</p></details>
  ${audioBox(t)}${Visit.report(t.title,'Записка из прошлого · '+byId[t.anchor].name)}${sources(t)}`
 }
 function openTask(){
@@ -504,7 +532,7 @@ function settings(){
  ${tip('Дорожки на карте взяты из OpenStreetMap. Путь между заданиями ещё не проверен. Переходите дороги только по разрешённым переходам. Закрытые участки и неудобные спуски можно пропустить.')}
  <h3>Без сети</h3><p id="offline"></p><p>В полной версии на iPhone откройте ссылку в Safari и выберите «Поделиться» → «На экран Домой». На Android в меню Chrome выберите установку или добавление на главный экран.</p>
  <h3>Материалы</h3><p>Пять авторских приложений «Тропы Мурома». В квестах звучат фрагменты аудиопрогулки «Муром сквозь века». Сцены из авторского сценария можно прочитать под плеером. В карточках приведены источники. Обложки и рисунки созданы для игры. Они не изображают точный вид памятников. В аудиогиде использованы оригинальные записи, снимки и тексты «Троп Мурома». Для работы без сети скачайте материалы заранее.</p>
- <p>Карта центра и привязки — ${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}, ${link('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')}. Геозоны 35–45 м пока не проверены на месте. Логотип — из брендбука. Kurale и Manrope · SIL OFL.</p><small class="release24">Тропы Мурома · 2.8</small>`
+ <p>Карта центра и привязки — ${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}, ${link('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')}. Геозоны 35–45 м пока не проверены на месте. Логотип — из брендбука. Kurale и Manrope · SIL OFL.</p><small class="release24">Тропы Мурома · 2.9</small>`
 }
 function dismiss(){pending=null;$('#arrival').innerHTML=''}
 function stopGPS(state='off'){
@@ -594,17 +622,26 @@ function exitDemo(silent=false){
  releasePlayer(true);stopGPS();demo=false;walkMode=false;s=restore();applyPreferences();mini=false;toMap(true);if(!silent)toast('Вы вернулись в свой дневник.')
 }
 function changeTab(k){
+ if(k==='map'&&shell.classList.contains('storySheet'))return sizeStage(false)
  if(Desk.switchTab(k))return
  if(k==='map')return toMap()
  if(k==='book')q=era=filter=''
  markTab(k);screen='';stack=[];openPanel(k)
+}
+function titlePage(){
+ // End the live session first so the final playback position is saved before the title opens.
+ stopGPS();releasePlayer(true);Desk.stopAudio();Desk.hide();Desk.end()
+ save()
+ history.replaceState(null,'',location.pathname+location.search+'#welcome')
+ location.reload()
 }
 function action(button){
  let [a,id]=button.dataset.act.split(':')
  if(Plans.act(a,id)||Desk.act(a,id))return
  switch(a){
   case 'format':return format(+id)
-  case 'home':if(Desk.preview)return Desk.endPreview();if(running()){toMap();return focusTarget()}walkMode=false;mini=false;return toMap(true)
+  case 'home':return titlePage()
+  case 'mapSound29':return panel.querySelector('.deck .listen')?.click()
   case 'paperSize':return sizeStage(!shell.classList.contains('paperFull'))
   case 'myRoute':if(s.finished){overview=true;selected='';mini=false;toMap();map.resize();Trail.fit(map,donePlaces())}return
   case 'finishMap':overview=false;toMap(true);openPanel('end');return
@@ -634,7 +671,7 @@ function action(button){
   case 'search':changeTab('book');$('#query').focus();return
   case 'settings':case 'timeline':case 'replay':case 'delete':case 'end':return openPanel(a)
   case 'mode':return changeTab('book')
-  case 'route':if(id==='note'&&!s.started)return Curtain.start(()=>openPanel('route:note'));return openPanel(button.dataset.act)
+  case 'era29':case 'route':if(id==='note'&&!s.started)return Curtain.start(()=>openPanel('route:note'));return openPanel('route:'+id)
   case 'gps':if(id==='start'&&watch!==null)return newQuest();return openPanel(button.dataset.act)
   case 'note':case 'result':return openPanel(button.dataset.act)
   case 'waypoint':return openPanel('waypoint:'+id)
@@ -709,7 +746,7 @@ async function boot(){
  panel.addEventListener('touchend',e=>{if(touch==null||!shell.classList.contains('storySheet'))return
   const dy=e.changedTouches[0].clientY-touch;touch=null
   if(dy < -42)sizeStage(true)
-  if(dy > 42&&panel.scrollTop<3)shell.classList.contains('paperFull')?sizeStage(false):mapFromStage()
+  if(dy > 42&&panel.scrollTop<3)sizeStage(false)
  },{passive:true})
  if(!window.BUNDLE&&location.hash==='#note'){
   history.replaceState(null,'',location.pathname+location.search)
@@ -733,7 +770,7 @@ async function boot(){
  window.addEventListener('online',()=>{refreshStatus();Pocket.refresh()})
  matchMedia('(min-width:840px)').addEventListener?.('change',()=>{
   if(!matchMedia('(min-width:840px)').matches&&!$('#viewSelector').hidden)format(0)
-  drawDock();$('#atlas').inert=!!screen&&!isWide()
+  drawDock();$('#atlas').inert=!!screen&&(shell.classList.contains('storySheet')?shell.classList.contains('paperFull'):!isWide())
  })
  Prep.ready()
  if(!storeOK)toast('Хранилище недоступно. Прогресс только до закрытия.')

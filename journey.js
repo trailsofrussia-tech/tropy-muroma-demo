@@ -130,7 +130,7 @@ function journeyDock(t){
  const note=weak?'Позиция неточная. На месте нажмите «Открыть задание».':['spring','slope'].includes(p.id)?'Спускаться не нужно.':''
  const meters=`<span data-distance="${p.id}" data-empty="${prev}">${localFix()?distanceText(p):prev}</span>`
  return `<div class="feature progress ${near?'here':''}">
- <div class="wide">${cover(t.scene,p.short,t.title,"","stage-cover")}</div>
+
  <button class="stage-head" data-act="timeline">${eyebrow((demo?'Демо · ':'')+(after?'Разгадка':arrived?'На месте':was?'Остановка':'Начало тропы')+' · '+t.order+' из '+steps.length)}${icon('layers')}</button>
  <div class="bar"><span style="width:${100*count()/steps.length}%"></span></div>
  <div class="targetline"><button class="target" data-act="waypoint:${p.id}"><span>${p.name}</span>${icon('info')}</button></div>

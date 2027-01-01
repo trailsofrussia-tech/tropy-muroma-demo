@@ -95,7 +95,12 @@ class MuromMap{
   const dx=Math.abs((a[0]-b[0])*c-(a[1]-b[1])*s),dy=Math.abs((a[0]-b[0])*s+(a[1]-b[1])*c)
   const w=this.w,h=this.h,short=h<340
   const left=w<580?(short?65:67):72,right=w<580?(w<366?89:105):119
-  const top=Math.min(short?100:137,h*.45),bottom=Math.min(short?53:71,h*.25)
+  // The place name sits below the pin. Reserve room for it above the floating control.
+  const fold=this.root.querySelector('.fold29:not([hidden])')
+  const centered=fold?.offsetHeight&&Math.abs(fold.offsetLeft-w/2)<fold.offsetWidth/2+45
+  const over=centered&&fold.offsetTop>h*.5?h-fold.offsetTop:0
+  const bottom=over?Math.min(over+55,h*.53):Math.min(short?53:71,h*.25)
+  const top=Math.min(short?100:137,h*.45,Math.max(0,h-bottom-26))
   this.scale=Math.max(.025,Math.min(w<360?1.32:1.75,Math.max(58,w-left-right)/Math.max(dx,1),Math.max(32,h-top-bottom)/Math.max(dy,1)))
   const X=(left-right)/2/this.scale,Y=(top-bottom)/2/this.scale
   this.center=[(a[0]+b[0])/2-X*c-Y*s,(a[1]+b[1])/2-Y*c+X*s]

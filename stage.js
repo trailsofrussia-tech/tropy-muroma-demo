@@ -5,7 +5,7 @@ const Stage=(()=>{
  const clock=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')
  const quiet=()=>document.documentElement.classList.contains('less25')||matchMedia('(prefers-reduced-motion: reduce)').matches
  const speedName=s=>String(s).replace('.',',')+'×'
- function markup({frame=false,body,n=0,sec=0,speed=1,title=''}){
+ function markup({frame=false,body,n=0,sec=0,speed=1,title='',status=''}){
   const key=frame?'data-go':'data-act'
   const move=(back)=>`<button ${key}="${frame?(back?'back15':'next15'):'seek:'+(back?'-15':'15')}" class="jump26 ${back?'':'ahead26'}" aria-label="${back?'Назад':'Вперёд'} на 15 секунд">${icon('repeat')}<span>15</span></button>`
   return `<div class="transport station26" role="group" aria-label="Аудиогид${title?' · '+escape(title):''}">
@@ -22,6 +22,7 @@ const Stage=(()=>{
    ${move(false)}
    <button class="read26" aria-expanded="false" aria-label="Текст записи">${icon('book')}<span>Текст</span></button>
   </div>
+  ${status}
   <div class="audio-error" ${frame?'id="audioIssue"':''} role="status"></div>
   <div class="script26 reveal26" inert aria-hidden="true"><div><div class="words26">${paragraphs(body)}</div></div></div>
   </div>`
