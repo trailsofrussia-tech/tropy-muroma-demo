@@ -1,0 +1,293 @@
+const DUSK={
+ "#efe4c8": "#222337",
+ "#f3e7c9": "#282941",
+ "#c3ce9e": "#284341",
+ "#a5b784": "#3e5954",
+ "#e8d1a2": "#44384c",
+ "#b59971": "#625069",
+ "#ead5ae": "#39344b",
+ "#d3ba8e": "#54425c",
+ "#94c4c6": "#233d59",
+ "#80b6c1": "#32526b",
+ "#c9b188": "#876548",
+ "#93c3d0": "#172d4a",
+ "#aed5d9": "#213c58",
+ "#bedfdc": "#2b4964",
+ "#d5e6d9": "#3b5f74",
+ "#fdf7da": "#799399",
+ "#5c9dac66": "#49749666",
+ "#f3f8e796": "#719ab955",
+ "#7d8d5760": "#1019345e",
+ "#8c7655": "#85977e",
+ "#86a579": "#39685c",
+ "#97ae6c": "#356356",
+ "#839e73": "#496a60",
+ "#a0b967": "#386361",
+ "#88a578": "#3b6157",
+ "#a8b970": "#39605a",
+ "#708c5f": "#213739",
+ "#ecdfa478": "#81baa644",
+ "#c7ab7b": "#72625b",
+ "#f9efd6": "#514c5f",
+ "#fffaf0": "#696378",
+ "#fff7db": "#76697e",
+ "#bf9d75": "#1f1f30",
+ "#a8876f": "#242439",
+ "#e2c39d": "#46435a",
+ "#c09e73": "#595570",
+ "#d89a68": "#9d6851",
+ "#b07758": "#bc9265",
+ "#fff9ec": "#20162e",
+ "#ce6312": "#ffaf4a",
+ "#245ecd21": "#6292ff2e",
+ "#245ecda9": "#a0cffeae",
+ "#d8ebe9": "#152340",
+ "#fff8e6": "#222035",
+ "#396c83": "#8dc7d6",
+ "#745d48": "#f1d6b7"
+}
+/* Local metric vector map. Geometry, GPS, hit targets and orientation share one transform. */
+class MuromMap{
+ constructor(base,walk,handlers){
+  this.base=base;this.handlers=handlers
+  this.root=document.querySelector('#atlas')
+  this.pins=document.querySelector('#pins')
+  this.cv=document.querySelector('#ground');this.g=this.cv.getContext('2d')
+  this.paths=Object.fromEntries(Object.entries(base.layers).map(([k,v])=>[k,new Path2D(v)]))
+  this.paths.highlight=new Path2D()
+  for(const seg of walk.features)seg.geometry.coordinates.forEach(([lon,lat],i)=>this.paths.highlight[i?'lineTo':'moveTo'](...Core.project({lon,lat})))
+  this.points=[];this.center=[295,-45];this.scale=.55;this.rotation=0;this.touch=new Map()
+  this.track=false;this.oriented=false;this.overview=true
+  this.bound();this.resize()
+  new ResizeObserver(()=>this.resize()).observe(this.root)
+  document.fonts.ready.then(()=>this.redraw())
+ }
+ resize(){
+  this.w=this.root.clientWidth;this.h=this.root.clientHeight;this.dpr=Math.min(devicePixelRatio||1,2.4)
+  this.cv.width=Math.round(this.w*this.dpr);this.cv.height=Math.round(this.h*this.dpr)
+  this.minScale=Math.max(.22,Math.min(this.w/2550,this.h/1910))
+  if(this.overview)this.fit();else this.redraw()
+ }
+ screen([x,y]){let c=Math.cos(this.rotation),s=Math.sin(this.rotation),X=x-this.center[0],Y=y-this.center[1]
+  return [this.w/2+(X*c-Y*s)*this.scale,this.h/2+(Y*c+X*s)*this.scale]}
+ ground([x,y]){let c=Math.cos(this.rotation),s=Math.sin(this.rotation),X=(x-this.w/2)/this.scale,Y=(y-this.h/2)/this.scale
+  return [this.center[0]+X*c+Y*s,this.center[1]+Y*c-X*s]}
+ constrain(){
+  const [l,t,r,b]=this.base.bounds
+  this.center=[Math.max(l,Math.min(r,this.center[0])),Math.max(t,Math.min(b,this.center[1]))]
+ }
+ inside(p){const [x,y]=Core.project(p),[l,t,r,b]=this.base.bounds;return x>=l&&y>=t&&x<=r&&y<=b}
+ fit(){
+  this.overview=true;this.track=false;this.center=[this.w<365?411:this.w<580?396:265,this.h<410?-83:-48]
+  this.scale=Math.max(this.minScale,Math.min(1.75,this.w/(this.w<580?1140:1520),this.h/820))
+  this.redraw()
+ }
+ focus(p,scale=1.6){
+  if(!this.inside(p))return false
+  this.track=false;this.overview=false;this.center=Core.project(p);this.scale=Math.max(this.minScale,Math.min(scale,6))
+  this.redraw();return true
+ }
+ locate(){
+  if(!this.pos||!this.inside(this.pos))return false
+  this.focus(this.pos,Math.max(1.18,this.scale));this.track=true;this.redraw();return true
+ }
+ setPosition(pos){
+  this.pos=pos
+  if(!pos||!this.inside(pos)){
+   this.track=false;this.oriented=false;this.rotation=0;this.pixel=null;this.redraw();return
+  }
+  if(pos.heading==null)this.oriented=false
+  this.rotation=this.oriented?-pos.heading*Math.PI/180:0
+  const to=Core.project(pos),start=performance.now(),from=this.pixel||to
+  const duration=matchMedia('(prefers-reduced-motion: reduce)').matches||Math.hypot(to[0]-from[0],to[1]-from[1])>160?0:590
+  const render=t=>{
+   if(pos!==this.pos)return
+   const k=duration?Math.min(1,(t-start)/duration):1
+   this.pixel=to.map((v,i)=>from[i]+(v-from[i])*k)
+   if(this.track)this.center=this.pixel
+   this.redraw()
+   if(k<1)requestAnimationFrame(render)
+  }
+  render(start)
+ }
+ orient(){
+  if(this.pos?.heading==null||!this.inside(this.pos))return false
+  this.oriented=!this.oriented
+  this.rotation=this.oriented?-this.pos.heading*Math.PI/180:0;this.redraw();return true
+ }
+ zoom(factor,around=[this.w/2,this.h/2],newCenter=around){
+  this.overview=false
+  const a=this.ground(around)
+  this.scale=Math.min(6,Math.max(this.minScale,this.scale*factor))
+  const b=this.ground(newCenter)
+  this.center=this.center.map((v,i)=>v+a[i]-b[i]);this.constrain();this.redraw()
+ }
+ bound(){
+  const el=this.root
+  const local=e=>[e.clientX-el.getBoundingClientRect().left,e.clientY-el.getBoundingClientRect().top]
+  const shape=()=>{const [a,b]=this.touch.values();return b?[[.5*(a[0]+b[0]),.5*(a[1]+b[1])],Math.hypot(a[0]-b[0],a[1]-b[1])]:[a,0]}
+  el.addEventListener('wheel',e=>{if(e.target.closest('button:not(.map-pin),a'))return
+   e.preventDefault();this.track=false;this.zoom(Math.exp(-Math.max(-180,Math.min(180,e.deltaY))*.0027),local(e))},{passive:false})
+  el.addEventListener('pointerdown',e=>{
+   if(e.target.closest('button:not(.map-pin),a')||e.button!==0)return
+   if(!this.touch.size){this.dragged=false;this.initial=local(e)}
+   this.touch.set(e.pointerId,local(e));if(this.touch.size>1)this.dragged=true
+   if(!e.target.closest('.map-pin'))el.setPointerCapture(e.pointerId)
+  })
+  el.addEventListener('pointermove',e=>{
+   if(!this.touch.has(e.pointerId))return
+   let [prev,span]=shape(),pt=local(e)
+   if(!this.dragged&&Math.hypot(pt[0]-this.initial[0],pt[1]-this.initial[1])<5)return
+   this.dragged=true;this.track=false
+   if(!el.hasPointerCapture(e.pointerId))el.setPointerCapture(e.pointerId)
+   this.touch.set(e.pointerId,pt);const [mid,newSpan]=shape()
+   this.zoom(span>5&&newSpan>5?newSpan/span:1,prev,mid)
+  })
+  for(const evt of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(evt,e=>{if(evt==='lostpointercapture'&&e.target!==el)return;this.touch.delete(e.pointerId)})
+  el.addEventListener('dblclick',e=>{if(e.target===this.cv)this.zoom(1.8,local(e))})
+  this.pins.addEventListener('click',e=>{
+   const pin=e.target.closest('.map-pin')
+   if(pin&&(!this.dragged||e.detail===0))this.handlers.open(pin.dataset.ids.split(','))
+  })
+ }
+ redraw(){if(!this.frame)this.frame=requestAnimationFrame(()=>{this.frame=null;this.draw()})}
+ update(points,story,selected){
+  this.points=points;this.story=story;this.selected=selected;this.redraw()
+ }
+ draw(){
+  const {w,h,g,scale:z,paths:p,dpr}=this
+  if(!w||!h)return
+  const tone=key=>this.night?DUSK[key]||key:key
+  g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle=tone('#efe4c8');g.fillRect(0,0,w,h)
+  g.save();g.translate(w/2,h/2);g.rotate(this.rotation);g.scale(z,z);g.translate(-this.center[0],-this.center[1])
+  g.lineJoin='round';g.lineCap='round'
+  const fill=(k,c)=>{if(!p[k])return;g.fillStyle=c;g.fill(p[k])}
+  const stroke=(k,c,n)=>{if(!p[k])return;g.strokeStyle=c;g.lineWidth=n;g.stroke(p[k])}
+  const [l,t,r,b]=this.base.bounds;g.fillStyle=tone('#f3e7c9');g.fillRect(l,t,r-l,b-t)
+  fill('green',tone('#c3ce9e'));stroke('green',tone('#a5b784'),1)
+  fill('grounds',tone('#e8d1a2'));stroke('grounds',tone('#b59971'),2)
+  fill('square',tone('#ead5ae'));stroke('square',tone('#d3ba8e'),1)
+  fill('water',tone('#94c4c6'));stroke('stream',tone('#80b6c1'),3)
+  stroke('river',tone('#c9b188'),6);fill('river',tone('#93c3d0'))
+  g.save();g.clip(p.river)
+  stroke('river',tone('#aed5d9'),95);stroke('river',tone('#bedfdc'),46);stroke('river',tone('#d5e6d9'),21);stroke('river',tone('#fdf7da'),7)
+  const span=Math.hypot(w,h)/z*.54
+  g.lineWidth=1.15/z
+  for(let i=Math.floor((this.center[1]-span)/37);i<=(this.center[1]+span)/37;i++){
+   for(let j=0;j<20;j++){
+    const seed=Math.sin(i*129+j*33),x=440+j*77+seed*34,y=i*37+13*seed
+    g.strokeStyle=seed<-.4?tone('#5c9dac66'):tone('#f3f8e796');g.beginPath();g.moveTo(x,y)
+    g.quadraticCurveTo(x+7,y-5,x+15,y);g.quadraticCurveTo(x+23,y+5,x+30,y);g.stroke()
+   }
+  }
+  g.restore()
+  for(const [x,y,k] of this.base.trees){
+   if(Math.abs(x-this.center[0])>span||Math.abs(y-this.center[1])>span)continue
+   const sz=(k%3)*1.6+6
+   g.fillStyle=tone('#7d8d5760');g.beginPath();g.ellipse(x+2,y+2,sz,sz*.5,0,0,7);g.fill()
+   g.strokeStyle=tone('#8c7655');g.lineWidth=1.6;g.beginPath();g.moveTo(x,y);g.lineTo(x,y-9);g.stroke()
+   g.fillStyle=[tone('#86a579'),tone('#97ae6c'),tone('#839e73'),tone('#a0b967'),tone('#88a578'),tone('#a8b970')][k]
+   g.strokeStyle=tone('#708c5f');g.lineWidth=.85;g.beginPath()
+   if(k%2){g.moveTo(x,y-sz*2.35);g.lineTo(x+sz*.78,y-4);g.lineTo(x-sz*.78,y-4);g.closePath()}
+   else g.ellipse(x,y-sz-3,sz*.83,sz,0,0,7)
+   g.fill();g.stroke()
+   g.fillStyle=tone('#ecdfa478');g.beginPath();g.ellipse(x-sz*.28,y-sz*1.35,sz*.25,sz*.38,.3,0,7);g.fill()
+  }
+  const lines=[['lane',Math.max(2.4/z,5.5)],['road',Math.max(5/z,10)],['main',Math.max(7/z,14)]]
+  for(const [k,n] of lines)stroke(k,tone('#c7ab7b'),n+1.65/z)
+  for(const [k,n] of lines)stroke(k,k==='lane'?tone('#f9efd6'):tone('#fffaf0'),n)
+  stroke('walk',tone('#fff7db'),Math.max(1.65/z,3.8))
+  g.save();g.translate(1.4,2.6);fill('house',tone('#bf9d75'));fill('shrine',tone('#a8876f'));g.restore()
+  fill('house',tone('#e2c39d'));stroke('house',tone('#c09e73'),Math.min(1.8,.74/z))
+  fill('shrine',tone('#d89a68'));stroke('shrine',tone('#b07758'),1.8)
+  if(this.story){
+   stroke('highlight',tone('#fff9ec'),6/z);g.setLineDash([4/z,6/z]);stroke('highlight',tone('#ce6312'),3.3/z);g.setLineDash([])
+  }
+  if(this.pixel&&this.pos){
+   const radius=this.pos.accuracy
+   g.fillStyle=tone('#245ecd21');g.strokeStyle=tone('#245ecda9');g.lineWidth=1.4/z
+   g.beginPath();g.arc(...this.pixel,radius,0,Math.PI*2);g.fill();g.stroke()
+  }
+  g.restore()
+  const boxes=this.drawPins()
+  const free=(x,y,bw,bh)=>boxes.every(a=>Math.abs(x-a[0])>(bw+a[2])/2||Math.abs(y-a[1])>(bh+a[3])/2)
+  const label=(title,x,y,angle,size,color,bold=false)=>{
+   g.save();g.translate(x,y);g.rotate(angle);g.textAlign='center';g.textBaseline='middle'
+   g.font=(bold?'bold ':'')+size+'px '+(bold?'Kurale, Georgia':'Arial, sans-serif')
+   g.strokeStyle=bold?tone('#d8ebe9'):tone('#fff8e6');g.lineWidth=bold?3:3.4;g.lineJoin='round';g.strokeText(title,0,0)
+   g.fillStyle=color;g.fillText(title,0,0);g.restore()
+  }
+  for(const p of [[781,-243,1.19],[1135,351,1.06],[703,-425,1.24],[1320,707,1.03]]){
+   const [x,y]=this.screen(p)
+   if(x>22&&y>76&&x<w-28&&y<h-44&&free(x,y,38,86)){
+    label('О к а',x,y,p[2]+this.rotation,Math.min(31,20+z*4),tone('#396c83'),true);boxes.push([x,y,45,95]);break
+   }
+  }
+  const written=new Set()
+  for(const [name,X,Y,a,len,k] of this.base.labels){
+   const [x,y]=this.screen([X,Y]);if(x<-10||y<0||x>w+10||y>h||written.has(name))continue
+   const size=Math.max(11,Math.min(k==='main'?15:13,10.7+z*1.8)),width=name.length*size*.53
+   if(len*z<width*.92||k==='lane'&&z<1.1)continue
+   let angle=Math.atan(Math.tan(a+this.rotation))
+   let bw=Math.abs(Math.cos(angle))*width+15,bh=Math.abs(Math.sin(angle))*width+16
+   if(!free(x,y,bw,bh))continue
+   boxes.push([x,y,bw+9,bh+10]);written.add(name)
+   label(name,x,y,angle,size,tone('#745d48'))
+  }
+  const walker=document.querySelector('#walker')
+  walker.hidden=!(this.pixel&&this.pos)
+  if(!walker.hidden){
+   const [x,y]=this.screen(this.pixel)
+   walker.style.transform='translate3d('+x+'px,'+y+'px,0) rotate('+((this.pos.heading||0)*Math.PI/180+this.rotation)+'rad)'
+   walker.firstChild.hidden=this.pos.heading==null
+   walker.classList.toggle('uncertain',this.pos.accuracy>35)
+  }
+  const scale=document.getElementById('scale'),m=[10,20,25,50,100,150,200,250,500].filter(d=>d*z<76).pop()||10
+  scale.style.width=m*z+'px';scale.textContent=m+' м'
+  document.querySelector('#compass svg').style.transform='rotate('+this.rotation+'rad)'
+  document.querySelector('#locate').classList.toggle('on',this.track)
+ }
+ drawPins(){
+  const {scale:z,w,h}=this
+  const groups=[],boxes=[]
+  for(const p of this.points){
+   const [x,y]=this.screen(Core.project(p))
+   if(x < -20 || y < -16 || x > w+20 || y>h+85)continue
+   if(this.overview&&p.state!=='now'&&(x<11||x>w-11||y<16||y>h-15))continue
+   const full=p.id===this.selected||p.state==='now'||p.priority===1&&(!this.story||z>1.3)||z>1.7
+   const clear=x<w-86||y<h-175||!this.overview||p.state==='now'
+   const large=full&&clear&&(!this.story||p.state==='now'||z>1.65)
+   const size=large?Math.min(94,Math.round((w<580?46:57)+z*28)):36
+   const group=groups.find(a=>Math.abs(a.x-x)<(a.size+size)*.47+3&&Math.abs((a.y-a.size*.32)-(y-size*.32))<(a.size+size)*.49+5)
+   if(group){group.ids.push(p.id);continue}
+   groups.push({p,x,y,size,large,ids:[p.id]})
+  }
+  for(const {x,y,size} of groups)boxes.push([x,y-size*.38,size+6,size+7])
+  const keep=new Set()
+  for(const a of groups){
+   const {p,x,y,size,large,ids}=a
+   const pinId='point-'+p.id;keep.add(pinId)
+   let pin=document.getElementById(pinId)
+   if(!pin){pin=document.createElement('button');pin.id=pinId;this.pins.append(pin)}
+   const bw=Math.min(160,p.short.length*(w<580?6.6:8)+9),bh=18
+   let label=large||z>.8||(!this.story&&p.priority===2)||p.state==="next"
+   const textX=Math.max(6+bw/2,Math.min(w-6-bw/2,x))
+   if(Math.abs(x-textX)>30||y>h-49||y<18||y>h-(w<580?184:252)&&textX+bw/2>w-60)label=false
+   if(label&&p.state!=='now'&&p.id!==this.selected){
+    label=boxes.every(([u,v,r,s],i)=>groups[i]===a||Math.abs(textX-u)>(bw+r)/2-3||Math.abs(y+12+bh/2-v)>(bh+s)/2-2)
+   }
+   if(label)boxes.push([textX,y+12+bh/2,bw,bh])
+   const html=this.handlers.pin(p,large,ids.length,label)
+   if(pin._html!==html||pin._state!==p.state||pin._chosen!==(p.id===this.selected)){
+    pin._state=p.state;pin._chosen=p.id===this.selected
+    pin._html=html;pin.innerHTML=html
+    pin.className='map-pin '+(large?'large ':'')+(p.state||'')+(p.id===this.selected?' chosen':'')
+   }
+   pin.setAttribute('aria-label',p.name+(ids.length>1?' и ещё '+(ids.length-1):'')+(p.state==='locked'?', этап закрыт':''))
+   pin.style.setProperty('--shift',(textX-x)+'px');pin.dataset.ids=ids.join(',');pin.style.setProperty('--pin',size+'px')
+   pin.style.transform='translate3d('+Math.round(x)+'px,'+Math.round(y)+'px,0)'
+  }
+  for(const el of [...this.pins.children])if(!keep.has(el.id))el.remove()
+  return boxes
+ }
+}
