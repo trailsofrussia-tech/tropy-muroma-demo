@@ -35,7 +35,7 @@ const Pocket=(()=>{
   const label=(count?'Аудио и фотографии':'Фотографии и иллюстрации')+' · '+fmt(size(list))
   if(!remaining)return `<div class="done25" role="status">${icon('check')}<span>Материалы скачаны<small>${label}</small></span></div>`
   const msg=busy==='route'?(ready?'Загружаем…':'Сохраняем карту и тексты…'):later?'Скачать можно позже в меню.':done.length?'Продолжите с места остановки.':'Только для выбранной прогулки.'
-  return `<div class="down25"><b>${label}</b><small role="status">${msg}</small>
+  return `<div class="down25"><b>${label}</b><small class="${!busy&&!later&&!done.length?'initial28':''}" role="status">${msg}</small>
    ${done.length||busy==='route'?`<progress value="${size(done)}" max="${size(list)}" aria-label="Загружено"></progress><small>${done.length} из ${list.length} · осталось ${fmt(remaining)}</small>`:''}
    ${busy?btn('pack:stop','Остановить загрузку','plain'):later?btn('subset25','Скачать сейчас','plain'):`<div class="dual25">${btn('subset25',done.length?'Докачать':'Скачать материалы','soft')}${btn('laterPack25','Скачать позже','soft')}</div>`}
    ${error.startsWith('route')?'<small role="alert">'+error.slice(5)+'</small>':''}</div>`

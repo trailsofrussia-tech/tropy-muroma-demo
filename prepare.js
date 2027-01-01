@@ -6,7 +6,7 @@ const Prep=(()=>{
  const get=(k,d={})=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}
  const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}
  const key='tropy.prepare.25',old=get('tropy.murom.2'),tour=get('tropy.murom.tour.1')
- const initial={where:'here',what:'unsure',time:'any',big:!!old.enlarged||!!tour.large,theme:old.night?'night':'auto',less:motion.matches,quiet:!tour.continuous}
+ const initial={where:'here',what:'unsure',time:'any',big:!!old.enlarged||!!tour.large,theme:old.night?'night':'auto',less:false,quiet:!tour.continuous}
  const pref=Object.assign({},initial,get(key))
  let draft={...pref},step=0,mode='welcome',running=false,loading=false,after='',resume=null,returnStep='',actualSave=true
  const dark=x=>x.theme==='auto'?theme.matches:x.theme==='night'
@@ -21,12 +21,18 @@ const Prep=(()=>{
   const plans=get('tropy.saved25',null)
   if(plans&&titles[plans.id])return {id:plans.id,prepared:true,text:'Маршрут выбран заранее',name:titles[plans.id]}
   for(const id of [last,'note','city','brief','listen']){
+   if(id==='city'||id==='listen'){
+    const part=Parts.get(id)
+    if(part?.status==='closed')continue
+    const text=Parts.progress(id,tour)
+    if(text)return {id,name:titles[id],text,review:part.status==='choice'}
+   }
    if(id==='note'&&old.started&&!old.finished)return {id,name:titles.note,text:'Пройдено '+Object.keys(old.answers||{}).length+' из 19 заданий'}
    if(id==='city'||id==='brief'){
     const n=tour.road?.[id==='city'?'city':'story'],max=id==='city'?35:10
     if(n!=null&&n<max*2)return {id,name:titles[id],text:n<2?(id==='city'?'Глава 1 из 35':'Эпизод 1 из 10'):'Пройдено '+Math.floor(n/2)+' из '+max+(id==='city'?' глав':' эпизодов')}
    }
-   if(id==='listen'&&tour.open&&tour.pos?.[tour.id]>0&&!tour.done?.city)return {id,name:titles.listen,text:'Аудиогид · Глава '+(Number(tour.id)+1)+' из 35'}
+   if(id==='listen'&&tour.open&&(last==='listen'||tour.pos?.[tour.id]>0)&&!tour.done?.listen)return {id,name:titles.listen,text:'Аудиогид · Глава '+(Number(tour.id)+1)+' из 35'}
   }
   return null
  }
@@ -40,13 +46,13 @@ const Prep=(()=>{
    <div class="kicker27" aria-hidden="true">${returning?'<img class="brand27" alt="" src="title27.svg">':'Городской путеводитель'}</div>
    <div class="seal27"><img src="seal27.svg" alt="" fetchpriority="high" width="640" height="640"></div>
    <div class="letter25">
-   ${returning?`<div class="smallTitle25">${resume.prepared?'Подготовить прогулку':'Продолжить прогулку'}</div><h1>${resume.name}</h1>
+   ${returning?`<div class="smallTitle25">${resume.prepared?'План поездки':resume.review?'Вы прошли выбранную часть':'Вы остановились здесь'}</div><h1>${resume.name}</h1>
    <p class="lead25">${resume.text}</p>
-   ${arrow('continue',resume.prepared?'Подготовить прогулку':'Продолжить')}
+   ${arrow('continue',resume.prepared?'Перейти к подготовке':resume.review?'Выбрать, что дальше':Parts.resumeLabel(resume.id))}
    ${button('other','Выбрать другую прогулку','outline25','routes')}${button('map','Открыть карту','light25','map')}`:
    `<h1 class="word27"><img src="title27.svg" alt="Тропы Мурома" width="1990" height="389"></h1>
     <p class="lead25">Аудиопрогулки, исторические квесты и&nbsp;необычные места города.</p>
-    <p class="sub25">Настроим всё заранее, чтобы во время прогулки вас ничто не отвлекало.</p>
+    <p class="sub25">Подберём прогулку по вашим планам и подготовим телефон.</p>
     ${arrow('begin','Подобрать прогулку')}${button('map','Сразу открыть карту','light25','map')}`}
    </div></div></div>`
  }
@@ -54,23 +60,23 @@ const Prep=(()=>{
  const tick='<span class="tick25">'+icon('check')+'</span>'
  function content(){
   if(step===1)return `<h1>Как вы планируете гулять?</h1><div class="sceneList25">${Object.entries(contexts).map(([value,label],i)=>`<button type="button" data-prep="where:${value}" class="story25">${art([4,8,6][i])}<span><b>${label}</b><small>${['Маршруты по городу и помощь с навигацией','Заранее изучить маршрут и скачать материалы','Истории и демоверсии без GPS'][i]}</small></span>${icon(pref.done&&draft.where===value?'check':'more')}</button>`).join('')}</div>`
-  if(step===2)return `<h1 id="formats25">Что вам больше подходит?</h1>
+  if(step===2)return `<h1 id="formats25">Формат и время</h1>
   <div class="gridChoice25" role="group" aria-labelledby="formats25">${Object.entries(formats).map(([v,t],i)=>`<button type="button" data-prep="what:${v}" aria-pressed="${draft.what===v}">${icon(['headphone','hint','map','compass'][i])}${tick}<b>${t}</b>${i===2?'':`<small>${['Аудиопрогулка','Квест с заданиями','','Посоветуем'][i]}</small>`}</button>`).join('')}</div>
   <h2 id="time25">Сколько есть времени?</h2>${options('time',periods,'hours25')}`
   return `<h1>Настроить удобство</h1>
    <h2 id="big25">Размер текста</h2>${options('big',{false:'Обычный',true:'Крупный'})}
-   <div class="sample25" aria-live="polite">${art(5)}<p>Туман расстилался над рекой, когда вы, как исследователь-историк, прибыли в Муром.</p></div>
+   <div class="sample25" aria-live="polite">${art(5)}<p>Туман расстилался над рекой…</p></div>
    <h2 id="theme25">Оформление</h2>${options('theme',{day:'Светлое',night:'Вечернее',auto:'Как на телефоне'})}
    <h2 id="less25">Анимации</h2>${options('less',{false:'Обычные',true:'Уменьшенные'})}
    <button type="button" data-prep="quiet" class="silence25" role="switch" aria-checked="${draft.quiet}"><span><b>Не включать звук автоматически</b><small>${draft.quiet?'Каждую главу запускаете вы.':'После первого нажатия записи идут подряд в свободном аудиогиде.'}</small></span><i></i></button>`
  }
  function wizard(){
-  return `<div class="wizard25">
-   <div class="top25">${button('back','Назад','ico25','back')}<b>Подготовить прогулку</b>${button('quit','Закрыть','ico25','close')}</div>
-   <div class="body25"><div class="steps25"><div class="gauge25">${[1,2,3].map(n=>`<i class="${n<=step?'on25':''}"></i>`).join('')}</div><small>Шаг ${step} из 3</small></div>
+  return `<div class="wizard25 step${step}">
+   <div class="top25">${button('back','Назад','ico25','back')}<b>${step===3?'Настройки':'Подобрать маршрут'}</b>${button('quit','Закрыть','ico25','close')}</div>
+   <div class="body25">${step===3?'':`<div class="steps25"><div class="gauge25">${[1,2].map(n=>`<i class="${n<=step?'on25':''}"></i>`).join('')}</div><small>Шаг ${step} из 2</small></div>`}
    ${content()}</div>
-   <div class="buttons25">${step!==1?button(step===2?'more':'finish',step===2?'Далее':'Показать подходящие маршруты','primary',step===2?'forward':''):''}
-    ${button('skip','Пропустить настройку','skip25')}</div></div>`
+   <div class="buttons25">${step!==1?button('finish','Показать подходящие маршруты','primary'):''}
+    ${step===2?button('more','Настроить текст, тему и звук','skip25'):button('skip','Пропустить настройку','skip25')}</div></div>`
  }
  function render(focus='',preserve=false){
   const pos=screen.querySelector('.body25')?.scrollTop||0

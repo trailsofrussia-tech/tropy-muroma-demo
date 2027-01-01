@@ -8,6 +8,7 @@ if(!Host)return
 let dark24=false,large24=false,covered24=false,returnAfterDiary=false
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)]
 const root=$('#root'),foot=$('#foot'),paper=$('#paper'),sheet=$('#sheet'),sound=$('#sound'),mini=$('#mini'),viewer=$('#viewer'),atlas=$('#atlasPane')
+const Parts=Host.Parts
 const {city,story,places}=TOUR, storage='tropy.murom.tour.1'
 const initial=()=>({id:0,chapter:0,mark:{},notes:{},pos:{},answers:{},read:{},speed:1,large:false,continuous:false,done:{},road:{},said:{},draft:{}})
 const safe=s=>String(s??'').replace(/[<>"'&]/g,k=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[k]))
@@ -94,10 +95,32 @@ function prologue(){return ''}
 const coverFiles=Host.coverFiles||{}
 function coverSource(i){return coverFiles[i]||city[i].pics.find(p=>!p.plan)?.src||'domes'}
 function coverHTML(src,cls=''){return src.endsWith('.webp')?`<img class="photo ${cls}" alt="" src="${src}">`:`<span class="mural ${src} ${cls}"></span>`}
+const audioMode=()=>guided?'city':'listen'
+const partAt=i=>{
+ if(isStory())return null
+ const part=Parts.active(audioMode())
+ return Parts.inPart(part,i)?part:null
+}
+function progressAt(i,onMap=false){
+ const part=partAt(i)
+ if(isStory())return `Эпизод ${pad(i+1)} / ${story.length}`
+ const position=Parts.remaining(audioMode(),i,st,undefined,waiting())
+ if(!part)return `<span class="progress28"><b>Глава ${i+1} из ${city.length}</b><small data-eta="${i}">${position}</small></span>`
+ return `<span class="progress28"><b>${Parts.primary(part,i)} · ${Parts.description(part)}</b><small>${Parts.subtitle(part,i)}${onMap?'':'<span data-eta="'+i+'">'+position+'</span>'}</small></span>`
+}
+function partStats(){
+ const part=partAt(guided?frontier(mode):idx)
+ const first=part?.from||0,end=part?.to||route(mode).length
+ const len=end-first
+ const done=guidedNow()?Math.max(0,Math.min(len,Math.floor(phase(mode)/2)-first)):
+  route(mode).slice(first,end).filter((d,j)=>st.read[key(mode,j+first)]).length
+ const info=part?`<p class="subset28">${Parts.range(first,end)} из ${city.length} · ≈ ${Parts.fmt(part.estimate)}<br>${Parts.remaining(audioMode(),guided?frontier(mode):idx,st,undefined,waiting())}</p>`:''
+ return {part,first,end,len,done,info}
+}
 function pageCover(d){
  let s=coverSource(idx),p=d.pics.findIndex(x=>x.src===s)
  return `<div class="chapterArt">${coverHTML(s)}<div class="shade"></div>${p!==-1?ctl('mainImage:'+p,'picture','Увеличить фотографию','lens'):''}
- <div class="heroCopy"><span class="eyeline">Глава ${pad(idx+1)} <em>/ 35</em><i></i> ${time(d.sec)}</span><h1 class="${d.name.length>26?'long':''}">${safe(d.name)}</h1></div></div>`
+ <div class="heroCopy">${progressAt(idx)}<h1 class="${d.name.length>26?'long':''}">${safe(d.name)}</h1></div></div>`
 }
 function transport(d){
  return Stage.markup({frame:true,body:d.recordingText||d.text,title:d.recordingTitle||'',n:st.pos[posKey()]||0,sec:d.sec,speed:st.speed})
@@ -115,11 +138,11 @@ function advance(){
   const testing=entry().quiz&&!answered()
   if(testing)return btn('skip','Пропустить задание','textLink skip')
   const what=sectionEnd()?'Закончить часть':isLast()?'Подвести итоги':idx<frontier(mode)?'Дальше':isStory()?'Следующая улика':'Следующая глава'
-  return `<div class="turns">${idx?ctl('prev','back','Назад','secondary square'):''}${btn('next',what,'primary next','forward')}</div>`
+  return `<div class="turns">${idx>(partAt(idx)?.from||0)?ctl('prev','back','Назад','secondary square'):''}${btn('next',what,'primary next','forward')}</div>`
  }
- if(sectionEnd())return btn('next','Закончить подборку','primary roundWide','check')
+ if(sectionEnd())return btn('next','Закончить часть','primary roundWide','check')
  const next=route(mode)[idx+1]
- return `<div class="turns">${idx>0?ctl('prev','back','К предыдущей главе','secondary square'):''}${btn('next',`<span><small>${next?(isStory()?'Следующая улика':'Следующая глава'):'Финал'}</small>${next?next.name:'Подвести итоги'}</span>${icon('forward')}`,'primary next')}</div>`
+ return `<div class="turns">${idx>(partAt(idx)?.from||0)?ctl('prev','back','К предыдущей главе','secondary square'):''}${btn('next',`<span><small>${next?(isStory()?'Следующая улика':'Следующая глава'):'Финал'}</small>${next?next.name:'Подвести итоги'}</span>${icon('forward')}`,'primary next')}</div>`
 }
 function quizBody(q){
  const res=answered(),open=!!res,got=res==='ok',hasKey=q.opts||q.keys
@@ -193,10 +216,12 @@ function go(to,auto=false){
   idx=i;scene='page'
   if(isStory())st.chapter=i
   if(waiting())unloadAudio()
-  else{if(!guidedNow()){st.id=i;st.open=true}selectTrack(idx)}
+  else{if(!guidedNow()){st.id=i;st.open=true;delete st.done.listen}selectTrack(idx)}
  }else if(m==='end'){
   if(guidedNow()&&!complete(mode))return go(mode+':'+frontier(mode))
-  scene='end';st.done[mode]=true;unloadAudio()
+  scene='end';st.done[isStory()?'story':audioMode()]=true
+  if(!isStory())Parts.put(audioMode(),null)
+  unloadAudio()
  }else if(m==='prologue'){scene='prologue';mode='story';guided=false;idx=frontier('story');unloadAudio()}
  else{if(guidedNow())unloadAudio();guided=false;scene='home';mode='city';idx=st.id}
  save()
@@ -230,7 +255,11 @@ function next(auto=false){
   const next=route(mode)[idx+1]
   setStage(mode,(idx+1)*2+(next?.poi===entry().poi?1:0))
  }
- if(sectionEnd())return Host.finishPart(guided?'city':'listen')
+ if(sectionEnd()){
+  const id=audioMode()
+  unloadAudio();closeAll()
+  return Host.finishPart(id,followTrip)
+ }
  if(isLast())go('end')
  else go(mode+':'+(idx+1),auto&&!guidedNow())
 }
@@ -255,14 +284,21 @@ function selectTrack(i){
 function tick(){
  if(current<0)return
  const d=sound.duration||item26().sec,n=sound.ended?Math.round(d):restored?sound.currentTime:st.pos[posKey()]||0
+ const eta=$('[data-eta="'+current+'"]')
+ if(eta&&mode==='city'&&currentMode==='city'){
+  const text=Parts.remaining(audioMode(),current,st,n,waiting())
+  if(eta.textContent!==text)eta.textContent=text
+ }
  const r=$('#scrub')
  if(r&&current===idx){
   r.max=d;r.value=n;r.style.setProperty('--pos',Math.min(100,n*100/d)+'%')
   r.setAttribute('aria-valuetext',time(n)+' из '+time(Math.round(d)));$('#t0').textContent=time(n);$('#t1').textContent=time(Math.round(d))
  }
- Host.sound({index:current,mode:currentMode,name:item26().recordingTitle||item26().name,time:time(n)+' / '+time(Math.round(d)),playing:isPlaying()})
+ const x=currentMode==='city'?partAt(current):null
+ const stamp=(x?Parts.primary(x,current)+' · ':'')+time(n)+' / '+time(Math.round(d))
+ Host.sound({index:current,mode:currentMode,name:item26().recordingTitle||item26().name,time:stamp,playing:isPlaying()})
  if($('#mapTimer'))$('#mapTimer').textContent=time(n)+' / '+time(Math.round(d))
- if($('#miniTime'))$('#miniTime').textContent=time(n)+' / '+time(Math.round(d))
+ if($('#miniTime'))$('#miniTime').textContent=stamp
 }
 function updateSound(){
  $$('.mainPlay').forEach(b=>{b.innerHTML=icon(isPlaying()?'pause':'play');b.setAttribute('aria-label',isPlaying()?'Пауза':'Слушать');b.title=b.getAttribute('aria-label')})
@@ -300,7 +336,7 @@ sound.onended=()=>{
  delete st.pos[posKey()];save();updateSound()
  if(currentMode==='city'&&!guidedNow()&&st.continuous&&current+1<city.length){
   if(scene==='page'&&mode===currentMode&&idx===current&&!document.querySelector('dialog[open]'))next(true)
-  else if(scene==='home'){selectTrack(current+1);idx=st.id=current;save();render();play()}
+  else if(scene==='home'&&!Host.stopAt('listen',current)){selectTrack(current+1);idx=st.id=current;save();render();play()}
   else notice('Глава закончилась. Закройте окно, чтобы перейти дальше.')
  }
 }
@@ -311,17 +347,19 @@ function modal(title,html){
 }
 function closeAll(){[paper,viewer,atlas].forEach(d=>{if(d.open)d.close()})}
 function chapterList(filter=''){
- const arr=route(mode)
+ const arr=route(mode),{part}=partStats()
  return arr.map((d,i)=>{
-  if(!canOpen(mode,i)||filter&&!Core.normalize(label(mode,i)).includes(Core.normalize(filter)))return ''
+  if(part&&!Parts.inPart(part,i)||!canOpen(mode,i)||filter&&!Core.normalize(label(mode,i)).includes(Core.normalize(filter)))return ''
   const id=key(mode,i),finished=guidedNow()?phase(mode)>=(i+1)*2:st.read[id],on=i===(guidedNow()?frontier(mode):st.id)
   return `<button data-go="${mode}:${i}" class="chapterRow ${on?'selected':''}"><span class="num">${finished?icon('check'):pad(i+1)}</span><span class="lineTitle">${safe(label(mode,i))}<small>${guidedNow()&&on&&!complete(mode)?`Текущий шаг`:isStory()?st.answers[id]==='ok'?'Разгадано':finished?'Просмотрено':d.quiz.opts||d.quiz.keys?'Задание':'Наблюдение':(st.pos[i]?time(st.pos[i])+' / ':'')+time(d.sec)+(d.quiz?' · Вопрос':'')}</small></span>${st.mark[id]?icon('bookmark'):icon('more')}</button>`
  }).join('')||'<p>Совпадений нет. Попробуйте другое название.</p>'
 }
 function list(){
- const read=guidedNow()?Math.floor(phase(mode)/2):counts(mode)
- modal(isStory()?'Эпизоды квеста':'Главы аудиогида',`<div class="listTop"><b>${title(mode)}</b><span>${read} / ${route(mode).length}</span></div>
- <progress max="${route(mode).length}" value="${read}"></progress>${guidedNow()&&!complete(mode)?`<p class="modeHelp">Новые места появятся по ходу прогулки.</p>`:''}
+ const {part,len,done,info}=partStats()
+ modal(isStory()?'Эпизоды квеста':'Главы аудиогида',`<div class="listTop"><b>${title(mode)}</b><span>${done} / ${len}</span></div>
+ <progress max="${len}" value="${done}"></progress>
+ ${part?'<b>В выбранной части</b>'+info:''}
+ ${guidedNow()&&!complete(mode)?'<p class="modeHelp">Новые места появятся по ходу прогулки.</p>':''}
  <label class="search">${icon('search')}<input type="search" id="searchBox" aria-label="Поиск по названию" placeholder="Поиск по названию"></label>
  <div id="rows">${chapterList()}</div>${btn('home','Сменить прогулку','textLink flat','routes')}`)
  const sel=$('#rows .selected')
@@ -329,8 +367,10 @@ function list(){
 }
 function diary(){
  save()
+ const {part,done,len,info,first,end}=partStats()
+ const correct=part?city.slice(first,end).filter((d,j)=>st.answers[answerID('city',first+j)]==='ok').length:guidedNow()?right(mode):right('city')+right('story')
  const entries=(m)=>route(m).map((d,i)=>{
-  if(!canOpen(m,i))return ''
+  if(!canOpen(m,i)||part&&m==='city'&&!Parts.inPart(part,i))return ''
   const id=key(m,i),note=st.notes[id],opened=st.read[id],reply=st.answers[answerID(m,i)]
   if(!st.mark[id]&&!note&&!opened&&!reply&&!(!guided&&m==='city'&&st.answers[key('trail',i)]))return ''
   if(phase(m)===i*2&&(m==='story'||guided))return ''
@@ -341,7 +381,7 @@ function diary(){
   ${reply&&d.quiz?.why?para(d.quiz.why):''}${btn(m+':'+i,m==='city'?'К главе':'К эпизоду','textLink','forward')}</details>`
  }).join('')
  let rows=(guidedNow()?[mode]:['city','story']).map(m=>{const r=entries(m);return r?'<h3>'+title(m)+'</h3>'+r:''}).join('')
- modal('Дневник',`<div class="diaryStats"><div>${icon(isStory()?'journal':'headphone')}<b>${guidedNow()?Math.floor(phase(mode)/2):counts(mode)} / ${route(mode).length}</b><small>${isStory()?'Эпизодов пройдено':'Глав пройдено'}</small></div><div>${icon('flag')}<b>${guidedNow()?right(mode):right('city')+right('story')}</b><small>Верных ответов</small></div></div>
+ modal('Дневник',`${info}<div class="diaryStats"><div>${icon(isStory()?'journal':'headphone')}<b>${done} / ${len}</b><small>${isStory()?'Эпизодов пройдено':'Глав пройдено'}</small></div><div>${icon('flag')}<b>${correct}</b><small>Верных ответов</small></div></div>
  ${scene==='page'&&!waiting()?btn('note',st.notes[k()]?'Изменить заметку':'Добавить заметку','primary','note'):''}
  ${rows||'<p>Здесь появятся пройденные главы, закладки и личные заметки.</p>'}
  <p class="fine">Фото и улики можно рассмотреть ещё раз. Заметки хранятся на этом устройстве.</p>${btn('export','Сохранить заметки файлом','secondary','save')}`)
@@ -414,7 +454,7 @@ function pinLabel(p,large,n,show){
  if(guidedNow())return Trail.pin(p,large,n,show)
  return `<span class="point">${p.no||icon('pin')}</span>${n>1?'<span class="morePins">+'+(n-1)+'</span>':''}${show?'<span class="pintext">'+safe(p.short)+'</span>':''}`
 }
-const atPOI=id=>route(mode).map((d,i)=>d.poi===id?i:-1).filter(i=>i>=0&&canOpen(mode,i))
+const atPOI=id=>route(mode).map((d,i)=>d.poi===id?i:-1).filter(i=>i>=0&&canOpen(mode,i)&&(!partAt(idx)||Parts.inPart(partAt(idx),i)))
 function pins(){
  if(!map)return
  const path=guidedNow()
@@ -422,14 +462,15 @@ function pins(){
  map.past=path?trailHistory():[]
  if(path){map.update(trailStops(),true,'');return}
  let list=Object.keys(places).map(id=>{let ids=atPOI(id);return {...places[id],id,state:id===mapId?'now':'',no:ids.length?(ids.includes(idx)?idx:ids[0])+1:null}})
+ if(partAt(idx))list=list.filter(p=>p.no!=null)
  list.sort((a,b)=>Number(b.id===mapId)-Number(a.id===mapId)||Number(!a.no)-Number(!b.no))
  map.update(list,false,mapId)
 }
 function targetCard(withButton=true){
  const i=frontier(mode),d=route(mode)[i],p=places[d.poi]
- return `<section class="destination"><div class="detailKicker">${caption()} ${pad(i+1)} / ${route(mode).length} · ${d.along?'По пути':'Ваша цель'}</div><h2>${safe(p.name)}</h2><p>${safe(d.way||(!isStory()&&d.hint)||p.addr)}</p>
+ return `<section class="destination"><div class="detailKicker">${isStory()?progressAt(i,true)+' · '+(d.along?'По пути':'Ваша цель'):progressAt(i,true)}</div><h2>${safe(p.name)}</h2><p>${safe(d.way||(!isStory()&&d.hint)||p.addr)}</p>
  ${withButton?`<button class="where24" data-go="way24">${icon('pin')}Ориентир и маршрут ${icon('more')}</button>`:''}
- ${withButton?btn(waiting()?'arrive':scene==='page'&&i===idx?'close':'resume','Открыть задание','primary','openStage'):''}</section>`
+ ${withButton?btn(waiting()?'arrive':scene==='page'&&i===idx?'close':'resume',isStory()?'Открыть задание':'Открыть главу','primary goal28','openStage'):''}</section>`
 }
 function mapInfo(ids){
  const path=guidedNow(),currentGoal=firstPOI()
@@ -437,10 +478,10 @@ function mapInfo(ids){
  invited='';mapId=ids[0]||'';pins()
  $('#mapDetail').innerHTML=path&&mapId===currentGoal&&currentGoal?targetCard():ids.length?ids.map(id=>{
   let p=places[id]
-  return `<div class="poi"><div><strong>${safe(p.name)}</strong><small>${safe(p.addr)}</small></div>
+  return `${!path&&id===entry().poi&&partAt(idx)?progressAt(idx,true):''}<div class="poi"><div><strong>${safe(p.name)}</strong><small>${safe(p.addr)}</small></div>
   ${!path?Visit.route(p):''}
   ${atPOI(id).map(i=>btn(mode+':'+i,(scene==='page'&&i===idx?'Вернуться · ':'')+pad(i+1)+' '+safe(label(mode,i)),'textLink','forward')).join('')}</div>`
- }).join('')+(path&&currentGoal?btn('target','Открыть задание','secondary','openStage'):''):path?`<div class="completeMap"><strong>${title(mode)}</strong><p>${num(trailStops().length,'остановка','остановки','остановок')} · Пунктир показывает порядок открытий.</p>${btn('souvenir','Сохранить открытку','primary','picture')}</div>`:'<div class="poi">Выберите место на карте</div>'
+ }).join('')+(path&&currentGoal?btn('target',isStory()?'Открыть задание':'Открыть главу','secondary','openStage'):''):path?`<div class="completeMap"><strong>${title(mode)}</strong><p>${num(trailStops().length,'остановка','остановки','остановок')} · Пунктир показывает порядок открытий.</p>${btn('souvenir','Сохранить открытку','primary','picture')}</div>`:'<div class="poi">Выберите место на карте</div>'
  $('#mapDetail').scrollTop=0;geoLine()
 }
 function mapControls(){
@@ -477,7 +518,7 @@ async function showMap(){
   try{
    if(!readerBase){const r=await fetch('./map.json');if(!r.ok)throw Error('map');readerBase=await r.json()}
    if(!atlas.open)return
-   if(!map)map=new MuromMap(readerBase,{features:[]},{pin:pinLabel,open:ids=>{
+   if(!map)map=new MuromMap(readerBase,{features:[]},{viewport:updatePair,pin:pinLabel,open:ids=>{
     if(guidedNow()&&ids.length===1&&ids[0]===firstPOI())return showGoal()
     return mapInfo(ids)
    }})
@@ -486,13 +527,28 @@ async function showMap(){
  if(covered24)return
  map.night=dark24;map.resize();pins();map.setPosition(position)
  if(id)map.frameGoal(places[id]);else if(path)Trail.fit(map,trailStops());else map.fit()
- if(path&&followTrip&&watch===null&&atlas.open)startWatch()
+ if(path&&followTrip&&watch===null&&atlas.open&&!document.hidden)startWatch()
  near()
+}
+function updatePair(){
+ if(!atlas.open||!map||!guidedNow())return
+ const b=$('.destination .goal28')
+ if(!b)return
+ const pair=map.needsPair(goal())
+ if(pair===b.classList.contains('pair28'))return
+ b.classList.toggle('pair28',pair)
+ if(pair){
+  b.dataset.previous=b.dataset.go;b.dataset.go='pair28'
+  b.innerHTML=icon('locate')+'Показать меня и цель'
+ }else{
+  b.dataset.go=b.dataset.previous
+  b.innerHTML=icon('openStage')+(isStory()?'Открыть задание':'Открыть главу')
+ }
 }
 function geoLine(message=''){
  $('#gpsLine button').textContent=watch!==null?'Выключить GPS':'Включить GPS'
  const d=position&&places[mapId]&&position.accuracy<=35?Math.round(Core.distance(position,places[mapId])):null
- $('#gpsText').textContent=message||(watch===null?(guidedNow()?'Только при открытой карте до выхода из тропы':'Координаты остаются на устройстве'):!position?'Ищем сигнал…':!map?.inside(position)?'Вы за пределами карты':position.accuracy>35?'Низкая точность GPS':(d!==null?d+' м по прямой · ':'')+'±'+Math.ceil(position.accuracy)+' м')
+ $('#gpsText').textContent=message||(watch===null?(guidedNow()?'GPS работает, пока открыта карта этой прогулки':'Координаты остаются на устройстве'):!position?'Ищем сигнал…':!map?.inside(position)?'Вы за пределами карты':position.accuracy>35?'Низкая точность GPS':(d!==null?d+' м по прямой · ':'')+'±'+Math.ceil(position.accuracy)+' м')
 }
 function stopWatch(msg=''){
  ++generation
@@ -512,7 +568,7 @@ function near(){
   if(spot&&Core.distance(position,places[spot])<75)return
   dismissed.delete(invited);hideArrival()
  }
- let choice=route(mode).map((d,i)=>({d,i})).filter(({d,i})=>d.poi&&!(scene==='page'&&i===idx)&&!st.read[key(mode,i)])
+ let choice=route(mode).map((d,i)=>({d,i})).filter(({d,i})=>d.poi&&(!partAt(idx)||Parts.inPart(partAt(idx),i))&&!(scene==='page'&&i===idx)&&!st.read[key(mode,i)])
  choice.sort((a,b)=>Core.distance(position,places[a.d.poi])-Core.distance(position,places[b.d.poi]))
  const match=choice.find(({d,i})=>Core.invitation(dismissed,key(mode,i),position,places[d.poi],{radiusM:40,maxErrorM:35}))
  if(!match||invited)return
@@ -531,9 +587,10 @@ function startWatch(){
  let g=++generation
  try{
   watch=navigator.geolocation.watchPosition(v=>{
-   if(g!==generation)return
+   if(g!==generation||!atlas.open||covered24||document.hidden)return
    position=Core.reading(v)
    if(!position)return loseSignal('Позиция устарела. Обновляем…')
+   if(map?.trackingGoal&&map.pos==null&&Core.distance(position,map.trackingGoal)>35)map.trackingGoal=null
    map?.setPosition(position)
    if(map?.trackingGoal)map.frameGoal(map.trackingGoal)
    geoLine();near();clearTimeout(stale);stale=setTimeout(()=>{if(g===generation){loseSignal('Обновляем позицию…')}},30000)
@@ -583,6 +640,7 @@ function act(a){
   })
   st.road[mode]=0;delete st.done[mode];save(mode);return resume()
  case 'target':return showGoal()
+ case 'pair28':if(goal())map.frameGoal(goal());return
  case 'arrive':return arrive()
  case 'memory':return memory(arg,a.split(':')[2])
  case 'souvenir':return souvenir()
@@ -648,7 +706,10 @@ window.addEventListener('scroll',()=>{
  if(sticky!==on){sticky=on;showMini();updateSound()}
 },{passive:true})
 window.addEventListener('pagehide',()=>{followTrip=false;keepTime();sound.pause();stopWatch()})
-document.addEventListener('visibilitychange',()=>{if(document.hidden)keepTime()})
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){keepTime();stopWatch()}
+ else if(!covered24&&atlas.open&&followTrip&&watch===null)startWatch()
+})
 paper.addEventListener('close',()=>{
  if(returnAfterDiary){returnAfterDiary=false;if(!covered24)Host.go('journal')}
 })
@@ -662,6 +723,7 @@ window.Guide24={
    return
   }
   if(id==='diary'){
+   if(scene==='home'&&Parts.active('city')){guided=true;mode='city';idx=frontier('city')}
    Host.modeTab('journal')
    returnAfterDiary=true;diary()
    return

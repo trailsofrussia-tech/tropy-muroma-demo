@@ -183,3 +183,160 @@ html.less25 *,html.less25 *:before,html.less25 *:after{animation:none!important;
 @container(max-width:350px){.suggestions button{padding-inline:3px}.suggestions b{font-size:13px}}
 #panel[data-type=saved25] #subset25{margin-bottom:18px}
 #panel[data-type=portion25] .saveHead25{padding-top:0}
+
+/* Two questions and optional comfort settings. */
+.wizard25 .body25{padding-bottom:calc(16px + var(--safe));scroll-padding-bottom:16px}
+.wizard25 .buttons25 .primary{white-space:normal;padding-inline:8px}
+.wizard25.step3 .body25{padding-block-start:17px}
+.wizard25.step3 h2{margin-block:15px 7px}
+.wizard25.step3 .sample25{padding:9px 12px;gap:12px}
+.wizard25.step3 .sample25 .art{width:44px}
+.wizard25.step3 .silence25{margin-top:11px}
+@media(max-height:760px){
+ .wizard25 .body25{padding-top:14px}
+ .wizard25.step2 .gridChoice25 button{min-height:98px}
+ .wizard25.step3 h1{font-size:29px;margin-bottom:12px}
+ .wizard25.step3 .segments25 button{padding-block:6px;min-height:44px}
+ .wizard25.step3 .silence25{margin-top:10px;padding-block:9px}
+}
+@media(max-height:640px){
+ .wizard25 .body25,.wizard25.step3 .body25{padding-block:9px calc(7px + var(--safe))}
+ .wizard25.step2 .gridChoice25 button{min-height:79px}
+ .wizard25.step3 h1{font-size:24px;margin:0 0 8px}
+ .wizard25.step3 h2{font-size:14px;margin:7px 0 4px}
+ .wizard25.step3 .sample25{margin-top:5px;padding:4px 8px}
+ .wizard25.step3 .sample25 .art{width:35px}
+ .wizard25.step3 .sample25 p{line-height:1.16;font-size:15px}
+ .big25 .wizard25.step3 .sample25 p{font-size:18px}
+ .wizard25.step3 .silence25{font-size:14px;margin-top:8px;padding:7px 0}
+ .wizard25.step3 .silence25 small{font-size:12px;margin-top:3px}
+ .wizard25.step3 .segments25 button{padding-block:5px}
+ .buttons25 button.primary{font-size:14px}
+}
+@media(max-height:445px){.wizard25{min-height:0}.wizard25 .body25{overflow:visible}}
+/* Footer and scrollable body each get their own row. The tab bar below includes the bottom inset. */
+#panel:has(> .scroll28){
+ display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+ grid-template-columns:minmax(0,1fr);overflow:hidden;scroll-padding-bottom:0
+}
+#panel > .scroll28.body{
+ min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;
+ margin:0 auto;width:100%;padding-bottom:calc(22px + var(--safe));scroll-padding-bottom:20px
+}
+#panel > .scroll28 ~ .sticky24{position:static;margin:auto;padding-inline:var(--gutter)}
+#panel .sticky24 button{white-space:normal;text-wrap:pretty}
+#panel[data-type=ready25] .body{padding-top:clamp(10px,2.1dvh,19px)}
+.routeHead25{padding-bottom:12px}
+.routeHead25 h1{margin-block:5px}
+.routeHead25 b{display:block;line-height:1.38;color:var(--muted)}
+.navStart28{display:flex;width:100%;text-align:left;gap:10px;color:var(--deep);font-size:15px;font-weight:770;
+ margin-top:12px;padding:10px 12px;min-height:56px;background:#8576cb16;border-radius:13px;border:1px solid #7862ae30}
+.navStart28 span{flex:1}
+.navStart28 small{font-size:13px;line-height:1.3;margin-top:4px;font-weight:560}
+.navStart28 svg:last-child{width:16px}
+.lineTitle25 h3{font-size:22px}
+.geoNote28{font-size:12px;font-weight:650;margin-left:auto;color:var(--muted)}
+.prepGroup25{padding:12px 0 15px}
+.prepGroup25 p{font-size:14px;margin:5px 0 9px;line-height:1.42}
+.prepGroup25 .dual25{margin-top:9px}
+.prepGroup25 .down25{margin-top:6px}
+.prepGroup25 small{margin-top:4px;font-size:13px}
+.prepGroup25 p#offline{font-size:13px;color:var(--muted);margin:8px 0 0}
+#panel[data-type=ready25] .advice25{margin-top:0}
+.pickAgain25 .primary,#panel[data-type=portion25] .soft{width:100%;margin:0 0 12px}
+.pickAgain25{margin:0 0 11px}
+#panel[data-type=suggest25] .action28,.context28 .action28{display:flex;align-items:center;color:#ffda90;font-size:15px;line-height:1.32;gap:9px;font-weight:780;margin-top:4px}
+.tripCard24.choice25{padding-block:22px}
+.choice25 .words24{gap:7px}
+.context28 .words24{gap:9px}
+.context28 .stats24{font-size:15px;line-height:1.4}
+.context28 .action28 svg{height:18px}
+#panel[data-type=portion25] .saveHead25{text-align:center}
+@container(max-height:705px){
+ #panel[data-type=ready25] .body{padding-top:9px}
+ #panel[data-type=ready25] .panelbar{padding-block:env(safe-area-inset-top,0px) 0}
+ .routeHead25{padding-bottom:7px}
+ .routeHead25 .eyebrow{font-size:10px;letter-spacing:.5px}
+ .routeHead25 h1{font-size:24px;margin:3px 0}
+ .routeHead25 b{font-size:12.5px}
+ .navStart28{margin-top:7px;font-size:14px;min-height:48px;padding:6px 8px;gap:7px}
+ .navStart28 small{font-size:12px;margin:2px 0 0}
+ .prepGroup25{padding:7px 0}
+ .prepGroup25 .lineTitle25 h3{font-size:19px}
+ .prepGroup25 .lineTitle25 svg{width:18px;height:18px}
+ .prepGroup25 p{font-size:13px;line-height:1.3;margin:3px 0 5px}
+ .prepGroup25 .dual25{margin-top:5px}
+ #panel .prepGroup25 .dual25 button{padding:5px 4px;min-height:44px;font-size:13px}
+ .prepGroup25 .down25{margin-top:3px;font-size:13px}
+ .prepGroup25 small,.prepGroup25 p#offline{font-size:12px;margin-top:3px;line-height:1.32}
+ #panel[data-type=ready25] .sticky24{padding-block:6px}
+}
+@container(min-width:840px){
+ #shell.welcomeMode #dock .prepMap25{width:100%;justify-content:center;min-height:51px;margin-top:4px;border:0;font-size:16px}
+ .introMap25 h2{font-size:26px;margin:20px 0 15px}
+ .introMap25 p{font-size:15px}
+ .introMap25 .cover{min-height:clamp(145px,26cqh,232px)}
+ .context28{padding:26px 23px;min-height:174px}
+ .context28 .panorama:after,.choice25 .panorama:after{background:linear-gradient(0deg,#18162dfc,#191630c5 45%,#17132900 99%),linear-gradient(65deg,#17132eaa,transparent 90%)}
+}
+@container(min-width:840px) and (max-height:740px){
+ .introMap25 p{display:none}
+ .introMap25 h2{margin:16px 0 12px;font-size:24px}
+ .context28{padding:18px 20px;min-height:145px;margin-bottom:10px}
+}
+/* Maintain the existing type and colors for both the chapter and the live map. */
+.progress28{display:block;font:690 14px/1.36 Manrope,system-ui,sans-serif;letter-spacing:normal;text-transform:none;text-wrap:pretty}
+.progress28 b{font-weight:780;display:block}
+.progress28 small{display:block;font-size:12.5px;line-height:1.36;font-weight:570;margin-top:3px}
+.progress28 small span{display:block}
+.chapterArt .progress28{margin-bottom:9px;color:#ffda94}
+.chapterArt .progress28 small{color:#fff4db}
+#root .chapterArt .shade{background:linear-gradient(transparent,#16132888 43%,#17132df0),linear-gradient(75deg,#13152e96,transparent)}
+#root .chapterArt:has(.lens) .progress28{margin-right:46px}
+.subset28{font-size:14px;line-height:1.5;margin:6px 0 12px}
+#mapDetail .progress28{font-size:13px;color:var(--v)}
+#mapDetail .progress28 small{color:var(--muted);font-size:12px;margin-top:1px}
+.embedded24 #atlasPane .destination .primary{position:static;margin:0}
+.embedded24 #atlasPane #mapDetail:has(.destination){max-height:min(46dvh,calc(100dvh - 260px));padding-block:9px}
+.embedded24 #mapDetail .where24{width:100%;justify-content:flex-start}
+.embedded24 #mapDetail .destination h2{margin:4px 0}
+.embedded24 #mapDetail .destination p{margin:2px 0 0}
+@media(max-height:590px){
+ .embedded24 #atlasPane #mapDetail:has(.destination){max-height:max(85px,calc(100dvh - 294px));padding-block:6px}
+ .embedded24 #atlasPane #atlas{min-height:82px}
+ .embedded24 #mapDetail .destination h2{font-size:20px}
+ .embedded24 #mapDetail .destination p{line-height:1.24}
+ .embedded24 #mapDetail .destination .where24{min-height:38px}
+ .embedded24 #atlasPane #gpsLine{font-size:11.5px;line-height:1.25}
+ .embedded24 #mapDetail .progress28{font-size:12.5px}
+}
+
+#panel[data-type=ready25] .body:before{display:none}
+.chapterArt .progress28 b{text-wrap:balance}
+@container(max-height:705px){
+ #panel .prepGroup25 .down25 .initial28{display:none}
+ .routeHead25{padding-bottom:6px}
+}
+.large-type #panel[data-type=ready25] #access25 p{font-size:17px;line-height:1.35}
+@container(max-height:705px){
+ .large-type #panel[data-type=ready25] #access25 p{font-size:16px;line-height:1.23}
+}
+#shell.welcomeMode #dock .primary.prepMap25{color:white}
+@container(max-height:705px){
+ #panel[data-type=portion25] .body:before{height:8px}
+ #panel[data-type=portion25] .saveHead25 .art{width:53px;margin-bottom:4px}
+ #panel[data-type=portion25] h1{font-size:26px;margin-block:5px 8px}
+ #panel[data-type=portion25] p{font-size:17px;line-height:1.35;margin:10px 0 15px}
+ #panel[data-type=portion25] .primary{margin-bottom:8px}
+}
+.embedded24 #atlasPane #compass{left:10px;right:auto;top:8px}
+.embedded24 #atlasPane #atlas{container-type:size}
+@container(max-height:190px){
+ .embedded24 #atlasPane #atlas #buttons{top:7px;bottom:auto;gap:5px}
+ .embedded24 #atlasPane #atlas #buttons #locate{position:absolute;right:auto;left:calc(65px - 100cqw);top:49px}
+ .embedded24 #atlasPane #atlas #buttons button,.embedded24 #atlasPane #atlas #compass{height:41px;min-height:41px;width:41px}
+}
+@container(max-height:123px){
+ .embedded24 #atlasPane #atlas #buttons #locate{top:0;left:calc(116px - 100cqw)}
+ .embedded24 #atlasPane #atlas #buttons{display:flex}
+}

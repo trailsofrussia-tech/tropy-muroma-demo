@@ -112,6 +112,16 @@ function goWalk(plan=null){
  else if(plan?.start)map.frameGoal(byId[plan.start])
  checkNearby()
 }
+function journeyAction(){
+ const t=target(),b=dock.querySelector('.actions .primary')
+ if(!t||demo||s.inspect||!b)return
+ const pair=map.needsPair(byId[t.anchor],t.opening.radiusM)
+ const near=localFix()&&distance(byId[t.anchor])<=t.opening.radiusM
+ const text=pair?'Показать меня и цель':near?'Я на месте':'Открыть задание'
+ if(b.textContent===text)return
+ b.dataset.act=pair?'pair28':'target'
+ b.innerHTML=icon(pair?'locate':'openStage')+text
+}
 function journeyDock(t){
  const p=byId[t.anchor],after=!!s.inspect,weak=!!pos&&!accurate(),near=!after&&accurate()&&distance(p)<=t.opening.radiusM
  const was=steps[t.order-2],last=was&&byId[was.anchor],arrived=near
@@ -127,7 +137,7 @@ function journeyDock(t){
  <div class="landmark">${escapeHTML(p.location)}</div>
  <div class="travel24">${meters}</div>
  ${note&&!arrived?`<div role="status" class="location-tip ${weak?'weak':''}">${note}</div>`:''}
- <div class="actions">${btn('waypoint:'+p.id,'Как дойти','soft','pin')}${btn('target',primary,'primary',after?'check':'openStage')}</div>
+ <div class="actions">${btn('waypoint:'+p.id,'Ориентир и маршрут','soft','pin')}${btn('target',primary,'primary',after?'check':'openStage')}</div>
  ${demo?btn('exitDemo','Выйти из демо','plain'):''}
  <div class="wide quick">${row('place:'+p.id,'pin','Об этом месте',p.location)}${row('free','walk','Свободная прогулка','Прогресс сохранится')}</div></div>`
 }

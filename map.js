@@ -77,6 +77,15 @@ class MuromMap{
   this.center=[Math.max(l,Math.min(r,this.center[0])),Math.max(t,Math.min(b,this.center[1]))]
  }
  inside(p){const [x,y]=Core.project(p),[l,t,r,b]=this.base.bounds;return x>=l&&y>=t&&x<=r&&y<=b}
+ // Offer a change of scale only if the two locations cannot both be seen.
+ needsPair(goal,radius=35){
+  if(!goal||!this.pos||this.pos.accuracy>35||!this.inside(this.pos)||Core.distance(this.pos,goal)<=radius)return false
+  if(this.trackingGoal&&this.trackingGoal.lat===goal.lat&&this.trackingGoal.lon===goal.lon)return false
+  return [this.pos,goal].some((point,index)=>{
+   const [x,y]=this.screen(Core.project(point))
+   return x<22||x>this.w-52||y<(index?65:20)||y>this.h-23
+  })
+ }
  // Screen-space fit for a pair of geographic positions, with room for pin, labels and controls.
  frameGoal(p){
   this.trackingGoal=p;this.track=false;this.overview=false
@@ -166,7 +175,7 @@ class MuromMap{
    if(pin&&(!this.dragged||e.detail===0))this.handlers.open(pin.dataset.ids.split(','))
   })
  }
- redraw(){if(!this.frame)this.frame=requestAnimationFrame(()=>{this.frame=null;this.draw()})}
+ redraw(){if(!this.frame)this.frame=requestAnimationFrame(()=>{this.frame=null;this.draw();this.handlers.viewport?.()})}
  update(points,story,selected){
   if(!story)this.trackingGoal=null
   this.root.classList.toggle('traced',!!story)

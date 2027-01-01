@@ -22,6 +22,9 @@ const Desk=(()=>{
  const distance=id=>pages[id].duration+' · '+pages[id].distance
  const progress=id=>{
   if(id==='note')return !demo&&s.started&&!s.finished?'Задание '+Math.min(19,(stepBy(s.inspect)||step())?.order||1)+' из 19':''
+  const d=data(),part=Parts.get(id)
+  if(part)return Parts.progress(id,d)
+  if(id==='listen')return d.open&&!d.done?.listen?'Глава '+(Number(d.id)+1)+' из 35':''
   const n=phase(id),len=id==='brief'?10:35
   return n!=null&&n<2*len?(id==='brief'?'Эпизод ':'Глава ')+(Math.floor(n/2)+1)+' из '+len:''
  }
@@ -32,43 +35,65 @@ const Desk=(()=>{
  function last(){
   let r=''
   try{r=localStorage.getItem('tropy.active.trip')}catch{}
-  return [r,'note','city','brief'].find(x=>pages[x]&&progress(x))
+  return [r,'note','city','brief','listen'].find(x=>(pages[x]||x==='listen')&&progress(x))
  }
  function entry(id,compact=false){
-  const r=pages[id],p=progress(id)
+  const r=pages[id],p=progress(id),part=Parts.active(id)
   return `<button class="tripCard24 ${compact?'small24':''}" data-act="route:${id}">${panorama(r.scene)}
-   <span class="words24"><span class="type24">${icon(id==='city'?'headphone':id==='brief'?'journal':'routes')}${r.kind}</span>
-   <strong>${r.title}</strong><span class="stats24">${distance(id)}</span><span class="origin24">${icon('pin')}${r.short}</span>
+   <span class="words24"><span class="type24">${icon(id==='city'?'headphone':id==='brief'?'journal':'routes')}${part?'Часть аудиопрогулки':r.kind}</span>
+   <strong>${r.title}</strong><span class="stats24">${part?Plans.length(part)+' · '+Plans.plan(id).details:distance(id)}</span><span class="origin24">${icon('pin')}${part?TOUR.places[TOUR.city[part.from].poi].name:r.short}</span>
    ${compact?'':`<span class="fee24">Бесплатно</span>${p?`<span class="ongoing24">${p}</span>`:''}`}</span></button>`
  }
  function home(){
-  const id=last(),r=pages[id],d=data(),saved=Prep.get('tropy.saved25')
-  if(saved.id)return row('savedPlan25','bookmark','Подготовить прогулку',Prep.titles[saved.id])
-  if(id&&r)return row(id==='note'?'resume':'trip:'+id,'forward','Продолжить · '+r.title,progress(id))
-  if(d.open&&d.pos?.[d.id]>0&&TOUR.city[d.id]&&!d.done?.city&&!track)return row('listen:free','headphone','Продолжить аудиогид',escapeHTML(TOUR.city[d.id].name))
-  return btn(Prep.pref.done?'suggest25':'edit25','Подготовить прогулку','prepMap25','compass')
+  const id=last(),saved=Prep.get('tropy.saved25')
+  const review=Parts.get(id)?.status==='choice'
+  const action=id?'resume28:'+id:saved.id?'savedPlan25':Prep.pref.done?'quick28:match':'quick28:short'
+  const next=review?'Выбрать, что дальше':id?Parts.resumeLabel(id):'Перейти к подготовке'
+  if(!isWide()){
+   if(id||saved.id)return row(action,id?'forward':'bookmark',next,Prep.titles[id||saved.id]+(id?' · '+progress(id):''))
+   return btn('edit25','Подобрать маршрут','prepMap25','compass')
+  }
+  const plan=id?null:saved.id?Plans.plan(saved.id):Prep.pref.done?Plans.recommend()[0]:Plans.plan('city',30)
+  const head=id?'Продолжить маршрут':saved.id?'План поездки':Prep.pref.done?'Вам подойдёт':'Начните с короткой прогулки'
+  const info=id?progress(id):Plans.length(plan)+' · '+plan.details
+  const scene=id?(pages[id]?.scene||'river'):plan.scene
+  return `<div class="wide introMap25">${cover(scene==='river'||scene==='caravan'?'domes':'river','Путеводитель','Тропы Мурома')}
+   <p>Откройте место на карте или выберите прогулку по времени и интересам.</p>
+   <h2>${head}</h2><button class="tripCard24 context28" data-act="${action}">${panorama(scene)}
+   <span class="words24"><strong>${id?Prep.titles[id]:plan.title}</strong><span class="stats24">${info}</span>
+   <span class="action28">${id||saved.id?next:Plans.label(plan)} ${icon('forward')}</span></span></button></div>
+   ${btn('edit25','Подобрать маршрут','primary prepMap25','compass')}`
  }
  const packRow=()=>`<button class="row" data-act="packs">${icon('save')}<span>Без интернета<small data-pack-summary>${Pocket.summary()}</small></span>${icon('more')}</button>`
  function tasks(){
   const coming=routes.filter(r=>!['ages','note'].includes(r.routeId))
-  return `<div class="pickAgain25">${row(Prep.pref.done?'suggest25':'edit25','compass','Подготовить прогулку',Prep.pref.done?'Посмотреть мою подборку':'Подобрать по времени и интересам')}</div><h1>Прогулки по городу</h1>${entry('city')}${entry('note')}${entry('brief')}
+  return `<div class="pickAgain25">${btn('edit25','Подобрать маршрут','primary','compass')}</div><h1>Прогулки по городу</h1>${entry('city')}${entry('note')}${entry('brief')}
    ${row('route:free','walk','Свободная прогулка','22 места · откуда угодно · бесплатно')}
-   <h3>Истории для дома</h3>${row('listen:free','headphone','Слушать аудиогид','35 глав · 1 ч 53 мин · в любом порядке')}
-   ${row('tab:headphone','book','Читать о Муроме','22 истории о городе и его жителях')}
-   ${row('demo','journal','Попробовать квест дома','«Записка из прошлого» без сохранения')}
+   <h3>Истории для дома</h3>${row('plan25:listen','headphone',Plans.label(Plans.plan('listen')),progress('listen')||'Муром сквозь века · 35 глав · 1 ч 53 мин')}
+   ${row('tab:headphone','book','Читать истории','22 истории о городе и его жителях')}
+   ${row('demo','journal','Начать играть','«Записка из прошлого» без сохранения')}
    ${packRow()}<details class="soon24"><summary>Скоро · ${coming.length}</summary>${coming.map(r=>row('route:'+r.routeId,'routes',r.title,r.era)).join('')}</details>`
  }
  function actions(id){
-  const resumable=progress(id),done=id==='note'?s.finished:phase(id)>=(id==='brief'?20:70)
+  const home=Prep.pref.where==='home'&&id!=='free',route=home&&id==='city'?'listen':id
+  const resumable=progress(route),done=route==='note'?s.finished:phase(route)>=(route==='brief'?20:70)
   if(done)return `<div class="sticky24">${btn(id==='note'?'end':'trip:'+id,'Посмотреть итоги','primary','award')}</div>`
-  return `<div class="sticky24">${btn('plan25:'+id,Prep.pref.where==='home'&&id!=='free'?(id==='city'?'Слушать дома':'Открыть квест дома'):'Подготовить прогулку','primary','forward')}${resumable?btn(id==='note'?'resume':'trip:'+id,'Продолжить · '+resumable,'plain'):''}</div>`
+  if(Parts.get(route)?.status==='choice')return `<div class="sticky24">${btn('review28:'+route,'Выбрать, что дальше','primary','forward')}</div>`
+  const label=home?(id==='city'?'Начать слушать':'Начать играть'):'Перейти к подготовке'
+  return `<div class="sticky24">${resumable?btn('resume28:'+route,Parts.resumeLabel(route),'primary','forward'):''}${resumable&&home?'':btn('plan25:'+id,label,resumable?'plain':'primary',resumable?'':'forward')}</div>`
  }
  function sheet(id){
   if(id==='free')return `${cover('river','Свободная прогулка · Бесплатно','Муром в своём темпе','22 истории · 22 места','stage-cover')}
   <p>Начните в любой точке. Выбирайте метки на карте или ищите места по эпохе. Время и расстояние зависят от вас.</p>
   ${tip('Для всей семьи. У набережной есть лестницы. Можно остаться наверху или открыть место из дома.')}
   <p>Для первого запуска нужен интернет. Сохраните фото и звук заранее, если планируете идти без сети.</p>${actions(id)}`
-  const r=pages[id],p=TOUR.places[r.start],address=id==='note'?byId.bank.location:id==='brief'?'Окский парк · смотровая площадка':p.addr
+  let r=pages[id]
+  const part=id==='city'&&Parts.active(Prep.pref.where==='home'?'listen':'city')
+  if(part){
+   const plan=Plans.plan(part.id),walk=plan.details.split(' · ')[1]
+   r={...r,kind:plan.how,subtitle:Parts.range(part.from,part.to),duration:Plans.length(plan),distance:walk,start:TOUR.city[part.from].poi,timing:Parts.progress(part.id,data())}
+  }
+  const p=TOUR.places[r.start],address=id==='note'?byId.bank.location:id==='brief'?'Окский парк · смотровая площадка':p.addr
   return `${cover(r.scene,r.kind+' · Бесплатно',r.title,r.subtitle,'tripCover24')}
    <div class="metrics24"><span>${icon('clock')}${r.duration}</span><span>${icon('walk')}${r.distance}</span></div>
    <div class="begin24">${icon('pin')}<span><small>Старт</small><b>${p.name}</b><small>${address}</small></span></div>
@@ -76,7 +101,7 @@ const Desk=(()=>{
    ${Visit.photo(r.start,true)}
    <p>${r.about}</p>
    ${id==='brief'?`<details><summary>Пролог</summary><p>${txt(TOUR.prologue)}</p></details>`:''}
-   ${id==='city'?row('listen:free','headphone','Слушать свободно','Все главы доступны сразу'):id==='note'?row('demo','journal','Попробовать дома','Без GPS и сохранения прогресса'):row('trip:brief','book','Читать и решать дома','Без GPS · с сохранением прогресса')}
+   ${id==='city'?row('listen:free','headphone','Слушать свободно','Все главы доступны сразу'):id==='note'?row('demo','journal','Попробовать дома','Без GPS и сохранения прогресса'):row('home28:brief','book',progress('brief')?'Продолжить квест':'Начать играть','Без GPS · с сохранением прогресса')}
    ${id==='note'&&s.started?row('replay','repeat','Пройти заново'):''}
    <h3>Перед прогулкой</h3><p>${r.level}.</p><p>${r.timing}</p>${tip(r.limits)}
    <p>На месте можно включить GPS. Без него открывайте остановки кнопкой. Дома доступны те же материалы.</p>
@@ -84,14 +109,18 @@ const Desk=(()=>{
    ${packRow()}
    <details><summary>Оценки и источники</summary><p>Оценки времени, сложности и подходящего возраста даны для планирования. Длина рассчитана по улицам и дорожкам карты OpenStreetMap. Проходы и геозоны ещё не проверены на местности.</p><p>${id==='note'?'Сценарий из приложения А. Для старта выбрана точка на набережной.':'По материалам авторского путеводителя «Тропы Мурома».'}</p>${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}</details>${actions(id)}`
  }
+ function startId(id){
+  const x=id==='city'&&Parts.active(Prep.pref.where==='home'?'listen':'city')
+  return x?TOUR.city[x.from].poi:pages[id].start
+ }
  function previewDock(){
-  const r=pages[preview],p=TOUR.places[r.start]
+  const r=pages[preview],p=TOUR.places[startId(preview)]
   return `<section class="ret24">${eyebrow('Старт · '+r.title)}<h2>${p.name}</h2><small>${preview==='note'?byId.bank.location:p.addr}</small>${Visit.route(p)}${btn('exitStart','К описанию маршрута','soft','back')}</section>`
  }
  function startPreview(id){
-  cardFrom=tab;preview=id;mini=false;toMap();map.frameGoal(TOUR.places[pages[id].start])
+  cardFrom=tab;preview=id;mini=false;toMap();map.frameGoal(TOUR.places[startId(id)])
  }
- const previewSpot=()=>preview?{...TOUR.places[pages[preview].start],id:pages[preview].start,state:'now'}:null
+ const previewSpot=()=>preview?{...TOUR.places[startId(preview)],id:startId(preview),state:'now'}:null
  function endPreview(card=true){
   if(!preview)return
   const id=preview;preview='';toMap(true);if(running())bindGoal()
@@ -120,7 +149,15 @@ const Desk=(()=>{
   }
   if(journalTab!=='finds')return a.length?'<h3>Из маршрутов</h3>'+a.join(''):''
   if(!(d.open||d.road&&Object.keys(d.road).length||d.read&&Object.keys(d.read).length))return ''
-  return row('listen:diary','journal','Главы и улики','Аудиопрогулка и короткий квест')
+  const notes=['city','listen'].map(key=>{
+   const part=Parts.get(key),i=Parts.index(key,d)
+   if(part?.status==='closed')return row('extend28:'+key,'check','Прогулка завершена · '+Parts.range(part.from,part.to),(part.estimate?'≈ '+Parts.fmt(part.estimate)+' · ':'')+'Продолжить с главы '+(part.to+1))
+   if(part?.status==='choice')return row('review28:'+key,'check','Вы прошли выбранную часть',Parts.progress(key,d)+' · Выбрать, что дальше')
+   if(!progress(key))return ''
+   const time=Parts.remaining(key,i,d,undefined,key==='city'&&d.road.city%2===0)
+   return row('resume28:'+key,'headphone',pages.city.title+(key==='listen'?' · дома':''),progress(key)+' · '+time)
+  }).join('')
+  return notes+row('listen:diary','journal','Главы и улики','Аудиопрогулка и короткий квест')
  }
  function sync(){
   bar.hidden=!track||!!reading
@@ -179,7 +216,7 @@ const Desk=(()=>{
     if(!ready){if(pending)toast('Не удалось открыть экскурсию. Проверьте сеть и повторите.');frame.removeAttribute('src');return}
     if(pending){const p=pending;pending=null;open(...p)}
    },{once:true})
-   frame.src='listen.html?frame=24&v=27'
+   frame.src='listen.html?frame=24&v=28'
   }
  }
  function switchTab(k){
@@ -199,6 +236,7 @@ const Desk=(()=>{
  function launch(hash){
   if(!hash||hash==='#note'||hash==='#walk'||hash==='#book')return
   const h=hash.slice(1)
+  if(h==='part-city'||h==='part-listen')return Plans.act('review28',h.slice(5))
   if(/^((trail|city|story)-\d+|end-(trail|city|story))$/.test(h))return open(h)
   if(h==='story'||h==='listen'||h==='trail'){
    changeTab('routes');openPanel('route:'+(h==='story'?'brief':'city'))
@@ -211,7 +249,10 @@ const Desk=(()=>{
   switch(a){
    case 'trip':open(id);break
    case 'locTrip':open(id,true);break
-   case 'listen':open(id||'city');break
+   case 'listen':
+    if(id==='free')Parts.put('listen',null)
+    open(id||'city');break
+   case 'home28':Plans.act('playHome28',id);break
    case 'startMap':startPreview(id);break
    case 'exitStart':endPreview();break
    case 'packs':openPanel('packs');Pocket.refresh();break
@@ -224,10 +265,10 @@ const Desk=(()=>{
   return true
  }
  const coverFiles={0:'river',1:'view02b.webp',2:'view03c.webp',4:'view05c.webp',6:'view07b.webp',11:'view10b.webp',12:'view09b.webp',15:'view16b.webp',17:'view18b.webp',21:'view20c.webp',25:'river',27:'view28b.webp',29:'domes',32:'view33b.webp'}
- return {coverFiles,pages,act,home,load,launch,end,notes,hide,view,tasks,packRow,packPage,statement,modeTab,previewSpot,previewDock,endPreview,diaryAdd,rememberTrip,sheet,open,sound,status,switchTab,
+ return {Parts,coverFiles,pages,act,home,load,launch,end,notes,hide,view,tasks,packRow,packPage,statement,modeTab,previewSpot,previewDock,endPreview,diaryAdd,rememberTrip,sheet,open,sound,status,switchTab,
   get quiet(){return !!Prep.pref.quiet},get less(){return Prep.limited(Prep.pref)},get homeMode(){return Prep.pref.where==='home'},
   audioPref:v=>Prep.sound(v),setLarge:b=>{s.enlarged=b;save();Prep.update({big:b});applyPreferences()},
-  stopAt:(id,n)=>Plans.stopAt(id,n),finishPart:id=>Plans.finish(id),
+  stopAt:(id,n)=>Plans.stopAt(id,n),finishPart:(id,gps)=>Plans.finish(id,gps),
   go:k=>changeTab(k),stopAudio:()=>api()?.stop(),pauseAudio:()=>api()?.pause(),pref:()=>api()?.style(!!s.night,!!s.enlarged),
   get active(){return active},get preview(){return preview}}
 })()

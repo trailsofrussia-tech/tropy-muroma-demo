@@ -139,7 +139,7 @@ function dockHTML(){
  if(!playing&&selected&&byId[selected])return focusedDock(byId[selected])
  const fold=ctl('fold','down','Свернуть','fold')
  if(!playing&&walkMode)return fold+walkDock()
- if(!playing)return fold+`<div class="wide introMap25">${cover('river','Путеводитель','Тропы Мурома')}<p>Нажмите на метку, чтобы прочитать историю места. Или подберите прогулку по времени и интересам.</p></div>`+Desk.home()
+ if(!playing)return fold+Desk.home()
  return fold+journeyDock(t)
 }
 function isWide(){return $('#viewport').clientWidth>=840}
@@ -201,12 +201,12 @@ function openPanel(what,replace=false){
   if(['reader','note','place','waypoint','past'].includes(kind)&&key!=='general'&&!revealed(key))return
   if(['treasure','result'].includes(kind)&&!s.answers[key])return
  }
- if(screen&&!replace)stack.push([screen,panel.scrollTop])
+ if(screen&&!replace)stack.push([screen,panel.querySelector(':scope > .body.scroll28')?.scrollTop??panel.scrollTop])
  screen=what;renderPanel()
 }
 function back(){
  if(!stack.length)return mapFromStage()
- const [what,top]=stack.pop();screen=what;renderPanel();panel.scrollTop=top
+ const [what,top]=stack.pop();screen=what;renderPanel();(panel.querySelector(':scope > .body.scroll28')||panel).scrollTop=top
 }
 function renderPanel(keep=false){
 
@@ -232,7 +232,10 @@ function renderPanel(keep=false){
   if(!inStage&&!keep)Stage.enter(panel)
  }
  const bar24=panel.querySelector('.body>.sticky24')
- if(bar24)panel.appendChild(bar24)
+ if(bar24){
+  panel.appendChild(bar24)
+  panel.querySelector('.body').classList.add('scroll28')
+ }
  if(type==='recordings')LocalClips.bind()
  if(type==='postcard')bindCard()
  if(type==='book')listPlaces()
@@ -249,9 +252,10 @@ function page(type,id,p,r){
  switch(type){
   case 'group':return ['На этом участке',`<h2>Выберите место</h2>${id.split(',').map(key=>{const x=currentPoints().find(v=>v.id===key)||byId[key];return placeRow(x,'pin:'+key,x.state==='locked'?'Сюжетный этап закрыт':x.state==='now'?'Текущая остановка':x.state==='next'?'Следующая остановка':null)}).join('')}${btn('focus:'+id.split(',')[0],'Приблизить участок','soft','fit')}`]
   case 'stops25':return ['Моя подборка',Plans.list()]
-  case 'suggest25':return ['Подготовить прогулку',Plans.suggestions()]
+  case 'suggest25':return ['Подбор маршрута',Plans.suggestions()]
+  case 'way28':return ['Ориентир и маршрут',Plans.directions()]
   case 'ready25':return ['Подготовить прогулку',Plans.prepare()]
-  case 'saved25':return ['Подготовить прогулку',Plans.savedPage()]
+  case 'saved25':return ['План поездки',Plans.savedPage()]
   case 'portion25':return ['Прогулка',Plans.breakPane()]
   case 'headphone':return ['Гид по Мурому',guideView()]
   case 'reader':return ['Глава '+number2(p.guideOrder)+' / '+places.length,storyView(p)]
@@ -485,7 +489,7 @@ function offlineText(){
 }
 function settings(){
  return `<h1>Тропы Мурома</h1>
- ${row('edit25','compass','Изменить мои предпочтения','Подготовить прогулку')}
+ ${row('edit25','compass','Изменить мои предпочтения','Маршрут, текст, тема и звук')}
  ${Prep.pref.done?row('suggest25','routes','Моя подборка','Вернуться к рекомендациям'):''}
  ${Desk.packRow()}
  ${row('gps','gps','Геолокация',gpsLabel())}
@@ -500,7 +504,7 @@ function settings(){
  ${tip('Дорожки на карте взяты из OpenStreetMap. Путь между заданиями ещё не проверен. Переходите дороги только по разрешённым переходам. Закрытые участки и неудобные спуски можно пропустить.')}
  <h3>Без сети</h3><p id="offline"></p><p>В полной версии на iPhone откройте ссылку в Safari и выберите «Поделиться» → «На экран Домой». На Android в меню Chrome выберите установку или добавление на главный экран.</p>
  <h3>Материалы</h3><p>Пять авторских приложений «Тропы Мурома». В квестах звучат фрагменты аудиопрогулки «Муром сквозь века». Сцены из авторского сценария можно прочитать под плеером. В карточках приведены источники. Обложки и рисунки созданы для игры. Они не изображают точный вид памятников. В аудиогиде использованы оригинальные записи, снимки и тексты «Троп Мурома». Для работы без сети скачайте материалы заранее.</p>
- <p>Карта центра и привязки — ${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}, ${link('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')}. Геозоны 35–45 м пока не проверены на месте. Логотип — из брендбука. Kurale и Manrope · SIL OFL.</p><small class="release24">Тропы Мурома · 2.7</small>`
+ <p>Карта центра и привязки — ${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}, ${link('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')}. Геозоны 35–45 м пока не проверены на месте. Логотип — из брендбука. Kurale и Manrope · SIL OFL.</p><small class="release24">Тропы Мурома · 2.8</small>`
 }
 function dismiss(){pending=null;$('#arrival').innerHTML=''}
 function stopGPS(state='off'){
@@ -654,6 +658,7 @@ function action(button){
   case 'skip':return openPanel('skipCheck')
   case 'skipYes':if(screen==='skipCheck'){back();return answer(null,true)}return
   case 'advance':return advance()
+  case 'pair28':return bindGoal()
   case 'target':return openTask()
   case 'goalMap':toMap();map.track=false;return focusTarget()
   case 'place':return showPlace(id)
@@ -694,7 +699,7 @@ async function boot(){
  $$('[data-icon]').forEach(b=>b.innerHTML=icon(b.dataset.icon))
  s.chapters=s.chapters.filter(id=>byId[id])
  s.treasures=s.treasures.filter(id=>stepBy(id)?.treasure)
- map=new MuromMap(base,walk,{pin:decorate,open:openGroup})
+ map=new MuromMap(base,walk,{pin:decorate,open:openGroup,viewport:journeyAction})
  applyPreferences()
  toMap()
  if(running())bindGoal()
