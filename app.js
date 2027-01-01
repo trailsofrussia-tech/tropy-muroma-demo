@@ -125,6 +125,11 @@ function showMenu34(trigger){
  positionMenu34()
  const body=menu34.querySelector('.options34')
  body.innerHTML=settings()
+ const layer=trigger?.dataset.act==='layersMenu35'||trigger?.dataset.go==='layersMenu35'
+ const chapters=menu34.querySelector('.chapters35')
+ chapters.hidden=!layer
+ chapters.dataset.act=trigger?.dataset.go==='layersMenu35'?'chaptersFrame35':'timeline'
+ chapters.querySelector('span').textContent=trigger?.dataset.go==='layersMenu35'?'Главы и задания':'Пройденные задания'
  const extra=body.querySelector('.rare25')
  extra.addEventListener('toggle',()=>{
   if(extra.open&&menu34.open)extra.querySelector('summary').scrollIntoView({block:'start'})
@@ -248,6 +253,7 @@ function sizeStage(full,focus=true,split=false){
   if(split){
    document.querySelector('#shell>header').inert=false;$('#atlas').inert=false
    requestAnimationFrame(()=>{if(shell.classList.contains('split32')){map.resize();bindGoal()}})
+   setTimeout(()=>{if(shell.classList.contains('split32')){map.resize();bindGoal()}},760)
   }
   if(focus)b?.focus({preventScroll:true})
   return
@@ -267,7 +273,7 @@ function sizeStage(full,focus=true,split=false){
 function mapFromStage(){
  if(!shell.classList.contains('storySheet')||Stage.quiet()||!panel.animate||isWide())return toMap()
  const id=screen
- const motion=panel.animate([{transform:'translateY(0)'},{transform:'translateY(88%)',opacity:0}],{duration:240,easing:'ease-in'})
+ const motion=panel.animate([{transform:'translateY(0)'},{transform:'translateY(5px)',offset:.18},{transform:'translateY(100%)',opacity:.25}],{duration:680,easing:'cubic-bezier(.36,.03,.35,1)'})
  motion.onfinish=()=>{if(screen===id)toMap()}
 }
 function toMap(reset=false){
@@ -318,7 +324,7 @@ function renderPanel(keep=false){
  panel.hidden=false;shell.classList.add('reading')
  dock.inert=true;mapAccess(false)
  const toolbar=folding?
-  ctl('back','back','Назад')+Stage.signature(false)+btn('fold32','Свернуть карту','glass29','up')+btn('paperSize',Stage.mapLabel,'glass29 openMap29','map')+ctl('timeline','layers','Пройденные задания')+Stage.menuButton(false):
+  ctl('back','back','Назад')+Stage.signature(false)+btn('fold32','Свернуть карту','glass29','up')+btn('paperSize',Stage.mapLabel,'glass29 openMap29','map')+ctl('layersMenu35','layers','Меню и пройденные задания','round layers35')+Stage.menuButton(false):
   ctl('back','back','Назад')+'<b>'+heading+'</b>'+Stage.menuButton(false)
  panel.innerHTML=`<div class="panelbar">${toolbar}</div><div class="body">${content}${!storeOK?tip('Браузер заблокировал хранилище. Состояние доступно только до закрытия страницы.','warn'):''}</div>`
  if(folding){
@@ -331,6 +337,8 @@ function renderPanel(keep=false){
   panel.querySelector('.body').classList.add('scroll28')
  }
  if(folding)panel.querySelector('.body').classList.add('scroll28')
+ const scrolling=panel.querySelector('.body.scroll28')
+ if(scrolling)scrolling.prepend(panel.querySelector('.panelbar'))
  if(type==='recordings')LocalClips.bind()
  if(type==='postcard')bindCard()
  if(type==='book')listPlaces()
@@ -646,7 +654,7 @@ function settings(){
  <p>Числа со знаком «+» объединяют места. В квесте оранжевая метка отмечает текущую остановку, а галочки — пройденные. Пунктир ведёт к текущей цели по карте и сокращается по мере движения. Следующая цель появляется после разгадки.</p>
  ${tip('Дорожки на карте взяты из OpenStreetMap. Путь между заданиями ещё не проверен. Переходите дороги только по разрешённым переходам. Закрытые участки и неудобные спуски можно пропустить.')}
  <h3>Без сети</h3><p id="menuOffline34">${offlineText()}</p><p>В полной версии на iPhone откройте ссылку в Safari и выберите «Поделиться» → «На экран Домой». На Android в меню Chrome выберите установку или добавление на главный экран.</p>
- <p>Карта ${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}, ${link('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')}. Радиус открытия — 5 м. Точность меток на местности ещё не проверена. Kurale и Manrope · SIL OFL.</p><small class="release24">Тропы Мурома · 3.4</small></details>`
+ <p>Карта ${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}, ${link('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')}. Радиус открытия — 5 м. Точность меток на местности ещё не проверена. Kurale и Manrope · SIL OFL.</p><small class="release24">Тропы Мурома · 3.5</small></details>`
 }
 function dismiss(){pending=null;$('#arrival').innerHTML=''}
 function stopGPS(state='off'){
@@ -757,6 +765,8 @@ function action(button){
   case 'format':return format(+id)
   case 'home':return titlePage()
   case 'mapSound29':return panel.querySelector('.deck .listen')?.click()
+  case 'layersMenu35':return showMenu34(button)
+  case 'chaptersFrame35':return Desk.chapters35()
   case 'fold32':return sizeStage(true)
   case 'manual32':if(enRoute())return reach32(true);return
   case 'retryGPS32':return openPanel('gps')
@@ -884,13 +894,7 @@ async function boot(){
  if(running())bindGoal()
  bindMenu34()
  enableSwipe()
- let touch
- panel.addEventListener('touchstart',e=>{touch=e.touches.length===1&&e.target.closest('.panelbar')?e.touches[0].clientY:null},{passive:true})
- panel.addEventListener('touchend',e=>{if(touch==null||!shell.classList.contains('storySheet'))return
-  const dy=e.changedTouches[0].clientY-touch;touch=null
-  if(dy < -42)sizeStage(true)
-  if(dy > 42&&panel.scrollTop<3)sizeStage(false)
- },{passive:true})
+ // The toolbar scrolls with the content. Map size changes use its explicit buttons.
  if(!window.BUNDLE&&location.hash==='#note'){
   history.replaceState(null,'',location.pathname+location.search)
   if(Quests.state('note').started){Curtain.hide();if(running()&&Quests.current()==='note')resumeQuest();else openPanel('route:note')}else Curtain.start(()=>openPanel('route:note'))

@@ -93,7 +93,7 @@ const total=city.reduce((s,d)=>s+d.sec,0)
 const isPlaying=()=>!sound.paused&&!sound.ended
 function notice(t){const n=$('#toast');n.textContent=t;n.hidden=false;clearTimeout(timer);timer=setTimeout(()=>n.hidden=true,3200)}
 function head(){
- const chapters=ctl('list','layers',isStory()?'Эпизоды квеста':'Главы аудиогида','round headtitle')
+ const chapters=ctl('layersMenu35','layers','Меню, '+(isStory()?'эпизоды квеста':'главы аудиогида'),'round headtitle layers35')
  if(scene==='home')return `<header class="topbar">${Stage.signature(true)}${chapters}${Stage.menuButton(true)}</header>`
  return `<header class="topbar stageBar29">${ctl('home','back','К выбору квест-маршрута')}${Stage.signature(true)}
  ${scene==='page'?btn('map',Stage.mapLabel,'glass29 openMap29','map','aria-label="Открыть карту"'):''}
@@ -568,7 +568,9 @@ function splitButton(split){
  const b=$('.stageBar29 .openMap29')
  if(b){b.innerHTML=split?icon('up')+'Свернуть карту':icon('map')+Stage.mapLabel;b.dataset.go=split?'fold29':'map';b.setAttribute('aria-label',split?'Свернуть карту':'Открыть карту')}
 }
+let closingMap35=null
 async function showMap(split=false){
+ closingMap35?.cancel();closingMap35=null
  Stage.release()
  if(covered24)return
  if(paper.open)paper.close()
@@ -576,7 +578,7 @@ async function showMap(split=false){
  atlas.classList.toggle('split32',split)
  splitButton(split)
  if(!atlas.open){
-  if(split){atlas.show();window.scrollTo(0,0)}
+  if(split){atlas.show();window.scrollTo(0,0);if(!Stage.quiet()){const h=atlas.getBoundingClientRect().height;atlas.animate([{height:'0px'},{height:h+5+'px',offset:.84},{height:h+'px'}],{duration:760,easing:'cubic-bezier(.2,.06,.22,1)'})}}
   else{atlas.showModal();Stage.enter(atlas,'-12%')}
   atlas.focus({preventScroll:true})
  }
@@ -699,6 +701,12 @@ function startWatch(){
  }catch{stopWatch('Геолокация недоступна')}
 }
 function fold32(){
+ if(atlas.open&&atlas.classList.contains('split32')&&!Stage.quiet()){
+  if(closingMap35)return
+  const finish=()=>{closingMap35=null;closeAll();splitButton(false)}
+  const a=atlas.animate([{height:atlas.getBoundingClientRect().height+'px'},{height:'0px'}],{duration:620,easing:'cubic-bezier(.32,.08,.23,1)'})
+  closingMap35=a;a.onfinish=finish;return
+ }
  closeAll()
  splitButton(false)
  Stage.enter(root)
@@ -722,7 +730,7 @@ function act(a,trigger){
  const [x,arg]=a.split(':'),n=Number(arg)
  switch(x){
  case 'fold29':case 'close':if(viewer.open)return viewer.close();if(paper.open)return paper.close();if(atlas.open)return fold32();return closeAll()
- case 'settings34':return Host.menu(trigger)
+ case 'layersMenu35':case 'settings34':return Host.menu(trigger)
  case 'title29':return Host.title()
  case 'home':case 'prologue':return Host.go('routes')
  case 'way24':{
@@ -815,7 +823,7 @@ $('#atlasPane .menuOpen34').innerHTML=icon('menu')
 window.addEventListener('resize',syncMenu34)
 window.addEventListener('scroll',()=>{
  if(atlas.open)syncMenu34()
- const on=!!(scene==='page'&&mode===currentMode&&current>=0&&$('#root .controls26')?.getBoundingClientRect().bottom<($('#root .stageBar29')?.offsetHeight||60)+12)
+ const on=!!(scene==='page'&&mode===currentMode&&current>=0&&$('#root .controls26')?.getBoundingClientRect().bottom<12)
  if(sticky!==on){sticky=on;showMini();updateSound()}
 },{passive:true})
 window.addEventListener('pagehide',()=>{keepTime();sound.pause();stopWatch()})
@@ -860,6 +868,7 @@ window.Guide24={
  },
  suspend(){Stage.release();covered24=true;returnAfterDiary=false;stopWatch();closeAll();keepTime()},
  map(){if(!covered24)showMap()},
+ chapters35(){if(!covered24)list()},
  play(){play()},
  pause(){sound.pause()},
  stop(){unloadAudio();showMini()},

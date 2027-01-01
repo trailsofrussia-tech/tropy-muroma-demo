@@ -53,13 +53,13 @@ html.embedded24 #atlasPane[open].split32 #buttons{right:10px}
 @media(max-width:425px){
  .openMap29 .short33{display:inline}
  .openMap29 .long33{display:none}
- #shell.storySheet #panel>.panelbar .signature33,#root .stageBar29 .signature33{--crest:clamp(23px,calc((100vw - 238px) / 5),36px)}
+ #shell.storySheet #panel .panelbar .signature33,#root .stageBar29 .signature33{--crest:clamp(23px,calc((100vw - 238px) / 5),36px)}
 }
 #shell.storySheet.split32 #atlas{height:calc(var(--map32) + var(--head) + 15px)}
 #shell.storySheet #atlas #buttons{top:calc(var(--head) + 4px);bottom:auto}
 #shell #atlas .top-tools{top:calc(var(--head) + 3px);left:11px}
 #shell:not(.storySheet) #atlas #compass{top:calc(var(--head) + 4px);right:10px}
-#shell.storySheet #panel>.panelbar,#root .stageBar29{
+#shell.storySheet #panel .panelbar,#root .stageBar29{
  background:none;box-shadow:none;border:0;gap:4px;
  padding-block:calc(env(safe-area-inset-top,0px) + 6px) 6px;min-height:0;
  align-items:center;justify-content:space-between
@@ -68,15 +68,15 @@ html.embedded24 #atlasPane[open].split32 #buttons{right:10px}
  position:sticky;z-index:9;top:0;
  -webkit-backdrop-filter:blur(25px) saturate(.8);backdrop-filter:blur(25px) saturate(.8)
 }
-#shell.storySheet #panel>.panelbar .signature33,#root .stageBar29 .signature33{
+#shell.storySheet #panel .panelbar .signature33,#root .stageBar29 .signature33{
  --crest:clamp(26px,calc((100vw - 287px) / 5),38px);flex:0 1 auto
 }
-#shell.storySheet #panel>.panelbar .openMap29,#root .stageBar29 .openMap29{
+#shell.storySheet #panel .panelbar .openMap29,#root .stageBar29 .openMap29{
  font-size:14px;padding:8px 13px;gap:6px;margin-inline:0
 }
-#shell.storySheet.split32 #panel>.panelbar .signature33,
+#shell.storySheet.split32 #panel .panelbar .signature33,
 body:has(#atlasPane.split32[open]) #root .stageBar29 .signature33{display:none}
-#shell.storySheet.split32 #panel>.panelbar,#atlasPane.split32[open]~#root .stageBar29{padding-top:5px}
+#shell.storySheet.split32 #panel .panelbar,#atlasPane.split32[open]~#root .stageBar29{padding-top:5px}
 #shell.storySheet #panel :is([data-act=back],[data-act=timeline]),#root .stageBar29 .round{flex:none}
 #shell.storySheet #panel>.body{padding-top:6px}
 #root .stageBar29+.station26{margin-top:5px}
@@ -95,15 +95,15 @@ body:has(#atlasPane.split32[open]) #root .stageBar29 .signature33{display:none}
  #shell.storySheet.split32 #atlas{height:100%;margin-left:var(--col)}
  #shell.storySheet.split32>header{margin-left:var(--col)}
  #shell.storySheet.split32 #panel{top:0;height:calc(100% - var(--safe) - var(--lift29))}
- #shell.storySheet.split32 #panel>.panelbar{padding:8px 12px}
+ #shell.storySheet.split32 #panel .panelbar{padding:8px 12px}
  #shell.storySheet.split32 #panel:has(>.next32)>.next32{right:var(--gutter)}
 }
 @container(max-width:365px){
  #panel .panelbar .round{width:38px}
- #shell.storySheet #panel>.panelbar{padding-inline:6px}
- #shell.storySheet #panel>.panelbar .signature33{--crest:clamp(22px,calc((100vw - 202px) / 5),29px)}
- #shell.storySheet #panel>.panelbar .openMap29{font-size:12px;gap:4px;padding-inline:8px}
- #shell.storySheet #panel>.panelbar .openMap29 svg{width:16px}
+ #shell.storySheet #panel .panelbar{padding-inline:6px}
+ #shell.storySheet #panel .panelbar .signature33{--crest:clamp(22px,calc((100vw - 202px) / 5),29px)}
+ #shell.storySheet #panel .panelbar .openMap29{font-size:12px;gap:4px;padding-inline:8px}
+ #shell.storySheet #panel .panelbar .openMap29 svg{width:16px}
  #shell>header{padding-inline:9px}
  #shell>header .signature33{--crest:34px}
 }

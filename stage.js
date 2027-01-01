@@ -86,7 +86,7 @@ const Stage=(()=>{
   const position=now=>{
    if(!node.isConnected||!node.getClientRects().length)return release()
    const target=node.getBoundingClientRect()
-   const top=body?body.getBoundingClientRect().top:document.querySelector('.stageBar29')?.offsetHeight||0
+   const top=body?body.getBoundingClientRect().top:0
    const h=body?body.clientHeight:window.innerHeight-top-155
    const room=h-target.height
    const prompt=node.parentElement.querySelector('.prompt29')
@@ -116,18 +116,42 @@ const Stage=(()=>{
   toggle(b,true)
   b.closest('.station26').scrollIntoView({block:'start',behavior:quiet()?'instant':'smooth'})
  }
- const motion={duration:330,easing:'cubic-bezier(.22,.74,.18,1)'}
+ const motion={duration:740,easing:'cubic-bezier(.23,.08,.23,1)'}
  function enter(el,from='24%'){
   if(!el||quiet()||!el.animate)return
-  el.animate([{transform:'translateY('+from+')',opacity:.36},{transform:'translateY(0)',opacity:1}],motion)
+  el.animate([{transform:'translateY('+from+')',opacity:.36},{transform:'translateY(-4px)',opacity:1,offset:.85},{transform:'translateY(0)',opacity:1}],motion)
  }
+ const folding=new WeakMap()
  function fold(el,update){
   const old=el.getBoundingClientRect().height
-  update()
+  folding.get(el)?.cancel();update()
   const next=el.getBoundingClientRect().height
   if(quiet()||!old||!next||!el.animate||Math.abs(old-next)<2)return
-  el.animate([{height:old+'px',overflow:'hidden'},{height:next+'px',overflow:'hidden'}],motion)
+  const settle=next+Math.sign(next-old)*Math.min(5,Math.abs(next-old)*.025)
+  const a=el.animate([{height:old+'px',overflow:'hidden'},{height:settle+'px',overflow:'hidden',offset:.86},{height:next+'px',overflow:'hidden'}],motion)
+  folding.set(el,a);a.onfinish=()=>{if(folding.get(el)===a)folding.delete(el)}
  }
+ // Native disclosure semantics are retained; only the measured height is animated.
+ const disclosures=new WeakMap()
+ document.addEventListener('click',e=>{
+  const summary=e.target.closest('summary')
+  if(!summary||e.target.closest('a,button,input,select,textarea')||quiet())return
+  const el=summary.parentElement
+  if(el.tagName!=='DETAILS'||!el.animate)return
+  e.preventDefault()
+  const old=el.getBoundingClientRect().height,prev=disclosures.get(el)
+  const open=prev?!prev.open:!el.open
+  prev?.animation.cancel()
+  el.open=open
+  const next=el.getBoundingClientRect().height
+  if(!open)el.open=true
+  if(Math.abs(old-next)<2){el.open=open;disclosures.delete(el);return}
+  const settle=open?next+Math.min(4,Math.abs(next-old)*.02):next
+  const animation=el.animate([{height:old+'px',overflow:'hidden'},{height:settle+'px',overflow:'hidden',offset:.86},{height:next+'px',overflow:'hidden'}],{duration:open?700:580,easing:'cubic-bezier(.24,.08,.24,1)'})
+  disclosures.set(el,{animation,open})
+  animation.onfinish=()=>{if(disclosures.get(el)?.animation===animation){el.open=open;disclosures.delete(el)}}
+ })
+
  function dial(b,a){
   b.innerHTML=icon(a.paused?'play':'pause')
   b.setAttribute('aria-label',a.paused?(a.currentTime&&!a.ended?'Продолжить':'Слушать'):'Пауза')

@@ -1,0 +1,23 @@
+
+/* Version 3.5: flowing reader toolbar, weighted expansion and settling. */
+#shell #panel .panelbar,#shell.storySheet #panel .panelbar,#root .stageBar29{position:relative;top:auto;z-index:auto;touch-action:pan-y;-webkit-backdrop-filter:none;backdrop-filter:none}
+#shell #panel:has(> .scroll28){grid-template-rows:minmax(0,1fr) auto}
+#shell #panel:has(> .next32){grid-template-rows:minmax(0,1fr)}
+#shell #panel>.scroll28>.panelbar{margin-inline:calc(-1 * var(--gutter));margin-top:0;margin-bottom:8px;min-height:44px}
+#shell.storySheet #panel>.scroll28{padding-top:0}
+#shell.storySheet #panel>.scroll28>.panelbar{padding-block:6px;min-height:48px}
+#shell #panel>.scroll28>.panelbar:after{content:none}
+#root .stageBar29{background:transparent}
+#shell #panel .layers35,#root .layers35{flex:none}
+#menu34 .chapters35{margin:0 14px;padding:12px 10px;background:transparent;border:none;border-bottom:1px solid var(--line);color:var(--ink);display:flex;justify-content:space-between;align-items:center;text-align:left;min-height:48px;flex-shrink:0}
+#menu34 .chapters35[hidden]{display:none}
+#shell.storySheet #panel{transition:top .74s cubic-bezier(.22,.06,.22,1),height .74s cubic-bezier(.22,.06,.22,1),visibility 0s}
+#shell.storySheet:not(.paperFull) #panel{transition-delay:0s,0s,.74s}
+#shell.storySheet #atlas{transition:height .74s cubic-bezier(.22,.06,.22,1)}
+.reveal26{transition:grid-template-rows .68s cubic-bezier(.22,.05,.22,1),opacity .45s ease}
+.reveal26.open26>div{animation:weight35 .72s cubic-bezier(.22,.06,.22,1)}
+@keyframes weight35{0%{transform:translateY(-5px)}83%{transform:translateY(2px)}100%{transform:translateY(0)}}
+@media(min-width:840px){#shell.storySheet #panel>.scroll28 .panelbar{padding-inline:10px}}
+@media(prefers-reduced-motion:reduce){#shell.storySheet #panel,#shell.storySheet #atlas,.reveal26{transition:none!important}.reveal26.open26>div{animation:none!important}}
+html.less25 :is(#shell.storySheet #panel,#shell.storySheet #atlas,.reveal26){transition:none!important}
+html.less25 .reveal26.open26>div{animation:none!important}
