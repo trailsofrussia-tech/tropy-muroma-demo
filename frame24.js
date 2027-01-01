@@ -4,7 +4,7 @@ const Desk=(()=>{
  const frame=document.getElementById('listen24'),bar=document.getElementById('playing24')
  const pages={
  note:{title:'Записка из прошлого',scene:'letter',kind:'Уличный квест',subtitle:'11 остановок · 19 заданий',duration:'≈ 2 ч 30 мин',distance:'≈ 3 км',start:'bank',short:'Берег Оки',level:'Для подростков и взрослых · сложный',limits:'У парка есть лестницы, у родника крутой склон. Можно решить задания без спуска к воде.',about:'На берегу Оки вы находите записку. Прочитайте тайные строки и выясните, кому верить в споре о княжеской власти.',timing:'Около 1 ч 45 мин на задания, ещё 45 минут на переходы.'},
- city:{title:'Муром сквозь века',scene:'river',kind:'Аудиопрогулка',subtitle:'35 глав · 18 вопросов',duration:'≈ 3 ч 30 мин',distance:'≈ 6 км',start:'asc',short:'Вознесенская церковь',level:'Для всей семьи · длинная прогулка',limits:'По пути есть спуски к набережной и лестницы. Записи можно слушать у верхней площадки или дома.',about:'От Вознесенской церкви через купеческие улицы к Оке. Можно идти по порядку или слушать отдельные главы.',timing:'1 ч 53 мин записей. С переходами и вопросами заложите около трёх с половиной часов.'},
+ city:{title:'Муром сквозь века',scene:'river',kind:'Квест-маршрут с аудиогидом',subtitle:'35 глав · 18 вопросов',duration:'≈ 3 ч 30 мин',distance:'≈ 6 км',start:'asc',short:'Вознесенская церковь',level:'Для всей семьи · длинный квест-маршрут',limits:'По пути есть спуски к набережной и лестницы. Записи можно слушать у верхней площадки или дома.',about:'От Вознесенской церкви через купеческие улицы к Оке. Можно идти по порядку или слушать отдельные главы.',timing:'1 ч 53 мин записей. С переходами и вопросами заложите около трёх с половиной часов.'},
  brief:{title:'По следам записки',scene:'domes',kind:'Короткий квест',subtitle:'10 эпизодов · 6 остановок',duration:'≈ 1 ч',distance:'≈ 1,4 км',start:'ilya',short:'Илья Муромец',level:'Для подростков и взрослых · средний',limits:'Старт наверху, на смотровой площадке. Подход со стороны реки по лестнице можно заменить входом через парк.',about:'Короткая версия «Записки из прошлого» с другим стартом. Изучите старый план и свитки, чтобы сопоставить версии событий.',timing:'Около 40 минут на улики и 20 минут на переходы.'}
  }
  let ready=false,pending,reading='',active='',preview='',cardFrom='',track=null,lastRoute=''
@@ -21,7 +21,10 @@ const Desk=(()=>{
  const phase=id=>data().road?.[which(id)]
  const distance=id=>pages[id].duration+' · '+pages[id].distance
  const progress=id=>{
-  if(id==='note')return !demo&&s.started&&!s.finished?'Задание '+Math.min(19,(stepBy(s.inspect)||step())?.order||1)+' из 19':''
+  if(StorySlots.is(id)){
+   const run=Quests.state(id),all=Quests.list(id)
+   return !demo&&run.started&&!run.finished?'Задание '+(Quests.next(id)?.order||all.length)+' из '+all.length:''
+  }
   const d=data(),part=Parts.get(id)
   if(part)return Parts.progress(id,d)
   if(id==='listen')return d.open&&!d.done?.listen?'Глава '+(Number(d.id)+1)+' из 35':''
@@ -29,13 +32,14 @@ const Desk=(()=>{
   return n!=null&&n<2*len?(id==='brief'?'Эпизод ':'Глава ')+(Math.floor(n/2)+1)+' из '+len:''
  }
  function rememberTrip(k){
+  if(!demo&&StorySlots.is(k)&&location.hash)history.replaceState(null,'',location.pathname+location.search)
   if(demo)return
   try{localStorage.setItem('tropy.active.trip',k)}catch{}
  }
  function last(){
   let r=''
   try{r=localStorage.getItem('tropy.active.trip')}catch{}
-  return [r,'note','city','brief','listen'].find(x=>(pages[x]||x==='listen')&&progress(x))
+  return [r,Quests.current(),...StorySlots.ids,'city','brief','listen'].find(x=>(pages[x]||x==='listen')&&progress(x))
  }
  // The marks locate the themes of the five original itineraries in time.
  // The merchant story describes 19th-century Murom without dating the mystery itself.
@@ -61,13 +65,13 @@ const Desk=(()=>{
  function centuries(){
   return `<div class="eras29" role="group" aria-label="Маршруты по векам">${epochs.map(([id,n,topic],i)=>{
    const label=id==='city'?pages.city.title:routeBy(id).title
-   return `<button type="button" class="${i>1?'future29':''}" data-act="era29:${id}" aria-label="${n} век · ${label}${i>1?' · Скоро':''}"><b>${n}</b><i aria-hidden="true"></i><span>${topic}</span></button>`
+   return `<button type="button" data-act="era29:${id}" aria-label="${n} век · ${label}"><b>${n}</b><i aria-hidden="true"></i><span>${topic}</span></button>`
   }).join('')}</div>`
  }
  function entry(id,compact=false){
   const r=pages[id],p=progress(id),part=Parts.active(id)
   return `<button class="tripCard24 ${compact?'small24':''}" data-act="route:${id}">${panorama(r.scene)}
-   <span class="words24">${epoch(id,part)}<span class="type24">${icon(id==='city'?'headphone':id==='brief'?'journal':'routes')}${part?'Часть аудиопрогулки':r.kind}</span>
+   <span class="words24">${epoch(id,part)}<span class="type24">${icon(id==='city'?'headphone':id==='brief'?'journal':'routes')}${part?'Часть квест-маршрута':r.kind}</span>
    <strong>${r.title}</strong><span class="stats24">${part?Plans.length(part)+' · '+Plans.plan(id).details:distance(id)}</span><span class="origin24">${icon('pin')}${part?TOUR.places[TOUR.city[part.from].poi].name:r.short}</span>
    ${compact?'':`<span class="fee24">Бесплатно</span>${p?`<span class="ongoing24">${p}</span>`:''}`}</span></button>`
  }
@@ -81,11 +85,11 @@ const Desk=(()=>{
    return btn('edit25','Подобрать маршрут','prepMap25','compass')
   }
   const plan=id?null:saved.id?Plans.plan(saved.id):Prep.pref.done?Plans.recommend()[0]:Plans.plan('city',30)
-  const head=id?'Продолжить маршрут':saved.id?'План поездки':Prep.pref.done?'Вам подойдёт':'Начните с короткой прогулки'
+  const head=id?'Продолжить маршрут':saved.id?'План поездки':Prep.pref.done?'Вам подойдёт':'Начните с короткого квест-маршрута'
   const info=id?progress(id):Plans.length(plan)+' · '+plan.details
   const scene=id?(pages[id]?.scene||'river'):plan.scene
   return `<div class="wide introMap25">${cover(scene==='river'||scene==='caravan'?'domes':'river','Путеводитель','Тропы Мурома')}
-   <p>Откройте место на карте или выберите прогулку по времени и интересам.</p>
+   <p>Откройте место на карте или выберите квест-маршрут по времени и интересам.</p>
    <h2>${head}</h2><button class="tripCard24 context28" data-act="${action}">${panorama(scene)}
    <span class="words24">${epoch(id||plan.id,id?Parts.active(id):plan)}<strong>${id?Prep.titles[id]:plan.title}</strong><span class="stats24">${info}</span>
    <span class="action28">${id||saved.id?next:Plans.label(plan)} ${icon('forward')}</span></span></button></div>
@@ -93,24 +97,24 @@ const Desk=(()=>{
  }
  const packRow=()=>`<button class="row" data-act="packs">${icon('save')}<span>Без интернета<small data-pack-summary>${Pocket.summary()}</small></span>${icon('more')}</button>`
  function tasks(){
-  const coming=routes.filter(r=>!['ages','note'].includes(r.routeId))
-  return `<div class="pickAgain25">${btn('edit25','Подобрать маршрут','primary','compass')}</div><h1 class="erasHeading29">Муром по векам</h1>${centuries()}${entry('city')}${entry('note')}${entry('brief')}
-   ${row('route:free','walk','Свободная прогулка','22 места · откуда угодно · бесплатно')}
+  const all=StorySlots.extra.map(id=>entry(id)).join('')
+  return `<div class="pickAgain25">${btn('edit25','Подобрать маршрут','primary','compass')}</div><h1 class="erasHeading29">Муром по векам</h1>${centuries()}${entry('city')}${entry('note')}${entry('brief')}${all}
+   ${row('route:free','walk','Свободный квест-маршрут',plural(places.length,['место','места','мест'])+' · откуда угодно · бесплатно')}
    <h3>Истории для дома</h3>${row('plan25:listen','headphone',Plans.label(Plans.plan('listen')),progress('listen')||'Муром сквозь века · 35 глав · 1 ч 53 мин')}
-   ${row('tab:headphone','book','Читать истории','22 истории о городе и его жителях')}
+   ${row('tab:headphone','book','Читать истории',plural(places.length,['история','истории','историй'])+' о городе и его жителях')}
    ${row('demo','journal','Начать играть','«Записка из прошлого» без сохранения')}
-   ${packRow()}<details class="soon24"><summary>Скоро · ${coming.length}</summary>${coming.map(r=>row('route:'+r.routeId,'routes',r.title,eraName(r.routeId))).join('')}</details>`
+   ${packRow()}`
  }
  function actions(id){
   const home=Prep.pref.where==='home'&&id!=='free',route=home&&id==='city'?'listen':id
-  const resumable=progress(route),done=route==='note'?s.finished:phase(route)>=(route==='brief'?20:70)
-  if(done)return `<div class="sticky24">${btn(id==='note'?'end':'trip:'+id,'Посмотреть итоги','primary','award')}</div>`
+  const resumable=progress(route),done=StorySlots.is(route)?Quests.state(route).finished:phase(route)>=(route==='brief'?20:70)
+  if(done)return `<div class="sticky24">${btn(StorySlots.is(id)?'logQuest:'+id:'trip:'+id,'Посмотреть итоги','primary','award')}</div>`
   if(Parts.get(route)?.status==='choice')return `<div class="sticky24">${btn('review28:'+route,'Выбрать, что дальше','primary','forward')}</div>`
   const label=home?(id==='city'?'Начать слушать':'Начать играть'):'Перейти к подготовке'
   return `<div class="sticky24">${resumable?btn('resume28:'+route,Parts.resumeLabel(route),'primary','forward'):''}${resumable&&home?'':btn('plan25:'+id,label,resumable?'plain':'primary',resumable?'':'forward')}</div>`
  }
  function sheet(id){
-  if(id==='free')return `${cover('river','Свободная прогулка · Бесплатно','Муром в своём темпе','22 истории · 22 места','stage-cover')}
+  if(id==='free')return `${cover('river','Свободный квест-маршрут · Бесплатно','Муром в своём темпе',plural(places.length,['история','истории','историй'])+' · '+plural(places.length,['место','места','мест']),'stage-cover')}
   <p>Начните в любой точке. Выбирайте метки на карте или ищите места по эпохе. Время и расстояние зависят от вас.</p>
   ${tip('Для всей семьи. У набережной есть лестницы. Можно остаться наверху или открыть место из дома.')}
   <p>Для первого запуска нужен интернет. Сохраните фото и звук заранее, если планируете идти без сети.</p>${actions(id)}`
@@ -127,14 +131,16 @@ const Desk=(()=>{
    <div class="nav24">${btn('startMap:'+id,'Показать старт на карте','link24','map')}${Visit.route(p)}</div>
    ${Visit.photo(r.start,true)}
    <p>${r.about}</p>
+   ${r.edition?'<p class="smallprint">Сцены квеста читают на экране. В плеере — записи о городе из «Мурома сквозь века». Слушать их можно по желанию.</p>':''}
    ${id==='brief'?`<details><summary>Пролог</summary><p>${txt(TOUR.prologue)}</p></details>`:''}
-   ${id==='city'?row('listen:free','headphone','Слушать свободно','Все главы доступны сразу'):id==='note'?row('demo','journal','Попробовать дома','Без GPS и сохранения прогресса'):row('home28:brief','book',progress('brief')?'Продолжить квест':'Начать играть','Без GPS · с сохранением прогресса')}
-   ${id==='note'&&s.started?row('replay','repeat','Пройти заново'):''}
-   <h3>Перед прогулкой</h3><p>${r.level}.</p><p>${r.timing}</p>${tip(r.limits)}
+   ${id==='city'?row('listen:free','headphone','Слушать свободно','Все главы доступны сразу'):id==='note'?row('demo','journal','Попробовать дома','Без GPS и сохранения прогресса'):row('home28:'+id,'book',progress(id)?'Продолжить квест':'Начать играть','Без GPS · с сохранением прогресса')}
+   ${StorySlots.is(id)&&Quests.state(id).started?row('again30:'+id,'repeat','Пройти заново'):''}
+   <h3>Перед квест-маршрутом</h3><p>${r.level}.</p><p>${r.timing}</p>${tip(r.limits)}
+   ${r.edition?`<details><summary>Как адаптирован сценарий</summary><p>${r.edition}</p><p>Метка показывает, где читать сцену. Место действия может отличаться от ориентира. Все задания решаются по материалам на экране.</p></details>`:''}
    <p>На месте можно включить GPS. Без него открывайте остановки кнопкой. Дома доступны те же материалы.</p>
    <p>Для первого запуска нужен интернет. Карта и тексты сохраняются автоматически. Звук и фотографии можно скачать заранее.</p>
    ${packRow()}
-   <details><summary>Оценки и источники</summary><p>Оценки времени, сложности и подходящего возраста даны для планирования. Длина рассчитана по улицам и дорожкам карты OpenStreetMap. Проходы и геозоны ещё не проверены на местности.</p><p>${id==='note'?'Сценарий из приложения А. Для старта выбрана точка на набережной.':'По материалам авторского путеводителя «Тропы Мурома».'}</p>${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}</details>${actions(id)}`
+   <details><summary>Оценки и источники</summary><p>Оценки времени, сложности и подходящего возраста даны для планирования. Длина рассчитана по улицам и дорожкам карты OpenStreetMap. Проходы и геозоны ещё не проверены на местности.</p><p>${r.edition?'Сценарий из приложения '+r.ref+'. Время дано без дополнительного прослушивания аудиогида.':id==='note'?'Сценарий из приложения А. Для старта выбрана точка на набережной.':'По материалам авторского путеводителя «Тропы Мурома».'}</p>${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}</details>${actions(id)}`
  }
  function startId(id){
   const x=id==='city'&&Parts.active(Prep.pref.where==='home'?'listen':'city')
@@ -154,8 +160,8 @@ const Desk=(()=>{
   if(card){if(cardFrom==='routes')changeTab('routes');openPanel('route:'+id)}
  }
  function statement(id){
-  const name=pages[id]?.title||'Прогулка'
-  return `<h2>Геолокация на прогулке</h2><b>${name}</b><p>При открытой карте вы увидите своё положение. Возле цели откроется задание или глава. Звук сам не включится.</p>
+  const name=pages[id]?.title||'Квест-маршрут'
+  return `<h2>Геолокация на квест-маршруте</h2><b>${name}</b><p>При открытой карте вы увидите своё положение. Возле цели откроется задание или глава. Звук сам не включится.</p>
   ${tip('Координаты остаются на устройстве. Траектория не записывается и не передаётся.')}
   <p>При слабом сигнале или без разрешения можно открывать точки кнопкой.</p><div class="sticky24">${btn('locTrip:'+id,'Разрешить геолокацию','primary','gps')}${btn('trip:'+id,'Продолжить без GPS','plain','walk')}</div>`
  }
@@ -178,13 +184,13 @@ const Desk=(()=>{
   if(!(d.open||d.road&&Object.keys(d.road).length||d.read&&Object.keys(d.read).length))return ''
   const notes=['city','listen'].map(key=>{
    const part=Parts.get(key),i=Parts.index(key,d)
-   if(part?.status==='closed')return row('extend28:'+key,'check','Прогулка завершена · '+Parts.range(part.from,part.to),(part.estimate?'≈ '+Parts.fmt(part.estimate)+' · ':'')+'Продолжить с главы '+(part.to+1))
+   if(part?.status==='closed')return row('extend28:'+key,'check','Квест-маршрут завершён · '+Parts.range(part.from,part.to),(part.estimate?'≈ '+Parts.fmt(part.estimate)+' · ':'')+'Продолжить с главы '+(part.to+1))
    if(part?.status==='choice')return row('review28:'+key,'check','Вы прошли выбранную часть',Parts.progress(key,d)+' · Выбрать, что дальше')
    if(!progress(key))return ''
    const time=Parts.remaining(key,i,d,undefined,key==='city'&&d.road.city%2===0)
    return row('resume28:'+key,'headphone',pages.city.title+(key==='listen'?' · дома':''),progress(key)+' · '+time)
   }).join('')
-  return notes+row('listen:diary','journal','Главы и улики','Аудиопрогулка и короткий квест')
+  return notes+row('listen:diary','journal','Главы и улики','Квест-маршрут с аудиогидом и короткий квест')
  }
  function sync(){
   bar.hidden=!track||!!reading
@@ -243,7 +249,7 @@ const Desk=(()=>{
     if(!ready){if(pending)toast('Не удалось открыть экскурсию. Проверьте сеть и повторите.');frame.removeAttribute('src');return}
     if(pending){const p=pending;pending=null;open(...p)}
    },{once:true})
-   frame.src='listen.html?frame=24&v=29'
+   frame.src='listen.html?frame=24&v=30'
   }
  }
  function switchTab(k){
@@ -263,6 +269,10 @@ const Desk=(()=>{
  function launch(hash){
   if(!hash||hash==='#note'||hash==='#walk'||hash==='#book')return
   const h=hash.slice(1)
+  if(StorySlots.extra.includes(h)){
+   history.replaceState(null,'',location.pathname+location.search)
+   changeTab('routes');openPanel('route:'+h);return
+  }
   if(h==='part-city'||h==='part-listen')return Plans.act('review28',h.slice(5))
   if(/^((trail|city|story)-\d+|end-(trail|city|story))$/.test(h))return open(h)
   if(h==='story'||h==='listen'||h==='trail'){

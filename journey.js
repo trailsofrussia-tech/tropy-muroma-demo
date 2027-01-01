@@ -98,7 +98,7 @@ function walkDock(){
  const all=plan?plan.ids.map(k=>byId[k]):places.slice().sort((a,b)=>a.guideOrder-b.guideOrder)
  if(near)all.sort((a,b)=>distance(a)-distance(b))
  const cards=all.slice(0,3)
- return `<section class="wander feature"><div class="wander-head"><h3>${plan?'Моя подборка':near?'Рядом со мной':'Свободная прогулка'}</h3>
+ return `<section class="wander feature"><div class="wander-head"><h3>${plan?'Моя подборка':near?'Рядом со мной':'Свободный квест-маршрут'}</h3>
  ${plan?btn('stops25','Все '+all.length,'small','more'):btn('tab:book','Все '+places.length,'small','search')}</div>
  <div class="suggestions" style="grid-template-columns:repeat(${cards.length},minmax(0,1fr))">${cards.map(p=>`<button data-act="place:${p.id}">${emblem(p)}<b>${p.short}</b>${localFix()?`<small>${fmt(distance(p))}</small>`:''}</button>`).join('')}</div>
  <div class="wander-end">${btn('walkEnd',hasQuest()?'Вернуться к квесту':'К маршрутам','plain','routes')}${localFix()?'<small>По прямой</small>':''}</div></section>`
@@ -139,10 +139,10 @@ function journeyDock(t){
  ${note&&!arrived?`<div role="status" class="location-tip ${weak?'weak':''}">${note}</div>`:''}
  <div class="actions">${btn('waypoint:'+p.id,'Ориентир и маршрут','soft','pin')}${btn('target',primary,'primary',after?'check':'openStage')}</div>
  ${demo?btn('exitDemo','Выйти из демо','plain'):''}
- <div class="wide quick">${row('place:'+p.id,'pin','Об этом месте',p.location)}${row('free','walk','Свободная прогулка','Прогресс сохранится')}</div></div>`
+ <div class="wide quick">${row('place:'+p.id,'pin','Об этом месте',p.location)}${row('free','walk','Свободный квест-маршрут','Прогресс сохранится')}</div></div>`
 }
 function resumeQuest(useGPS=watch!==null){
- Desk.end();Desk.rememberTrip('note')
+ Desk.end();Desk.rememberTrip(Quests.current())
  walkMode=false;s.active=true;save();mini=false;selected='';dismiss();toMap();focusTarget()
  if(!useGPS||s.inspect||s.view==='task:'+target()?.stopId)openTask();else checkNearby()
 }
@@ -173,6 +173,7 @@ function emblem(p){
  return p.id in illustrations?vignette(illustrations[p.id]):art(p.art)
 }
 function prizeArt(t){
+ if(t.ref)return seal(({forge:'award',caravan:'journal',signal:'star'})[t.routeId])
  return t.order===1?art(0):vignette([4,6,8,13,16,17].indexOf(t.order)+8)
 }
 function placeCover(p,kicker,title,cls=''){
@@ -189,7 +190,7 @@ function guideContents(){
  ${btn('read:'+p.id,(clip?'Слушать':goal?'Читать':s.last?'Продолжить':'Читать')+' · '+p.chapter,'primary',clip?'headphone':'book')}
  ${goal?btn('task',s.inspect?'К разгадке':'Открыть задание','soft',s.inspect?'check':'openStage'):''}
  ${row('tab:book','search','Найти место','По названию, эпохе или маршруту')}
- <div class="toc"><h3>${goal?'На моей тропе':'Все главы'}</h3><span>${scenes().length} мест</span></div>
+ <div class="toc"><h3>${goal?'На моей тропе':'Все главы'}</h3><span>${plural(scenes().length,['место','места','мест'])}</span></div>
  <small>${canHear()?'Наушниками отмечены главы с записью.':'Здесь собраны тексты об отдельных местах.'}</small>
  <div class="guide-list">${scenes().map(p=>`<button class="chapter" data-act="read:${p.id}"><span class="folio">${number2(p.guideOrder)}</span><span>${p.chapter}<small>${p.name}</small></span>${icon(LocalClips.src(p)?'headphone':s.chapters.includes(p.id)?'check':'more')}</button>`).join('')}</div>`
 }
@@ -206,7 +207,7 @@ function openTreasure(t){
 }
 /* Optional souvenir. No name or file leaves the browser. */
 function postcard(){
- return `<h2>Знаток летописей</h2><label class="picker">Имя на открытке<input id="cardName" type="text" maxlength="32" autocomplete="off" placeholder="Можно оставить пустым"></label>
+ return `<h2>${Quests.award()}</h2><label class="picker">Имя на открытке<input id="cardName" type="text" maxlength="32" autocomplete="off" placeholder="Можно оставить пустым"></label>
  <small>Имя попадёт только на открытку. В дневник оно не записывается.</small>
  <img id="cardPreview" alt="Открытка о прохождении квеста">
  <a id="takeCard" download="Murom.png" class="primary">${icon('save')}Сохранить PNG</a>
@@ -214,8 +215,8 @@ function postcard(){
 }
 async function bindCard(){
  const input=$('#cardName'),preview=$('#cardPreview'),button=$('#takeCard')
- const text=(demo?'Демо   ·   ':'')+'11 остановок   ·   Разгадано '+steps.filter(t=>s.answers[t.stopId]==='ok').length+' из '+steps.length
- async function compose(){button.href=preview.src=await Trail.souvenir(map.base,donePlaces(),'Записка из прошлого',text,input.value)}
+ const text=(demo?'Демо   ·   ':'')+Quests.captionNow()+'   ·   Разгадано '+steps.filter(t=>s.answers[t.stopId]==='ok').length+' из '+steps.length
+ async function compose(){button.href=preview.src=await Trail.souvenir(map.base,donePlaces(),Quests.title(),text,input.value)}
  input.oninput=()=>{clearTimeout(input.timer);input.timer=setTimeout(compose,130)}
  input.onchange=compose
  await compose()

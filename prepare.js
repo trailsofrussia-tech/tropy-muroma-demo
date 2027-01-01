@@ -11,7 +11,7 @@ const Prep=(()=>{
  let draft={...pref},step=0,mode='welcome',running=false,loading=false,after='',resume=null,returnStep='',actualSave=true
  const dark=x=>x.theme==='auto'?theme.matches:x.theme==='night'
  const limited=x=>x.less||motion.matches
- const titles={note:'Записка из прошлого',city:'Муром сквозь века',brief:'По следам записки',listen:'Муром сквозь века',free:'Свободная прогулка'}
+ const titles={forge:'Основы кузнечного дела',caravan:'Тайна пропавшего каравана',signal:'Таинственный сигнал',note:'Записка из прошлого',city:'Муром сквозь века',brief:'По следам записки',listen:'Муром сквозь века',free:'Свободный квест-маршрут'}
  const contexts={here:'Я в Муроме',later:'Планирую поездку',home:'Буду смотреть из дома'}
  const periods={half:'До 30 минут',hour:'Около часа',two:'1,5–2 часа',any:'Без ограничения'}
  const formats={listen:'Слушать',solve:'Разгадывать',see:'Смотреть самостоятельно',unsure:'Пока не знаю'}
@@ -20,14 +20,17 @@ const Prep=(()=>{
   try{last=localStorage.getItem('tropy.active.trip')}catch{}
   const plans=get('tropy.saved25',null)
   if(plans&&titles[plans.id])return {id:plans.id,prepared:true,text:'Маршрут выбран заранее',name:titles[plans.id]}
-  for(const id of [last,'note','city','brief','listen']){
+  for(const id of [last,old.routeId,...StorySlots.ids,'city','brief','listen']){
    if(id==='city'||id==='listen'){
     const part=Parts.get(id)
     if(part?.status==='closed')continue
     const text=Parts.progress(id,tour)
     if(text)return {id,name:titles[id],text,review:part.status==='choice'}
    }
-   if(id==='note'&&old.started&&!old.finished)return {id,name:titles.note,text:'Пройдено '+Object.keys(old.answers||{}).length+' из 19 заданий'}
+   if(StorySlots.is(id)){
+    const run=StorySlots.read(old,id)
+    if(run?.started&&!run.finished)return {id,name:titles[id],text:'Пройдено заданий · '+Object.keys(run.answers||{}).length+' из '+StorySlots.sizes[id]}
+   }
    if(id==='city'||id==='brief'){
     const n=tour.road?.[id==='city'?'city':'story'],max=id==='city'?35:10
     if(n!=null&&n<max*2)return {id,name:titles[id],text:n<2?(id==='city'?'Глава 1 из 35':'Эпизод 1 из 10'):'Пройдено '+Math.floor(n/2)+' из '+max+(id==='city'?' глав':' эпизодов')}
@@ -92,11 +95,11 @@ const Prep=(()=>{
    ${returning?`<div class="smallTitle25">${resume.prepared?'План поездки':resume.review?'Вы прошли выбранную часть':'Вы остановились здесь'}</div><h1>${resume.name}</h1>
    <p class="lead25">${resume.text}</p>
    ${arrow('continue',resume.prepared?'Перейти к подготовке':resume.review?'Выбрать, что дальше':Parts.resumeLabel(resume.id))}
-   ${button('other','Выбрать другую прогулку','outline25','routes')}${button('map','Открыть карту','light25','map')}`:
+   ${button('other','Выбрать другой квест-маршрут','outline25','routes')}${button('map','Открыть карту','light25','map')}`:
    `<h1 class="word27"><img src="title27.svg" alt="Тропы Мурома" width="1990" height="389"></h1>
-    <p class="lead25">Аудиопрогулки, исторические квесты и&nbsp;необычные места города.</p>
-    <p class="sub25">Подберём прогулку по вашим планам и подготовим телефон.</p>
-    ${arrow('begin','Подобрать прогулку')}${button('map','Сразу открыть карту','light25','map')}`}
+    <p class="lead25">Исторические квест-маршруты, аудиогид и&nbsp;необычные места города.</p>
+    <p class="sub25">Подберём квест-маршрут по вашим планам и подготовим телефон.</p>
+    ${arrow('begin','Подобрать квест-маршрут')}${button('map','Сразу открыть карту','light25','map')}`}
    </div></div>${offerReset()?button('resetAsk','Обнулить прохождение','resetLink29','repeat'):''}</div>`
  }
  const options=(field,values,cls='')=>`<div class="segments25 ${cls}" role="group" aria-labelledby="${field}25">${Object.entries(values).map(([v,t])=>`<button type="button" data-prep="${field}:${v}" aria-pressed="${String(draft[field])===v}">${t}</button>`).join('')}</div>`
@@ -104,7 +107,7 @@ const Prep=(()=>{
  function content(){
   if(step===1)return `<h1>Как вы планируете гулять?</h1><div class="sceneList25">${Object.entries(contexts).map(([value,label],i)=>`<button type="button" data-prep="where:${value}" class="story25">${art([4,8,6][i])}<span><b>${label}</b><small>${['Маршруты по городу и помощь с навигацией','Заранее изучить маршрут и скачать материалы','Истории и демоверсии без GPS'][i]}</small></span>${icon(pref.done&&draft.where===value?'check':'more')}</button>`).join('')}</div>`
   if(step===2)return `<h1 id="formats25">Формат и время</h1>
-  <div class="gridChoice25" role="group" aria-labelledby="formats25">${Object.entries(formats).map(([v,t],i)=>`<button type="button" data-prep="what:${v}" aria-pressed="${draft.what===v}">${icon(['headphone','hint','map','compass'][i])}${tick}<b>${t}</b>${i===2?'':`<small>${['Аудиопрогулка','Квест с заданиями','','Посоветуем'][i]}</small>`}</button>`).join('')}</div>
+  <div class="gridChoice25" role="group" aria-labelledby="formats25">${Object.entries(formats).map(([v,t],i)=>`<button type="button" data-prep="what:${v}" aria-pressed="${draft.what===v}">${icon(['headphone','hint','map','compass'][i])}${tick}<b>${t}</b>${i===2?'':`<small>${['Аудиогид','Квест с заданиями','','Посоветуем'][i]}</small>`}</button>`).join('')}</div>
   <h2 id="time25">Сколько есть времени?</h2>${options('time',periods,'hours25')}`
   return `<h1>Настроить удобство</h1>
    <h2 id="big25">Размер текста</h2>${options('big',{false:'Обычный',true:'Крупный'})}

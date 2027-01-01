@@ -2,6 +2,13 @@
 'use strict'
 // Shared by the first screen (before TOUR loads), the route planner and the player.
 // Chapter intervals are zero based, end exclusive. The full tour keeps its own cursor.
+// Small enough to restore the title screen without loading map or quest content.
+const StorySlots=(()=>{
+ const sizes={note:19,forge:18,caravan:21,signal:10}
+ const ids=Object.keys(sizes)
+ const read=(record,id)=>id===(record.routeId||'note')?record:record.paused?.[id]
+ return {sizes,ids,extra:ids.slice(1),is:id=>ids.includes(id),read}
+})()
 const Parts=(()=>{
  const key='tropy.parts28'
  const total=35
@@ -48,8 +55,8 @@ const Parts=(()=>{
  }
  const primary=(x,i)=>(x.id==='city'?'Остановка ':'Глава ')+(i-x.from+1)+' из '+(x.to-x.from)
  const subtitle=(x,i)=>'Глава '+(i+1)+' из '+total+' полной экскурсии'
- const description=x=>x.estimate?'ваша '+x.estimate+'-минутная '+(x.id==='city'?'прогулка':'подборка'):'ваша подборка'
- const resumeLabel=id=>['note','brief'].includes(id)?'Продолжить квест':'Продолжить прогулку'
+ const description=x=>!x.estimate?'ваша подборка':x.id==='city'?'ваш '+x.estimate+'-минутный квест-маршрут':'ваша '+x.estimate+'-минутная подборка'
+ const resumeLabel=id=>(StorySlots.is(id)||id==='brief')?'Продолжить квест':'Продолжить квест-маршрут'
  function progress(id,data){
   const x=get(id)
   if(!x)return ''

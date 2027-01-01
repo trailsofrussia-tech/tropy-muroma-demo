@@ -83,7 +83,7 @@ function notice(t){const n=$('#toast');n.textContent=t;n.hidden=false;clearTimeo
 function head(){
  const chapters=ctl('list','layers',isStory()?'Эпизоды квеста':'Главы аудиогида','round headtitle')
  if(scene==='home')return `<header class="topbar"><button data-go="title29" aria-label="Тропы Мурома · На главную">${brand}</button>${chapters}</header>`
- return `<header class="topbar stageBar29">${ctl('home','back','К выбору прогулки')}
+ return `<header class="topbar stageBar29">${ctl('home','back','К выбору квест-маршрута')}
  ${scene==='page'?btn('map','Открыть карту','glass29 openMap29','map'):''}
  ${chapters}${scene==='page'&&!waiting()?ctl('mark','bookmark',st.mark[k()]?'Убрать из избранного':'В избранное','round '+(st.mark[k()]?'gold':'')):''}</header>`
 }
@@ -186,7 +186,7 @@ function finish(){
  ${isStory()?'<h2>Разгадка квеста</h2>'+para(TOUR.ending):'<p>Вот и всё! Надеемся, нам удалось вас удивить и помочь познакомиться с Муромом.</p>'}
  ${n<len?btn(mode+':'+route(mode).findIndex((d,i)=>!st.read[key(mode,i)]),'Вернуться к пропущенному','primary','back'):''}
  ${guidedNow()&&complete(mode)?btn('map','Пройденная тропа','secondary','map')+btn('souvenir','Сохранить открытку','primary','picture'):''}
- ${btn('diary','Мои открытия','secondary','journal')}${btn('home','Выбрать прогулку','primary','routes')}${guidedNow()&&complete(mode)?btn('replay','Пройти заново','textLink flat','repeat'):''}</div>`
+ ${btn('diary','Мои открытия','secondary','journal')}${btn('home','Выбрать квест-маршрут','primary','routes')}${guidedNow()&&complete(mode)?btn('replay','Пройти заново','textLink flat','repeat'):''}</div>`
 }
 function render(){
  document.body.classList.toggle('large',!!st.large||large24)
@@ -355,9 +355,9 @@ function list(){
  modal(isStory()?'Эпизоды квеста':'Главы аудиогида',`<div class="listTop"><b>${title(mode)}</b><span>${done} / ${len}</span></div>
  <progress max="${len}" value="${done}"></progress>
  ${part?'<b>В выбранной части</b>'+info:''}
- ${guidedNow()&&!complete(mode)?'<p class="modeHelp">Новые места появятся по ходу прогулки.</p>':''}
+ ${guidedNow()&&!complete(mode)?'<p class="modeHelp">Новые места появятся по ходу квест-маршрута.</p>':''}
  <label class="search">${icon('search')}<input type="search" id="searchBox" aria-label="Поиск по названию" placeholder="Поиск по названию"></label>
- <div id="rows">${chapterList()}</div>${btn('home','Сменить прогулку','textLink flat','routes')}`)
+ <div id="rows">${chapterList()}</div>${btn('home','Сменить квест-маршрут','textLink flat','routes')}`)
  const sel=$('#rows .selected')
  if(sel&&sel.getBoundingClientRect().top>innerHeight-115)paper.scrollTop=Math.max(0,sel.offsetTop-205)
 }
@@ -390,13 +390,13 @@ function memory(id,j){
  view(Number(j))
 }
 function note(){
- modal('Моя заметка',`<p>${safe(entry().name)}</p><textarea id="memo" rows="6" maxlength="4000" aria-label="Заметка" placeholder="Что запомнилось на прогулке?">${safe(st.notes[k()])}</textarea><p class="fine">Заметка останется на вашем устройстве.</p>${btn('save','Сохранить','primary','check')}`)
+ modal('Моя заметка',`<p>${safe(entry().name)}</p><textarea id="memo" rows="6" maxlength="4000" aria-label="Заметка" placeholder="Что запомнилось на квест-маршруте?">${safe(st.notes[k()])}</textarea><p class="fine">Заметка останется на вашем устройстве.</p>${btn('save','Сохранить','primary','check')}`)
 }
 function exportNotes(){
  const lines=[]
  for(const m of ['city','story'])route(m).forEach((d,i)=>{if(!canOpen(m,i)||guidedNow()&&mode!==m)return;let id=key(m,i);if(st.mark[id]||st.notes[id])lines.push(title(m)+' · '+d.name+'\n'+(st.notes[id]||'В избранном'))})
  if(!lines.length){modal('Дневник','<p>Пока нет заметок или закладок для сохранения.</p>'+btn('diary','Вернуться','secondary'));return}
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\n\n')],{type:'text/plain;charset=utf-8'}));a.download='Муром — дневник прогулки.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\n\n')],{type:'text/plain;charset=utf-8'}));a.download='Муром — дневник квест-маршрута.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
 function settings(){
  modal('Прослушивание',`<h3>Скорость</h3><div class="rates">${[.8,1,1.25,1.5,1.75].map(v=>btn('rate:'+v,v+'×',st.speed===v?'sel':'')).join('')}</div>
@@ -510,7 +510,7 @@ async function showMap(){
  Host.modeTab('map')
  const path=guidedNow()
  $('#atlasPane [data-go="fit"]').textContent=path?'Моя тропа':'Вся карта'
- $('#atlasPane .topbar b').textContent=path?'Карта тропы':'Карта прогулки'
+ $('#atlasPane .topbar b').textContent=path?'Карта тропы':'Карта квест-маршрута'
  mapControls()
  $('#locate').innerHTML=icon('locate')
  $('#foldMap29').innerHTML=icon('up')+'Свернуть карту'
@@ -550,7 +550,7 @@ function updatePair(){
 function geoLine(message=''){
  $('#gpsLine button').textContent=watch!==null?'Выключить GPS':'Включить GPS'
  const d=position&&places[mapId]&&position.accuracy<=35?Math.round(Core.distance(position,places[mapId])):null
- $('#gpsText').textContent=message||(watch===null?(guidedNow()?'GPS работает, пока открыта карта этой прогулки':'Координаты остаются на устройстве'):!position?'Ищем сигнал…':!map?.inside(position)?'Вы за пределами карты':position.accuracy>35?'Низкая точность GPS':(d!==null?d+' м по прямой · ':'')+'±'+Math.ceil(position.accuracy)+' м')
+ $('#gpsText').textContent=message||(watch===null?(guidedNow()?'GPS работает, пока открыта карта этого квест-маршрута':'Координаты остаются на устройстве'):!position?'Ищем сигнал…':!map?.inside(position)?'Вы за пределами карты':position.accuracy>35?'Низкая точность GPS':(d!==null?d+' м по прямой · ':'')+'±'+Math.ceil(position.accuracy)+' м')
 }
 function stopWatch(msg=''){
  ++generation
@@ -580,7 +580,7 @@ function near(){
 }
 function explainGPS(){
  if(watch!==null)return startWatch()
- modal('Разрешить геолокацию?',`<p>Пока карта открыта, вы видите своё положение. Возле цели откроется глава или задание. Звук сам не включится.</p><p>Координаты остаются на устройстве. Траектория не записывается и не отправляется. На этой прогулке GPS возобновится, когда вы снова откроете карту.</p><div class="wait24 gps24">${btn('ask24','Разрешить геолокацию','primary','gps')}${btn('sheetClose','Продолжить без GPS','secondary')}</div>`)
+ modal('Разрешить геолокацию?',`<p>Пока карта открыта, вы видите своё положение. Возле цели откроется глава или задание. Звук сам не включится.</p><p>Координаты остаются на устройстве. Траектория не записывается и не отправляется. На этом квест-маршруте GPS возобновится, когда вы снова откроете карту.</p><div class="wait24 gps24">${btn('ask24','Разрешить геолокацию','primary','gps')}${btn('sheetClose','Продолжить без GPS','secondary')}</div>`)
 }
 function startWatch(){
  if(watch!==null){followTrip=false;return stopWatch()}

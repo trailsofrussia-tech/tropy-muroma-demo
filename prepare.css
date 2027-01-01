@@ -409,3 +409,14 @@ html.less25 *,html.less25 *:before,html.less25 *:after{animation:none!important;
  #welcome25 .resettable29 .letter25 button{min-height:44px}
 }
 
+
+#panel[data-type=ready25] .panelbar b,#panel[data-type=timeline] .panelbar b{text-align:center;text-wrap:balance;line-height:1.24}
+@media (max-width:355px) {
+ #panel[data-type=ready25] .panelbar b{font-size:13.5px;letter-spacing:normal}
+}
+@media (max-width:355px) and (max-height:610px) {
+ #panel[data-type=ready25] .routeHead25 h1{font-size:21px;line-height:1.1}
+ #panel[data-type=ready25] .routeHead25{padding-bottom:5px}
+ #panel[data-type=ready25] .navStart28{margin-top:5px}
+ #panel[data-type=ready25] .prepGroup25{padding-block:5px}
+}

@@ -12,7 +12,7 @@ const Plans=(()=>{
  let picks=[],selectedPlan=null,access='off',geoInfo='',later=false,ticket=0,ended=null
  let walkSelection=null,shownList=null
  const names={...Prep.titles,sample:'Записка из прошлого',book:'Истории Мурома'}
- const nextPlace=id=>id==='note'?(stepBy(s.inspect)||step())?.anchor||'bank':id==='brief'?TOUR.story[Math.floor((state().road?.story||0)/2)]?.poi||'ilya':'asc'
+ const nextPlace=id=>StorySlots.is(id)?Quests.next(id)?.anchor||Desk.pages[id].start:id==='brief'?TOUR.story[Math.floor((state().road?.story||0)/2)]?.poi||'ilya':'asc'
  function plan(id,limit=Infinity,atHome=false){
   const n=state(),isAudio=id==='city'||id==='listen'
   let title=names[id],how='',details='',from=0,to=0,start='',ids=[],estimate=0,walking=0,short=false,unit=''
@@ -28,10 +28,15 @@ const Plans=(()=>{
    to=slice.to;walking=slice.walking;estimate=slice.estimate
    if(keep)limit=part.limit||limit
    short=to<TOUR.city.length||from>0&&Number.isFinite(limit)
-   how=listen?'Аудиогид для дома':short?'Часть аудиопрогулки':'Аудиопрогулка'
+   how=listen?'Аудиогид для дома':short?'Часть квест-маршрута':'Квест-маршрут с аудиогидом'
    details=range(from,to)+(listen?' · без переходов':' · '+(walking?fmtDistance(walking):'одна остановка'))
    start=TOUR.city[keep&&Parts.inPart(part,Parts.index(id,n))?Parts.index(id,n):from].poi
    unit=listen?'записей':'с переходами и вопросами'
+  }else if(StorySlots.extra.includes(id)){
+   const r=Desk.pages[id]
+   how=atHome?'Квест дома':'Квест-маршрут'
+   details=atHome?plural(r.count,['задание','задания','заданий'])+' · без переходов':r.subtitle+' · '+r.distance
+   start=nextPlace(id);estimate=atHome?r.playMin:r.totalMin
   }else if(id==='note'){
    how=atHome?'Квест дома':'Уличный квест';details='19 заданий · '+(atHome?'без переходов':'11 остановок · ≈ 3 км')
    start=nextPlace(id);estimate=atHome?105:150
@@ -39,32 +44,32 @@ const Plans=(()=>{
    how='Короткий квест';details='10 эпизодов · '+(atHome?'без переходов':'6 остановок · ≈ 1,4 км')
    start=nextPlace(id);estimate=atHome?40:60
   }else if(id==='sample'){
-   how='Демоверсия';estimate=steps.slice(0,3).reduce((a,d)=>a+d.minutes,0)
+   how='Демоверсия';estimate=Quests.list('note').slice(0,3).reduce((a,d)=>a+d.minutes,0)
    details='3 задания · без сохранения';to=3
   }else{
-   to=limit===30?2:limit===60?4:limit===120?8:22
-   how=id==='free'?'Свободная прогулка':'Чтение дома'
-   if(to<22){
+   to=limit===30?2:limit===60?4:limit===120?8:places.length
+   how=id==='free'?'Свободный квест-маршрут':'Чтение дома'
+   if(to<places.length){
     ids=id==='book'?places.slice().sort((a,b)=>a.guideOrder-b.guideOrder).slice(0,to).map(p=>p.id):
      [...new Set(TOUR.city.map(d=>d.poi).filter(v=>byId[v]))].slice(0,to)
     if(id==='free')start=ids[0]
    }
-   details=to===22?'22 места в любом порядке':id==='book'?plural(to,['история','истории','историй']):plural(to,['место','места','мест'])+' рядом'
+   details=to===places.length?plural(to,['место','места','мест'])+' в любом порядке':id==='book'?plural(to,['история','истории','историй']):plural(to,['место','места','мест'])+' рядом'
   }
-  return {id,title,how,details,from,to,start,ids,estimate,short,unit,limit,atHome,walking,scene:themeMap[id]}
+  return {id,title,how,details,from,to,start,ids,estimate,short,unit,limit,atHome,walking,scene:themeMap[id]||Desk.pages[id]?.scene}
  }
  function fmtDistance(m){return m<1000?'≈ '+Math.round(m/10)*10+' м':'≈ '+(m/1000).toFixed(1).replace('.',',')+' км'}
  const length=p=>p.estimate?'≈ '+fmt(p.estimate):Number.isFinite(p.limit)?'До '+fmt(p.limit):'В своём темпе'
  function recommend(){
   const q=minutes[pref.time]||Infinity,h=home()
   const audio=h?'listen':'city',free=h?'book':'free'
-  const quests=h?['note','brief','sample']:['note','brief']
-  const all=quests.map(id=>plan(id,q,h)).filter(p=>p.estimate<=q&&!(p.id==='note'&&s.finished)&&!(p.id==='brief'&&state().road?.story>=20))
+  const quests=['note','brief',...StorySlots.extra,...h?['sample']:[]]
+  const all=quests.map(id=>plan(id,q,h)).filter(p=>p.estimate<=q&&!(StorySlots.is(p.id)&&Quests.state(p.id).finished)&&!(p.id==='brief'&&state().road?.story>=20))
   const quest=all.length?all:[plan('sample',q,true)]
   const sound=plan(audio,q,h),walk=plan(free,q,h)
   if(pref.what==='listen')return [sound]
   if(pref.what==='see')return [walk]
-  if(pref.what==='solve')return quest.slice(0,2)
+  if(pref.what==='solve')return quest
   return q===60?[quest[0],sound,walk]:[sound,quest[0],walk]
  }
  function results(){
@@ -75,9 +80,9 @@ const Plans=(()=>{
  }
  const homeStart=p=>p.id==='listen'?'Начать слушать':p.id==='book'?'Читать истории':'Начать играть'
  const indoors=p=>p.atHome||['listen','book','sample'].includes(p.id)
- const started=p=>p.id==='note'?!demo&&s.started&&!s.finished:p.id==='brief'?state().road?.story!=null&&state().road.story<20:
+ const started=p=>StorySlots.is(p.id)?!demo&&Quests.state(p.id).started&&!Quests.state(p.id).finished:p.id==='brief'?state().road?.story!=null&&state().road.story<20:
    p.id==='city'||p.id==='listen'?!!Parts.progress(p.id,state())||p.id==='city'&&state().road?.city!=null&&state().road.city<70||p.id==='listen'&&state().open&&!state().done?.listen&&!Parts.get('listen'):false
- const complete=p=>p.id==='note'?s.finished:p.id==='brief'?state().road?.story>=20:p.id==='city'?state().road?.city>=70:false
+ const complete=p=>StorySlots.is(p.id)?Quests.state(p.id).finished:p.id==='brief'?state().road?.story>=20:p.id==='city'?state().road?.city>=70:false
  function label(p){
   if(Parts.get(p.id)?.status==='choice')return 'Выбрать, что дальше'
   if(complete(p))return 'Посмотреть итоги'
@@ -91,7 +96,7 @@ const Plans=(()=>{
   if(!picks.length)picks=recommend()
   return `<h1>${picks.length===1?'Вам подойдёт':'Вам подойдут'}</h1>
    <button class="criteria25" data-act="edit25">${pref.where==='home'?'Дома':pref.where==='later'?'Планирую поездку':'В Муроме'} · ${pref.what==='unsure'?'На наш выбор':Prep.formats[pref.what]} · ${Prep.periods[pref.time].toLowerCase()} ${icon('note')}</button>
-   ${picks.map((p,i)=>`${i===1?'<h3>Ещё варианты</h3>':''}${choice(p,i)}<p class="why25">${p.short?'В конце можно завершить прогулку или продолжить экскурсию. ':''}${p.id==='city'?'Время включает переходы и вопросы.':explain[p.id]}</p>`).join('')}
+   ${picks.map((p,i)=>`${i===1?'<h3>Ещё варианты</h3>':''}${choice(p,i)}<p class="why25">${p.short?'В конце можно завершить квест-маршрут или продолжить экскурсию. ':''}${p.id==='city'?'Время включает переходы и вопросы.':(explain[p.id]||Desk.pages[p.id].about)}</p>`).join('')}
    ${row('tab:routes','routes','Все маршруты','Посмотреть весь каталог')}${row('edit25','compass','Изменить мои предпочтения','Прогресс сохранится')}`
  }
  function files(p){
@@ -105,7 +110,7 @@ const Plans=(()=>{
   }
   if(p.id==='city'||p.id==='listen')TOUR.city.slice(p.from,p.to).forEach(chapter)
   if(p.id==='brief')TOUR.story.forEach(chapter)
-  if(p.id==='note'||p.id==='sample')steps.slice(0,p.id==='sample'?3:steps.length).forEach(t=>{
+  if(StorySlots.is(p.id)||p.id==='sample')Quests.list(p.id==='sample'?'note':p.id).slice(0,p.id==='sample'?3:undefined).forEach(t=>{
    frame(t.anchor);add(t.image);add(t.media?.audio)
    const d=TOUR.city[mappedAudio[t.anchor]-1]
    if(d)d.pics.filter(x=>!x.plan).forEach(x=>add(x.src))
@@ -116,7 +121,10 @@ const Plans=(()=>{
  function choose(p){
   if(!p)return
   if(Parts.get(p.id)?.status==='choice')return review(p.id)
-  if(complete(p))return p.id==='note'?openPanel('end'):Desk.open(p.id)
+  if(complete(p)){
+   if(StorySlots.is(p.id)){Quests.select(p.id);return openPanel('end')}
+   return Desk.open(p.id)
+  }
   selectedPlan=p;access='off';geoInfo='';later=false;ticket++
   if(p.id==='book'){
    Desk.end();if(demo)exitDemo(true)
@@ -161,7 +169,7 @@ const Plans=(()=>{
  }
  function departName(p){
   if(started(p))return Parts.resumeLabel(p.id)
-  if(p.id==='free')return 'Начать прогулку'
+  if(p.id==='free')return 'Начать квест-маршрут'
   if(p.id==='city'||access==='on')return 'Я на месте — начать'
   return 'Начать квест без GPS'
  }
@@ -180,13 +188,13 @@ const Plans=(()=>{
   const continuing=started(p),where=continuing?'Текущая точка':'Старт'
   const action=continuing?'Как добраться до точки':'Как добраться до старта'
   return `<div class="routeHead25">${eyebrow(p.how+' · Бесплатно')}<h1>${p.title}</h1>
-  <b>${length(p)} · ${p.details}</b>
+  <b>${length(p)} · ${StorySlots.extra.includes(p.id)?plural(Desk.pages[p.id].count,['задание','задания','заданий'])+' · '+Desk.pages[p.id].distance:p.details}</b>
   ${spot?`<button class="navStart28" data-act="way28">${icon('pin')}<span>${action}<small>${where} · ${spot.name}</small></span>${icon('more')}</button>`:'<p>Начните в любом удобном месте.</p>'}</div>
-  ${delayed?'<section class="prepGroup25"><p>Сохраните прогулку до поездки. Настроить GPS можно будет в Муроме.</p></section>':`<section class="prepGroup25" id="access25">${gpsSection()}</section>`}
+  ${delayed?'<section class="prepGroup25"><p>Сохраните квест-маршрут до поездки. Настроить GPS можно будет в Муроме.</p></section>':`<section class="prepGroup25" id="access25">${gpsSection()}</section>`}
   <section class="prepGroup25"><div class="lineTitle25">${icon('save')}<h3>Работа без интернета</h3></div>
    <div id="subset25">${downloadBox()}</div><p id="offline">${offlineText()}</p></section>
-  ${['city','brief','note'].includes(p.id)?`<details class="advice25"><summary>Условия прогулки</summary><p>${explain[p.id]}</p><p>${Desk.pages[p.id].level}. ${Desk.pages[p.id].limits}</p><p>Продолжительность и длина пути ориентировочные. Проходы и геозоны ещё не проверены на месте.</p></details>`:''}
-  <div class="sticky24">${delayed?btn('later25','Сохранить прогулку','primary','bookmark')+btn('here25','Я уже в Муроме','plain'):btn('depart25',departName(p),'primary','forward')}</div>`
+  ${Desk.pages[p.id]?`<details class="advice25"><summary>Условия квест-маршрута</summary><p>${(explain[p.id]||Desk.pages[p.id].about)}</p><p>${Desk.pages[p.id].level}. ${Desk.pages[p.id].limits}</p><p>Продолжительность и длина пути ориентировочные. Проходы и геозоны ещё не проверены на месте.</p></details>`:''}
+  <div class="sticky24">${delayed?btn('later25','Сохранить квест-маршрут','primary','bookmark')+btn('here25','Я уже в Муроме','plain'):btn('depart25',departName(p),'primary','forward')}</div>`
  }
  function downloadBox(){
   if(!selectedPlan)return ''
@@ -195,15 +203,15 @@ const Plans=(()=>{
  function breakPane(){
   if(!ended)return suggestions()
   if(ended.id==='sample')return `<div class="saveHead25">${art(8)}</div>${eyebrow('Демоверсия завершена')}<h1>${ended.title}</h1><p>Вы попробовали три задания. Ваш основной прогресс не изменился.</p>
-  ${btn('further25','О полном квесте','primary','forward')}${btn('tab:routes','Другие прогулки','soft','routes')}`
+  ${btn('further25','О полном квесте','primary','forward')}${btn('tab:routes','Другие квест-маршруты','soft','routes')}`
   return `<div class="saveHead25">${art(8)}</div>${eyebrow(names[ended.id])}<h1>Вы прошли выбранную часть</h1>
    <b>${range(ended.from,ended.to)}${ended.estimate?' · ≈ '+fmt(ended.estimate):''}</b>
-   <p>Можно завершить прогулку или продолжить экскурсию.</p>
-   ${btn('finish28','Завершить прогулку','primary','check')}
+   <p>Можно завершить квест-маршрут или продолжить экскурсию.</p>
+   ${btn('finish28','Завершить квест-маршрут','primary','check')}
    ${btn('further25','Продолжить с главы '+(ended.to+1),'soft','forward')}`
  }
  function savedPage(){
-  return `<div class="saveHead25">${art(8)}${eyebrow('План поездки')}<h1>Прогулка сохранена</h1><p>При следующем входе вы увидите «${selectedPlan.title}». На месте откройте её и выберите, нужен ли GPS.</p></div>
+  return `<div class="saveHead25">${art(8)}${eyebrow('План поездки')}<h1>Квест-маршрут сохранён</h1><p>При следующем входе вы увидите «${selectedPlan.title}». На месте откройте её и выберите, нужен ли GPS.</p></div>
   <div id="subset25">${downloadBox()}</div>${btn('here25','Перейти к подготовке','primary','gps')}${btn('tab:map','Открыть карту','plain','map')}`
  }
  function begin(p,gps){
@@ -219,15 +227,15 @@ const Plans=(()=>{
    if(gps)startGPS()
    return
   }
-  if(p.id==='note'){
-   if(demo)exitDemo(true)
+  if(StorySlots.is(p.id)){
+   Quests.select(p.id)
    if(s.finished)return openPanel('end')
    const launch=()=>{
     if(s.started)resumeQuest(gps);else newQuest()
     if(gps)startGPS()
     if(!gps&&!screen)openTask()
    }
-   return s.started?launch():Curtain.start(launch)
+   return s.started||p.id!=='note'?launch():Curtain.start(launch)
   }
   if(p.id==='listen'){
    const i=position>=p.from&&position<p.to&&!state().done?.listen?position:p.from
@@ -243,7 +251,12 @@ const Plans=(()=>{
    changeTab('routes');return choose(p)
   }
   if(Parts.get(v.id)?.status==='choice')return review(v.id)
-  if(v.id==='note'){resumeQuest();if(home()&&!screen)openTask();return}
+  if(StorySlots.is(v.id)){
+   Quests.select(v.id)
+   if(s.finished)return openPanel('end')
+   if(home())stopGPS()
+   resumeQuest();if(home()&&!screen)openTask();return
+  }
   if(v.id==='listen')return Desk.open('free')
   Desk.open(v.id)
  }
@@ -289,7 +302,7 @@ const Plans=(()=>{
    case 'resume28':restore({id:k});break
    case 'review28':review(k);break
    case 'finish28':
-    follow='';history.replaceState(null,'',location.pathname+location.search);journalTab='finds';Parts.status(ended.id,'closed');changeTab('journal');toast('Прогулка завершена. Пройденные главы в дневнике.');break
+    follow='';history.replaceState(null,'',location.pathname+location.search);journalTab='finds';Parts.status(ended.id,'closed');changeTab('journal');toast('Квест-маршрут завершён. Пройденные главы в дневнике.');break
    case 'extend28':further(k);break
    case 'choose25':choose(picks[+k]);break
    case 'playHome28':choose(plan(k,Infinity,true));break

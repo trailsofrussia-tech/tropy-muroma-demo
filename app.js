@@ -115,10 +115,6 @@ function refreshStatus(){
  if($('#signal'))$('#signal').textContent=signalDescription()
  if($('#offline'))$('#offline').textContent=offlineText()
 }
-function routeMeta(r){
- if(r.status==='pilot')return `<span class="meta">${icon('pin')}11 остановок<b></b>${icon('flag')}19 заданий</span>`
- return `<span class="meta">${icon('clock')}${r.minutes?time(r.minutes):'Время уточняется'}<b></b>${icon('flag')}${stages(r.count)}</span>`
-}
 function focusedDock(p){
  const reading=s.last===p.id
  return `<div class="focus-strip"><button data-act="${reading?'read:':'place:'}${p.id}">${emblem(p)}
@@ -129,12 +125,12 @@ function focusedDock(p){
  ${btn('read:'+p.id,'Читать в гиде','primary','book')}${row('place:'+p.id,'pin','Карточка места')}${row('note:'+p.id,'note','Оставить заметку')}</div>`
 }
 function miniDock(){
- return `<button class="mini" data-act="expand">${walkMode?art(8):art(0)}<span>${walkMode?'Свободная прогулка':running()?byId[target().anchor].name:s.started&&!s.finished?'Продолжить квест':'Выбрать прогулку'}</span>${icon('up')}</button>`
+ return `<button class="mini" data-act="expand">${walkMode?art(8):art(0)}<span>${walkMode?'Свободный квест-маршрут':running()?byId[target().anchor].name:s.started&&!s.finished?'Продолжить квест':'Выбрать квест-маршрут'}</span>${icon('up')}</button>`
 }
 function dockHTML(){
  if(Desk.preview)return Desk.previewDock()
  const r=routes[0], t=target(), playing=running()&&t, finished=s.finished
- if(overview&&s.finished)return `<section class="summaryMap"><h2>Путь раскрыт</h2><p>Все 11 остановок. Пунктир соединяет места в порядке открытия.</p><div class="actions">${btn('postcard','Открытка','primary','save')}${btn('finishMap','К итогам','soft')}</div></section>`
+ if(overview&&s.finished)return `<section class="summaryMap"><h2>Путь раскрыт</h2><p>Весь квест-маршрут · ${Quests.captionNow()}. Пунктир соединяет места в порядке открытия.</p><div class="actions">${btn('postcard','Открытка','primary','save')}${btn('finishMap','К итогам','soft')}</div></section>`
  if(mini&&!isWide())return miniDock()
  if(!playing&&selected&&byId[selected])return focusedDock(byId[selected])
  const fold=ctl('fold','down','Свернуть','fold')
@@ -283,42 +279,41 @@ function page(type,id,p,r){
   case 'stops25':return ['Моя подборка',Plans.list()]
   case 'suggest25':return ['Подбор маршрута',Plans.suggestions()]
   case 'way28':return ['Ориентир и маршрут',Plans.directions()]
-  case 'ready25':return ['Подготовить прогулку',Plans.prepare()]
+  case 'ready25':return ['Подготовить квест-маршрут',Plans.prepare()]
   case 'saved25':return ['План поездки',Plans.savedPage()]
-  case 'portion25':return ['Прогулка',Plans.breakPane()]
+  case 'portion25':return ['Квест-маршрут',Plans.breakPane()]
   case 'headphone':return ['Гид по Мурому',guideView()]
   case 'reader':return ['Глава '+number2(p.guideOrder)+' / '+places.length,storyView(p)]
   case 'treasure':return ['Моя находка',treasureView(stepBy(id))]
   case 'routes':return ['Маршруты',Desk.tasks()]
   case 'packs':return ['Без интернета',Desk.packPage()]
   case 'postcard':return ['Открытка',postcard()]
-  case 'skipCheck':return ['Подсказка',`<h2>Открыть разгадку?</h2><p>Вы сможете продолжить прогулку. Задание будет отмечено как пропущенное.</p>${btn('skipYes','Открыть разгадку','primary','book')}${btn('back','Ещё подумаю','soft')}`]
-  case 'route':return [id==='city'?'Об аудиопрогулке':id==='free'?'О прогулке':'О квесте',['city','brief','note','free','ages'].includes(id)?Desk.sheet(id==='ages'?'city':id):routeView(r)]
+  case 'skipCheck':return ['Подсказка',`<h2>Открыть разгадку?</h2><p>Вы сможете продолжить квест-маршрут. Задание будет отмечено как пропущенное.</p>${btn('skipYes','Открыть разгадку','primary','book')}${btn('back','Ещё подумаю','soft')}`]
+  case 'route':return ['О квест-маршруте',Desk.sheet(id==='ages'?'city':id)]
   case 'book':return ['Места и поиск',book()]
   case 'place':return ['История места',placeView(p)]
   case 'note':return ['Личная заметка',noteView(p)]
   case 'journal':return ['Дневник',journal()]
-  case 'timeline':return ['Записка из прошлого',timeline()]
-  case 'task':return ['Записка из прошлого',taskView(stepBy(id))]
-  case 'result':return ['Записка из прошлого',resultView(stepBy(id))]
+  case 'timeline':return [Quests.title(),timeline()]
+  case 'task':return [Quests.title(),taskView(stepBy(id))]
+  case 'result':return [Quests.title(),resultView(stepBy(id))]
   case 'past':return ['Открытые главы',`<h2>${p.name}</h2>${steps.filter(t=>t.anchor===id&&s.answers[t.stopId]).map(t=>row('result:'+t.stopId,'check',t.title)).join('')}${row('place:'+id,'book','История места')}`]
-  case 'waypoint':return ['Остановка',`<div class="place-title">${emblem(p)}<h2>${p.name}</h2></div><p>${txt(p.location)}</p><p data-distance="${p.id}"></p>${Visit.route(p)}${p.warning?tip(txt(p.warning)):''}${Visit.photo(p.id,true)}<p>Расстояние указано по прямой. Сверяйтесь с указателями и переходами. Если GPS неточен, нажмите «Открыть задание».</p>${Visit.report(p.name,'Записка из прошлого')}${sources(p)}<div class="sticky24">${btn('task','Открыть задание','primary','openStage')}</div>`]
+  case 'waypoint':return ['Остановка',`<div class="place-title">${emblem(p)}<h2>${p.name}</h2></div><p>${txt(p.location)}</p><p data-distance="${p.id}"></p>${Visit.route(p)}${p.warning?tip(txt(p.warning)):''}${Visit.photo(p.id,true)}<p>Расстояние указано по прямой. Сверяйтесь с указателями и переходами. Если GPS неточен, нажмите «Открыть задание».</p>${Visit.report(p.name,Quests.title())}${sources(p)}<div class="sticky24">${btn('task','Открыть задание','primary','openStage')}</div>`]
   case 'recordings':return ['Мои записи',LocalClips.page(id)]
   case 'removeClip':return ['Мои записи',`<h2>Отключить запись?</h2><p>Копия и её расшифровка исчезнут из путеводителя. Сам файл на телефоне останется.</p>${btn('eraseClip:'+id,'Удалить копию','danger')}${btn('back','Отмена','plain')}`]
   case 'settings':return ['О путеводителе',settings()]
   case 'gps':return ['Геолокация',['city','brief'].includes(id)?Desk.statement(id):gpsView(id)]
   case 'end':return ['Финал',finishView()]
-  case 'replay':return ['Начать сначала',`<h2>Повторить квест?</h2><p>Ответы текущего прохождения сотрутся. Заметки, открытые места и полученная награда останутся.</p>${btn('confirmReplay','Начать заново','primary','repeat')}${btn('back','Отмена','plain')}`]
+  case 'replay':return ['Начать сначала',`<h2>Повторить квест «${Prep.titles[id||Quests.current()]}»?</h2><p>Ответы текущего прохождения сотрутся. Заметки, открытые места и полученная награда останутся.</p>${btn('confirmReplay'+(id?':'+id:''),'Начать заново','primary','repeat')}${btn('back','Отмена','plain')}`]
   case 'delete':return ['Заметки',`<h2>Удалить заметки карты?</h2><p>Заметки к аудиогиду и короткому квесту сохранятся. Отменить удаление нельзя. Перед удалением можно сохранить копию.</p>${btn('export','Скачать копию','soft','save')}${btn('confirmDelete','Удалить заметки','danger')}${btn('back','Отмена','plain')}`]
  }
 }
-function routeView(r){
- return `${cover(r.scene,Desk.eraName(r.routeId)+' · В подготовке',r.title,routeMeta(r))}
- <p>${r.summary}</p><p class="start">${icon('pin')}<b>Старт · ${r.start}</b></p>
- ${row('related:'+r.routeId,'book','Места из этой истории','Что уже можно посмотреть')}
- ${tip(r.info)}<p class="smallprint">Приложение ${r.ref} · ${r.pages} стр. · Доступно только описание. Время указано без переходов.</p>`
-}
 function sources(o){
+ if(o.guideRef)return `<details><summary>Источники и привязка</summary><p>«Муром сквозь века» · глава ${o.guideRef}. Метка указывает ориентир. Подход на месте не проверен.</p>${o.source?.startsWith('https://')?link(o.source,'Источник координат'):txt(o.source)}</details>`
+ if(o.ref)return `<details><summary>Источники и привязка</summary>
+  <p>«Тропы Мурома» · приложение ${o.ref}, с. ${o.pages}. Задание ${o.order}, таблица на с. ${o.tablePage}.</p>
+  <p>В сценарии — ${txt(o.place)}. Ориентир на карте — ${txt(byId[o.anchor].name)}. Сцену можно пройти прямо на экране.</p>
+  <p>Запись из аудиогида «Муром сквозь века» · ${txt(o.recordingTitle)}. Реплики и улики относятся к сюжету квеста.</p></details>`
  return `<details><summary>Источники и привязка</summary><p>«Тропы Мурома» · ${o.citation?'Приложения '+o.citation:'Приложение А, с. '+o.pages}</p>
  ${(o.sources||[]).map(k=>link(source[k][1],source[k][0])).join('')}
  ${o.osm?`<p>${o.lat.toFixed(6)}, ${o.lon.toFixed(6)} · ${o.coordinateStatus==='map-node'?'точка':'внутри контура'} на карте. Точность на месте не измерялась.</p>${link('https://www.openstreetmap.org/'+o.osm,'OpenStreetMap · '+o.osm)}`:''}</details>`
@@ -326,7 +321,7 @@ function sources(o){
 function book(){
  const options=(arr,val)=>arr.map(([k,t])=>`<option value="${escapeHTML(k)}" ${val===k?'selected':''}>${escapeHTML(t)}</option>`).join('')
  return `<h1>${running()?'Открытые места':'Места Мурома'}</h1>
- ${running()?'<p class="smallprint">В поиске только ваша часть тропы. Для всех мест можно перейти в свободную прогулку.</p>'+btn('free','Свободная прогулка','soft','walk'):''}
+ ${running()?'<p class="smallprint">В поиске только ваша часть тропы. Чтобы увидеть все места, выберите свободный квест-маршрут.</p>'+btn('free','Свободный квест-маршрут','soft','walk'):''}
  <label class="search">${icon('search')}<input type="search" id="query" placeholder="Место, улица или имя" aria-label="Поиск мест" value="${escapeHTML(q)}"></label>
  <div class="filters"><label><select aria-label="Эпоха" id="era"><option value="">Все эпохи</option>${options([...new Set(places.map(p=>p.era))].map(x=>[x,x]),era)}</select>${icon('down')}</label>
  <label><select aria-label="Маршрут" id="filter"><option value="">Все маршруты</option>${options(routes.map(r=>[r.routeId,r.title]),filter)}</select>${icon('down')}</label></div>
@@ -364,7 +359,7 @@ function placeView(p){
  ${nearby.length?'<h3>Рядом на карте</h3>':''}${nearby.map(v=>placeRow(v,null,fmt(Core.distance(v,p))+' от этого места')).join('')}`
 }
 function noteView(p){
- return `<h2>${p?p.name:'Впечатления от прогулки'}</h2><p class="muted">${demo?'Демо · заметка исчезнет при выходе.':'Сохраняется автоматически в этом браузере.'}</p>
+ return `<h2>${p?p.name:'Впечатления от квест-маршрута'}</h2><p class="muted">${demo?'Демо · заметка исчезнет при выходе.':'Сохраняется автоматически в этом браузере.'}</p>
  <textarea id="writing" maxlength="8000" aria-label="Текст заметки" placeholder="Что хочется запомнить?">${escapeHTML(s.notes[p?.id||'general']||'')}</textarea>
  <small id="saved" role="status"></small>${btn('back','Готово','primary','check')}<p class="smallprint">Чтобы удалить эту заметку, очистите поле. Все заметки можно скачать в дневнике.</p>`
 }
@@ -376,7 +371,7 @@ function bindNote(id){
  }
 }
 function exportNotes(){
- const notes=Object.entries(s.notes).map(([id,text])=>({id,place:byId[id]?.name||'Впечатления от прогулки',text}))
+ const notes=Object.entries(s.notes).map(([id,text])=>({id,place:byId[id]?.name||'Впечатления от квест-маршрута',text}))
  const b=new Blob([JSON.stringify({app:'Тропы Мурома',notes:notes.concat(Desk.notes())},null,2)],{type:'application/json;charset=utf-8'})
  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='Tropy-notes.json'
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
@@ -386,8 +381,8 @@ function journal(){
  const empty=journalTab==='stars'?'Нажмите на закладку в карточке места, чтобы сохранить его здесь.':'Откройте место на карте или в списке. Здесь появится его история.'
  return `<h1>Полевой дневник</h1>
  ${demo?tip('Это учебное прохождение. При выходе из демо вернётся ваш основной дневник.'):''}
- <div class="award ${s.badge?'won':''}">${seal(s.badge?"award":"compass")}<div>${eyebrow(s.badge?'Получена награда':'Мои открытия')}<h3>${s.badge?'Знаток летописей':'Открыто мест · '+s.opened.length+' из '+places.length}</h3><small>${s.badge?'Открыто мест · '+s.opened.length+' из '+places.length:'Завершите квест, чтобы получить знак.'}</small></div></div>
- ${s.started?row(s.finished?'end':'timeline','routes','Записка из прошлого',count()+' из '+steps.length+' заданий'):''}
+ <div class="award ${s.badge?'won':''}">${seal(s.badge?"award":"compass")}<div>${eyebrow(s.badge?'Получена награда':'Мои открытия')}<h3>${s.badge?Quests.award():'Открыто мест · '+s.opened.length+' из '+places.length}</h3><small>${s.badge?'Открыто мест · '+s.opened.length+' из '+places.length:'Завершите квест, чтобы получить знак.'}</small></div></div>
+ ${Quests.journalRows()}
  <div class="seg">${[['finds','Находки'],['stars','Избранное'],['notes','Заметки']].map(([id,t])=>btn('jtab:'+id,t,'small '+(journalTab===id?'sel':''))).join('')}</div>
  ${Desk.diaryAdd()}
  ${journalTab==='finds'?trophyShelf()+fieldPages():''}
@@ -402,9 +397,9 @@ function fieldPages(){
 }
 function timeline(){
  const t=stepBy(s.inspect)||step()
- return `${cover("letter","Записка из прошлого",count()+" из "+steps.length+" заданий","11 остановок","stage-cover")}
+ return `${cover(routeBy(Quests.current()).scene,Quests.title(),count()+' из '+Quests.ofTotal(Quests.current()),Quests.captionNow(),'stage-cover')}
  ${s.finished?btn('end','Итоги квеста','primary','award'):btn('resume','Продолжить квест','primary','routes')}
- ${running()?btn('free','Свободная прогулка','plain','walk'):''}
+ ${running()?btn('free','Свободный квест-маршрут','plain','walk'):''}
  <p class="smallprint">Виден только пройденный путь и одна цель. Пунктир показывает порядок открытий. Новая цель появится после разгадки.</p>
  ${steps.filter(v=>s.answers[v.stopId]||v===t).map(v=>{
  const done=s.answers[v.stopId],now=t===v
@@ -417,7 +412,7 @@ function taskView(t){
  if(a.kind==='choice')controls=a.choices.map((o,i)=>`<button data-act="answer:${i}" class="option"><span>${String.fromCharCode(1040+i)}</span>${escapeHTML(o)}</button>`).join('')
  else if(a.kind==='text')controls=`<form id="answerForm"><input id="answer" type="text" autocomplete="off" aria-label="Ответ" placeholder="Ваш ответ" value="${escapeHTML(draft||'')}" required maxlength="200"><button class="primary">Проверить</button></form>`
  else controls=`<form id="answerForm">${t.pairs.map((k,j)=>`<label class="pair">${escapeHTML(k)}<select required><option value="">Выберите</option>${t.variants.map((v,i)=>`<option value="${i}" ${String(i)===draft?.[j]?'selected':''}>${escapeHTML(v)}</option>`).join('')}</select></label>`).join('')}<button class="primary">Проверить пары</button></form>`
- const clue=t.clue?`<details class="clue" ${t.order===6||t.order===2?'open':''}><summary>${t.clueTitle||'Путевая заметка'}</summary><blockquote>${txt(t.clue)}</blockquote></details>`:''
+ const clue=t.clue?`<details class="clue" ${t.ref||t.order===6||t.order===2?'open':''}><summary>${t.clueTitle||'Путевая заметка'}</summary><blockquote>${txt(t.clue)}</blockquote></details>`:''
  const reveal=t.reveal?`<section class="reveal">${btn('reveal','Проявить чернила','soft','sun')}<blockquote hidden>${txt(t.clue)}</blockquote></section>`:clue
  return `${audioBox(t)}${Stage.narrative(t.excerpt)}
  <h3 class="question prompt29">${txt(a.question)}</h3>
@@ -427,7 +422,7 @@ function taskView(t){
  <div role="status" id="feedback"></div>
  <div class="actions">${btn('hint','Подсказка','plain','hint')}${btn('skip','Пропустить','plain')}</div>
  <div id="help" ${s.hints[t.stopId]?'':'hidden'}>${tip(txt(a.hint))}</div>
- ${Visit.report(t.title,'Записка из прошлого · '+p.name)}`
+ ${Visit.report(t.title,Quests.title()+' · '+p.name)}`
 }
 function bindTask(){
  const f=$('#answerForm');if(!f)return
@@ -439,7 +434,7 @@ function answer(value,skip=false){
  const t=step()
  if(!t||screen!=='task:'+t.stopId)return
  if(!skip&&!Core.check(t.task,value)){
-  const hint=t.task.kind==='text'&&!/[a-zа-яё]/i.test(value)?'Введите ответ буквами.':t.task.kind==='match'?'Некоторые пары не совпали с описью.':'Пока не сходится. Попробуйте ещё раз.'
+  const hint=t.task.kind==='text'&&!/[a-zа-яё]/i.test(value)?'Введите ответ буквами.':t.task.kind==='match'?'Проверьте выделенные пары.':'Пока не сходится. Попробуйте ещё раз.'
   $('#feedback').innerHTML=tip(hint,'warn')
   if(t.task.kind==='choice')$$('.option')[Number(value)]?.classList.add('wrong')
   if(t.task.kind==='match')$$('.pair select').forEach((el,i)=>el.classList.toggle('wrong',String(t.task.key[i])!==el.value))
@@ -456,10 +451,10 @@ function resultView(t){
  <div class="answer-key">${icon(ok?'check':'book')}<span>${txt(right)}</span></div>
  ${ok&&t.treasure?arrivalReward(t):''}
  <h3>Разгадка и контекст</h3><p>${txt(t.solution)}</p>
- ${current?btn('advance',demo&&t.order===3?'Завершить демо':next?(next.anchor===t.anchor?'Следующее задание':'Дальше · '+byId[next.anchor].short):'Завершить расследование','primary','flag'):btn('back','Вернуться','soft')}
+ ${current?btn('advance',demo&&t.order===3?'Завершить демо':next?(next.anchor===t.anchor?'Следующее задание':'Дальше · '+byId[next.anchor].short):'Завершить квест','primary','flag'):btn('back','Вернуться','soft')}
  ${row('place:'+t.anchor,'book',byId[t.anchor].name,byId[t.anchor].media.audio?'Слушать об этом месте и смотреть фотографии':'История и источники')}
  <details><summary>Прочитать задание</summary><p>${txt(t.excerpt)}</p>${t.clue?`<blockquote>${txt(t.clue)}</blockquote>`:''}${t.image?`<img src="${asset(t.image)}" alt="${escapeHTML(t.alt)}">`:''}<p class="prompt29">${txt(t.task.question)}</p></details>
- ${audioBox(t)}${Visit.report(t.title,'Записка из прошлого · '+byId[t.anchor].name)}${sources(t)}`
+ ${audioBox(t)}${Visit.report(t.title,Quests.title()+' · '+byId[t.anchor].name)}${sources(t)}`
 }
 function openTask(){
  const t=target()
@@ -485,8 +480,8 @@ function advance(){
 }
 function finishView(){
  const ok=steps.filter(t=>s.answers[t.stopId]==='ok').length
- return `<div class="prize">${seal("award")}</div>${eyebrow(demo?'Демо · финал':'Награда за маршрут')}<h1>Знаток летописей</h1>
- <p>«Записка из прошлого» завершена. Вы сопоставили две версии судьбы Глеба. Летописный рассказ и догадка исследователя по-разному отвечают на вопрос о виновнике. Что убедило вас?</p>
+ return `<div class="prize">${seal("award")}</div>${eyebrow(demo?'Демо · финал':'Награда за маршрут')}<h1>${Quests.award()}</h1>
+ <p>${routeBy(Quests.current()).finish||'«Записка из прошлого» завершена. Вы сопоставили две версии судьбы Глеба. Летописный рассказ и догадка исследователя по-разному отвечают на вопрос о виновнике. Что убедило вас?'}</p>
  <div class="award"><div><h3>${ok} из ${steps.length} разгадано</h3><small>Пропущено · ${steps.length-ok} &nbsp; Подсказок · ${Object.keys(s.hints).length}</small></div></div>
  ${btn('myRoute','Вся тропа на карте','primary','map')}${btn('postcard','Открытка с маршрутом','soft','award')}
  ${btn('note:general','Записать свою версию','soft','note')}${btn('tab:journal','Мой дневник','soft','journal')}
@@ -531,8 +526,8 @@ function settings(){
  <p>Числа со знаком «+» объединяют места. В квесте оранжевая метка отмечает текущую остановку, а галочки — пройденные. Пунктир показывает порядок открытий. Следующая цель появляется после разгадки.</p>
  ${tip('Дорожки на карте взяты из OpenStreetMap. Путь между заданиями ещё не проверен. Переходите дороги только по разрешённым переходам. Закрытые участки и неудобные спуски можно пропустить.')}
  <h3>Без сети</h3><p id="offline"></p><p>В полной версии на iPhone откройте ссылку в Safari и выберите «Поделиться» → «На экран Домой». На Android в меню Chrome выберите установку или добавление на главный экран.</p>
- <h3>Материалы</h3><p>Пять авторских приложений «Тропы Мурома». В квестах звучат фрагменты аудиопрогулки «Муром сквозь века». Сцены из авторского сценария можно прочитать под плеером. В карточках приведены источники. Обложки и рисунки созданы для игры. Они не изображают точный вид памятников. В аудиогиде использованы оригинальные записи, снимки и тексты «Троп Мурома». Для работы без сети скачайте материалы заранее.</p>
- <p>Карта центра и привязки — ${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}, ${link('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')}. Геозоны 35–45 м пока не проверены на месте. Логотип — из брендбука. Kurale и Manrope · SIL OFL.</p><small class="release24">Тропы Мурома · 2.9</small>`
+ <h3>Материалы</h3><p>Пять авторских приложений «Тропы Мурома». В квестах звучат записи из аудиогида «Муром сквозь века». Сцены из авторского сценария можно прочитать под плеером. В карточках приведены источники. Обложки и рисунки созданы для игры. Они не изображают точный вид памятников. В аудиогиде использованы оригинальные записи, снимки и тексты «Троп Мурома». Для работы без сети скачайте материалы заранее.</p>
+ <p>Карта центра и привязки — ${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}, ${link('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')}. Геозоны 35–45 м пока не проверены на месте. Логотип — из брендбука. Kurale и Manrope · SIL OFL.</p><small class="release24">Тропы Мурома · 3.0</small>`
 }
 function dismiss(){pending=null;$('#arrival').innerHTML=''}
 function stopGPS(state='off'){
@@ -603,12 +598,12 @@ function focusTarget(){
  bindGoal()
 }
 function newQuest(){
- Desk.end();Desk.rememberTrip('note')
+ Desk.end();Desk.rememberTrip(Quests.current())
  releasePlayer(true);overview=false;s.view='';s.said={}
  walkMode=false;selected='';Core.replay(s);save();mini=false;dismiss();seen.clear();toMap();bindGoal()
 }
 function startDemo(){
- releasePlayer(true);stopGPS();demo=true;s={...Core.fresh(),night:s.night,enlarged:s.enlarged};newQuest()
+ releasePlayer(true);stopGPS();demo=true;steps=Quests.list('note');s={...Core.fresh(),night:s.night,enlarged:s.enlarged};newQuest()
  fakeFix(false,true)
 }
 function fakeFix(weak=false,far=false){
@@ -619,7 +614,7 @@ function fakeFix(weak=false,far=false){
  bindGoal()
 }
 function exitDemo(silent=false){
- releasePlayer(true);stopGPS();demo=false;walkMode=false;s=restore();applyPreferences();mini=false;toMap(true);if(!silent)toast('Вы вернулись в свой дневник.')
+ releasePlayer(true);stopGPS();demo=false;walkMode=false;s=restore();steps=Quests.list(Quests.current());applyPreferences();mini=false;toMap(true);if(!silent)toast('Вы вернулись в свой дневник.')
 }
 function changeTab(k){
  if(k==='map'&&shell.classList.contains('storySheet'))return sizeStage(false)
@@ -671,7 +666,9 @@ function action(button){
   case 'search':changeTab('book');$('#query').focus();return
   case 'settings':case 'timeline':case 'replay':case 'delete':case 'end':return openPanel(a)
   case 'mode':return changeTab('book')
-  case 'era29':case 'route':if(id==='note'&&!s.started)return Curtain.start(()=>openPanel('route:note'));return openPanel('route:'+id)
+  case 'logQuest':Quests.select(id);return openPanel(s.finished?'end':'timeline')
+  case 'again30':return openPanel('replay:'+id)
+  case 'era29':case 'route':if(id==='note'&&!Quests.state('note').started)return Curtain.start(()=>openPanel('route:note'));return openPanel('route:'+id)
   case 'gps':if(id==='start'&&watch!==null)return newQuest();return openPanel(button.dataset.act)
   case 'note':case 'result':return openPanel(button.dataset.act)
   case 'waypoint':return openPanel('waypoint:'+id)
@@ -687,7 +684,14 @@ function action(button){
   case 'free':overview=false;return goWalk()
   case 'walkEnd':if(hasQuest())return resumeQuest();return changeTab('routes')
   case 'manual':if(!demo)stopGPS();newQuest();if(demo)fakeFix(false,true);return openTask()
-  case 'confirmReplay':return Curtain.start(()=>{newQuest();if(demo)fakeFix(false,true);if(watch===null||demo)openTask()})
+  case 'confirmReplay':{
+   if(id)Quests.select(id)
+   const restart=()=>{
+    for(const t of steps)delete s.tracks[t.stopId]
+    newQuest();if(demo)fakeFix(false,true);if(watch===null||demo)openTask()
+   }
+   return Quests.current()==='note'?Curtain.start(restart):restart()
+  }
   case 'resume':return resumeQuest()
   case 'task':return openTask()
   case 'answer':return answer(id)
@@ -701,7 +705,7 @@ function action(button){
   case 'place':return showPlace(id)
   case 'pin':return pinClick(id)
   case 'focus':{
-   if(running()&&!steps.some(t=>t.anchor===id)){s.active=false;save();dismiss();toast('Свободная прогулка. Прогресс квеста сохранён.')}
+   if(running()&&!steps.some(t=>t.anchor===id)){s.active=false;save();dismiss();toast('Свободный квест-маршрут. Прогресс квеста сохранён.')}
    selected=id;mini=false;toMap();if(running()&&target()?.anchor===id)return bindGoal();map.focus(byId[id],Math.min(5.2,Math.max(2.4,map.scale*1.8)));return
   }
   case 'demo':return Plans.act('plan25','sample')
@@ -722,13 +726,15 @@ function action(button){
  }
 }
 async function boot(){
- const [base,walk,anchors,data,rr,st]=await Promise.all(['map.json','walk.geojson','anchors.json','places.json','routes.json','note.json'].map(get))
+ const [base,walk,anchors,data,rr,st,more]=await Promise.all(['map.json','walk.geojson','anchors.json','places.json','routes.json','note.json','quests.json'].map(get))
  places=data.places.map(p=>{
   const d=TOUR.city[mappedAudio[p.id]-1]
   return {...p,...anchors[p.id],...(d?{media:{...p.media,audio:d.src},transcript:d.text,recordingTitle:d.name,sec:d.sec}:{})}
- });source=data.sources;routes=rr;steps=st
+ });source=data.sources;routes=rr
+ Quests.install(st,more)
  byId=Object.fromEntries(places.map(p=>[p.id,p]))
  s=restore()
+ steps=Quests.list(Quests.current())
  s.night=Prep.dark(Prep.pref);s.enlarged=Prep.pref.big
  if(s.inspect&&!stepBy(s.inspect))s.inspect=null
  if(s.started&&!step()&&!s.inspect)s.finished=true
@@ -750,7 +756,7 @@ async function boot(){
  },{passive:true})
  if(!window.BUNDLE&&location.hash==='#note'){
   history.replaceState(null,'',location.pathname+location.search)
-  if(s.started){Curtain.hide();if(running())resumeQuest();else openPanel('route:note')}else Curtain.start(()=>openPanel('route:note'))
+  if(Quests.state('note').started){Curtain.hide();if(running()&&Quests.current()==='note')resumeQuest();else openPanel('route:note')}else Curtain.start(()=>openPanel('route:note'))
  }else{
   Curtain.hide()
   if(location.hash==='#walk'){history.replaceState(null,'',location.pathname+location.search);goWalk()}
@@ -766,7 +772,7 @@ async function boot(){
  window.addEventListener('pagehide',()=>{for(const audio of $$('audio'))if(!audio.paused)audio.pause();if(!demo)stopGPS()})
  window.addEventListener('pageshow',()=>{if(!demo&&gps==='off')refreshAfterFix(false)})
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pos&&!demo&&Date.now()-pos.time>30000)dropSignal()})
- window.addEventListener('offline',()=>{toast(offlineReady||window.BUNDLE?'Прогулка доступна без сети':'Нет сети. Доступны загруженные материалы.');refreshStatus()})
+ window.addEventListener('offline',()=>{toast(offlineReady||window.BUNDLE?'Квест-маршрут доступен без сети':'Нет сети. Доступны загруженные материалы.');refreshStatus()})
  window.addEventListener('online',()=>{refreshStatus();Pocket.refresh()})
  matchMedia('(min-width:840px)').addEventListener?.('change',()=>{
   if(!matchMedia('(min-width:840px)').matches&&!$('#viewSelector').hidden)format(0)

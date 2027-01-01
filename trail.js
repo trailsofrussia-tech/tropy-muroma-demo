@@ -85,7 +85,7 @@ const Trail=(()=>{
   g.fillStyle='#fffbefee';g.fillRect(64,1099,952,39)
   print('Схема открытий   ·   Карта © OpenStreetMap contributors   ·   ODbL',1126,21,'#55483b','Manrope')
   g.restore()
-  print(person.trim()||'Моя прогулка по Мурому',1241,65)
+  print(person.trim()||'Мой квест-маршрут по Мурому',1241,65)
   print(subtitle,1320,34,'#ffd289','Manrope')
   print('◆    '+history[0].short+'    →    '+history.at(-1).short+'    ◆',1402,27,'#f5e8d1','Manrope')
   return cv.toDataURL('image/png')

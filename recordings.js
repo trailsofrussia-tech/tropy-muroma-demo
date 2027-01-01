@@ -6,7 +6,7 @@ const LocalClips=(()=>{
  const key=o=>o.stopId||o.id
  const record=o=>entries.get(key(o))
  const src=o=>record(o)?.url||o.media.audio
- const item=id=>byId[id]||stepBy(id)
+ const item=id=>byId[id]||stepBy(id)||Quests.list(id?.split('-')[0]).find(t=>t.stopId===id)
  const title=o=>o.id?'Гид '+number2(o.guideOrder)+' · '+o.chapter:'Квест · этап '+number2(o.order)
  function detach(id){
   const old=entries.get(id)
@@ -46,7 +46,7 @@ const LocalClips=(()=>{
   const o=item(selectedId),local=record(o)
   const options=arr=>arr.map(x=>`<option value="${key(x)}" ${key(x)===selectedId?'selected':''}>${src(x)?'● ':''}${title(x)}</option>`).join('')
   return `<h2>Своя озвучка</h2><p>Выберите готовую аудиозапись с устройства. Её услышите только вы, файл остаётся в этом браузере.</p>
-   <label class="picker">Глава или этап<select id="clipSelect"><optgroup label="Гид">${options(scenes())}</optgroup><optgroup label="Записка из прошлого">${options(steps.filter(readyStep))}</optgroup></select></label>
+   <label class="picker">Глава или этап<select id="clipSelect"><optgroup label="Гид">${options(scenes())}</optgroup><optgroup label="${Quests.title()}">${options(steps.filter(readyStep))}</optgroup></select></label>
    ${local?`<div class="mynote">${escapeHTML(local.name)}<small>${local.persistent?'Сохранено в этом браузере':'До закрытия или обновления страницы'}</small></div>${audioBox(o,true)}
    ${o.id?btn('read:'+o.id,'Открыть главу','primary','book'):target()===o?btn('task','К заданию','primary','book'):''}
    ${btn('removeClip:'+key(o),'Удалить местную копию','plain red')}`:`
