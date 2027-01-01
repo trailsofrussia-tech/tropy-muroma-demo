@@ -1,19 +1,16 @@
 
-#listen24{border:0;position:absolute;inset:0 auto auto 0;width:100%;height:calc(100% - var(--nav));z-index:18;background:var(--paper)}
-#shell nav{position:relative;z-index:20;gap:0;justify-content:center;isolation:isolate}
-#shell nav button{flex:1;max-width:210px;font-size:13px}
-#shell.listening24 nav{position:absolute;inset:auto 0 0;width:100%;grid-row:auto;grid-column:auto;height:var(--nav)}
+#listen24{border:0;position:absolute;inset:0 auto auto 0;width:100%;height:calc(100% - var(--safe));z-index:18;background:var(--paper)}
 #shell.listening24 #dock{visibility:hidden}
-#playing24{position:absolute;bottom:var(--nav);left:0;z-index:11;background:#242039;color:#fff4d8;width:var(--col,100%);height:57px;display:flex;align-items:center;padding:3px 8px 3px 16px;gap:4px}
+#playing24{position:absolute;bottom:var(--safe);left:0;z-index:11;background:#242039;color:#fff4d8;width:var(--col,100%);height:57px;display:flex;align-items:center;padding:3px 8px 3px 16px;gap:4px}
 #playing24 .round{color:#fff3dc}
 #playing24 [data-act="playSound"]{background:#ffbf56;color:#261f3a;border-radius:50%}
 #playing24 svg{width:19px}
 #playing24 .tuneName{flex:1;min-width:0;text-align:left;justify-content:flex-start;gap:10px;font-size:14px}
 .tuneName span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #playing24 small{color:#ffcb83;font-size:12px}
-#shell.hasTune24 #panel{bottom:calc(var(--nav) + 57px)}
+#shell.hasTune24 #panel{bottom:calc(var(--safe) + 57px)}
 #shell.hasTune24 #dock{margin-bottom:57px}
-#shell.hasTune24 #snack{bottom:calc(var(--nav) + 66px)}
+#shell.hasTune24 #snack{bottom:calc(var(--safe) + 66px)}
 #brand img+img{width:clamp(140px,44cqw,180px)}
 #shell .pill{gap:5px;font-weight:720;min-height:44px;font-size:clamp(12.5px,3.38cqw,14px);padding:8px 11px}
 #shell .top-tools{max-width:calc(100% - 74px)}
@@ -164,7 +161,6 @@
  .pick24{margin-bottom:15px}
 }
 html.embedded24{--nav:0px;--bt:0px}
-.embedded24 #foot{display:none}
 .embedded24 #atlasPane #mapDetail:has(.destination){max-height:44dvh}
 .embedded24 .destination .primary,.embedded24 .destination .secondary{position:sticky;bottom:0}
 .embedded24 .destination p{margin-bottom:0}

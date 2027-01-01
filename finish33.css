@@ -83,12 +83,10 @@ body:has(#atlasPane.split32[open]) #root .stageBar29 .signature33{display:none}
 @container(max-width:839px) and (orientation:portrait){
  #shell:not(.storySheet) #atlas{grid-row:1/3;grid-column:1;--float33:61px}
  #shell:not(.storySheet) #dock{grid-area:3/1}
- #shell:not(.storySheet) nav{grid-area:4/1}
 }
 @container(max-width:839px) and (min-height:526px){
  #shell:not(.storySheet) #atlas{grid-row:1/3;grid-column:1;--float33:61px}
  #shell:not(.storySheet) #dock{grid-area:3/1}
- #shell:not(.storySheet) nav{grid-area:4/1}
 }
 @container(min-width:840px){
  #shell.storySheet.split32 .credits{bottom:10px}
@@ -96,7 +94,7 @@ body:has(#atlasPane.split32[open]) #root .stageBar29 .signature33{display:none}
  #shell:not(.storySheet) #atlas #compass{top:16px}
  #shell.storySheet.split32 #atlas{height:100%;margin-left:var(--col)}
  #shell.storySheet.split32>header{margin-left:var(--col)}
- #shell.storySheet.split32 #panel{top:0;height:calc(100% - var(--nav) - var(--lift29))}
+ #shell.storySheet.split32 #panel{top:0;height:calc(100% - var(--safe) - var(--lift29))}
  #shell.storySheet.split32 #panel>.panelbar{padding:8px 12px}
  #shell.storySheet.split32 #panel:has(>.next32)>.next32{right:var(--gutter)}
 }

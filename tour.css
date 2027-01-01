@@ -1,7 +1,7 @@
 @font-face{font-family:Kurale;src:url(kurale.woff2);font-display:swap}
 @font-face{font-family:Manrope;src:url(latin.woff2);font-weight:200 800;font-display:swap}
 @font-face{font-family:Manrope;src:url(cyrillic.woff2);font-weight:200 800;font-display:swap;unicode-range:U+0400-052F,U+2116}
-:root{--ink:#221e37;--v:#4c489e;--violet:#5b55b9;--orange:#ffab3d;--paper:#fdf8ee;--muted:#6d625a;--hair:#dfd3bf;--wash:#ede9f7;--bt:env(safe-area-inset-bottom,0px);--top:env(safe-area-inset-top,0px);--nav:calc(65px + var(--bt));--title:Kurale,Georgia,serif;--wrap:620px;--pad:clamp(16px,5vw,27px);--depth:0 6px 22px #40321417}
+:root{--ink:#221e37;--v:#4c489e;--violet:#5b55b9;--orange:#ffab3d;--paper:#fdf8ee;--muted:#6d625a;--hair:#dfd3bf;--wash:#ede9f7;--bt:env(safe-area-inset-bottom,0px);--top:env(safe-area-inset-top,0px);--nav:0px;--title:Kurale,Georgia,serif;--wrap:620px;--pad:clamp(16px,5vw,27px);--depth:0 6px 22px #40321417}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html{background:#242038;color:var(--ink);font:16px/1.53 Manrope,-apple-system,BlinkMacSystemFont,Arial,sans-serif;-webkit-text-size-adjust:100%;scroll-padding-top:calc(64px + var(--top));scroll-padding-bottom:calc(var(--nav) + 18px);overscroll-behavior-y:none}
@@ -143,11 +143,7 @@ figcaption{font-size:13px;margin-top:4px;color:#625449;line-height:1.45}
 .answer h3{margin:0 0 6px;color:#2f6649}.answer p{margin:11px 0}
 .skip,.flat{width:100%}
 textarea{background:#fffdf7;border-radius:13px;resize:vertical;display:block;padding:13px;width:100%;border:1px solid #cfc0aa;margin:8px 0 12px;line-height:1.52}
-#foot,#mini{position:fixed;left:50%;transform:translateX(-50%);width:min(100%,var(--wrap));bottom:0;background:#fffaf1ee;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid #d7cdb5;z-index:10;display:flex}
-#foot{height:var(--nav);padding-bottom:var(--bt)}
-#foot button{flex:1;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:#686170}
-#foot button.current{color:var(--v)}
-#foot button.current:before{content:'';position:absolute;top:-1px;width:39px;height:3px;background:var(--violet);border-radius:88px}
+#mini{position:fixed;left:50%;transform:translateX(-50%);width:min(100%,var(--wrap));bottom:0;background:#fffaf1ee;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid #d7cdb5;z-index:10;display:flex}
 #mini{bottom:var(--nav);background:#26213d;color:white;align-items:center;gap:5px;padding:9px 10px 9px var(--pad)}
 .miniTitle{flex:1;text-align:left;justify-content:flex-start;font-size:14px}
 .miniTitle span{max-width:70%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}

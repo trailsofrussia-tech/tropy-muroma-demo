@@ -14,10 +14,10 @@
 <link rel="icon" href="mark.png">
 <link rel="preload" as="image" href="seal27.svg">
 <link rel="preload" as="image" href="title27.svg">
-<link rel="stylesheet" href="styles.css?v=33">
-<link rel="stylesheet" href="trail.css?v=33"><link rel="stylesheet" href="visit.css?v=33">
-<link rel="stylesheet" href="prepare.css?v=33">
-<link rel="stylesheet" href="stage.css?v=33"><link rel="stylesheet" href="finish33.css?v=33">
+<link rel="stylesheet" href="styles.css?v=34">
+<link rel="stylesheet" href="trail.css?v=34"><link rel="stylesheet" href="visit.css?v=34">
+<link rel="stylesheet" href="prepare.css?v=34">
+<link rel="stylesheet" href="stage.css?v=34"><link rel="stylesheet" href="finish33.css?v=34"><link rel="stylesheet" href="menu34.css?v=34">
 <link rel="stylesheet" href="opening27.css">
 </head>
 <body>
@@ -33,7 +33,7 @@
 <header>
 <button id="brand" class="signature33" data-act="home" aria-label="Тропы Мурома · На главную"><span class="crest33" aria-hidden="true"></span><span class="word33" aria-hidden="true"></span></button>
 
-<button class="round" data-act="settings" aria-label="Меню и настройки" data-icon="menu"></button>
+<button class="round menuOpen34" aria-haspopup="dialog" aria-controls="menu34" data-act="settings" aria-label="Меню и настройки" data-icon="menu"></button>
 </header>
 <main id="atlas" aria-label="Карта Мурома">
  <canvas id="ground" aria-hidden="true"></canvas>
@@ -54,7 +54,17 @@
 </main>
 <aside id="dock" aria-label="Квест-маршрут"><div class="loading">Открываем карту Мурома…</div></aside>
 <iframe id="listen24" hidden title="Главы и задания" allow="geolocation 'self'; autoplay 'self'"></iframe>
-<aside id="playing24" hidden aria-label="Мини-плеер аудиогида"></aside><aside id="miniAudio"  hidden aria-label="Мини-плеер"></aside><nav aria-label="Основное меню"></nav>
+<aside id="playing24" hidden aria-label="Мини-плеер аудиогида"></aside><aside id="miniAudio"  hidden aria-label="Мини-плеер"></aside>
+<dialog id="menu34" aria-labelledby="menuTitle34">
+ <div class="menuCard34">
+  <div class="menuBar34">
+   <h2 tabindex="-1" autofocus id="menuTitle34">Меню</h2>
+   <button class="round" data-act="dismiss34" aria-label="Закрыть меню" data-icon="close"></button>
+  </div>
+  <nav aria-label="Основное меню" id="sections34"></nav>
+  <div class="options34"></div>
+ </div>
+</dialog>
 <section id="panel" hidden></section>
 <div id="snack" role="status" aria-live="polite"></div>
 </div>
@@ -77,23 +87,23 @@
  <button data-act="format:0">Во весь экран</button>
 </div>
 <noscript>Для работы карты включите JavaScript.</noscript>
-<script src="icons.js?v=33"></script>
-<script type="application/x-tropy" data-site="core.js?v=33"></script>
-<script type="application/x-tropy" data-site="nav32.js?v=33"></script>
-<script type="application/x-tropy" data-site="map.js?v=33"></script>
-<script type="application/x-tropy" data-site="trail.js?v=33"></script>
-<script type="application/x-tropy" data-site="recordings.js?v=33"></script>
-<script type="application/x-tropy" data-site="stage.js?v=33"></script>
-<script type="application/x-tropy" data-site="guide.js?v=33"></script>
-<script type="application/x-tropy" data-site="journey.js?v=33"></script>
-<script type="application/x-tropy" data-site="tour-data.js?v=33"></script>
-<script type="application/x-tropy" data-site="visit.js?v=33"></script>
-<script type="application/x-tropy" data-site="media.js?v=33"></script>
-<script type="application/x-tropy" data-site="pack.js?v=33"></script>
-<script type="application/x-tropy" data-site="quests.js?v=33"></script>
-<script type="application/x-tropy" data-site="frame24.js?v=33"></script>
-<script type="application/x-tropy" data-site="plans.js?v=33"></script>
-<script type="application/x-tropy" data-site="app.js?v=33"></script>
-<script src="parts.js?v=33"></script>
-<script src="prepare.js?v=33"></script>
+<script src="icons.js?v=34"></script>
+<script type="application/x-tropy" data-site="core.js?v=34"></script>
+<script type="application/x-tropy" data-site="nav32.js?v=34"></script>
+<script type="application/x-tropy" data-site="map.js?v=34"></script>
+<script type="application/x-tropy" data-site="trail.js?v=34"></script>
+<script type="application/x-tropy" data-site="recordings.js?v=34"></script>
+<script type="application/x-tropy" data-site="stage.js?v=34"></script>
+<script type="application/x-tropy" data-site="guide.js?v=34"></script>
+<script type="application/x-tropy" data-site="journey.js?v=34"></script>
+<script type="application/x-tropy" data-site="tour-data.js?v=34"></script>
+<script type="application/x-tropy" data-site="visit.js?v=34"></script>
+<script type="application/x-tropy" data-site="media.js?v=34"></script>
+<script type="application/x-tropy" data-site="pack.js?v=34"></script>
+<script type="application/x-tropy" data-site="quests.js?v=34"></script>
+<script type="application/x-tropy" data-site="frame24.js?v=34"></script>
+<script type="application/x-tropy" data-site="plans.js?v=34"></script>
+<script type="application/x-tropy" data-site="app.js?v=34"></script>
+<script src="parts.js?v=34"></script>
+<script src="prepare.js?v=34"></script>
 </body></html>

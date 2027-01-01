@@ -1,5 +1,5 @@
 'use strict'
-// A single shell owns the tab bar. The listening document stays mounted during navigation.
+// A single shell owns the navigation menu. The listening document stays mounted during navigation.
 const Desk=(()=>{
  const frame=document.getElementById('listen24'),bar=document.getElementById('playing24')
  const pages={
@@ -261,7 +261,7 @@ const Desk=(()=>{
     if(!ready){if(pending)toast('Не удалось открыть экскурсию. Проверьте сеть и повторите.');frame.removeAttribute('src');return}
     if(pending){const p=pending;pending=null;open(...p)}
    },{once:true})
-   frame.src='listen.html?frame=24&v=33'
+   frame.src='listen.html?frame=24&v=34'
   }
  }
  function switchTab(k){
@@ -296,6 +296,7 @@ const Desk=(()=>{
  }
  function act(a,id){
   switch(a){
+   case 'guideMap34':api()?.map();break
    case 'trip':open(id);break
    case 'locTrip':open(id,true);break
    case 'listen':
@@ -319,7 +320,7 @@ const Desk=(()=>{
   get quiet(){return !!Prep.pref.quiet},get less(){return Prep.limited(Prep.pref)},get homeMode(){return Prep.pref.where==='home'},
   audioPref:v=>Prep.sound(v),setLarge:b=>{s.enlarged=b;save();Prep.update({big:b});applyPreferences()},
   stopAt:(id,n)=>Plans.stopAt(id,n),finishPart:(id,gps)=>Plans.finish(id,gps),
-  title:()=>titlePage(),go:k=>changeTab(k),stopAudio:()=>api()?.stop(),pauseAudio:()=>api()?.pause(),pref:()=>api()?.style(!!s.night,!!s.enlarged),
+  title:()=>titlePage(),menu:button=>showMenu34(button),go:k=>changeTab(k),stopAudio:()=>api()?.stop(),pauseAudio:()=>api()?.pause(),pref:()=>api()?.style(!!s.night,!!s.enlarged),
   get active(){return active},get preview(){return preview}}
 })()
 window.MuromDesk=Desk

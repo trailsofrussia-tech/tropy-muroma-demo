@@ -5,6 +5,7 @@ const Stage=(()=>{
  const clock=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')
  const quiet=()=>document.documentElement.classList.contains('less25')||matchMedia('(prefers-reduced-motion: reduce)').matches
  const mapLabel='<span><span class="long33">Открыть карту</span><span class="short33">Карта</span></span>'
+ const menuButton=frame=>`<button class="round menuOpen34" ${frame?'data-go="settings34"':'data-act="settings" aria-controls="menu34"'} aria-label="Меню и настройки" aria-haspopup="dialog">${icon('menu')}</button>`
  const signature=frame=>`<button class="signature33" ${frame?'data-go="title29"':'data-act="home"'} aria-label="Тропы Мурома · На главную"><span class="crest33" aria-hidden="true"></span><span class="word33" aria-hidden="true"></span></button>`
  const speedName=s=>String(s).replace('.',',')+'×'
  function markup({frame=false,body,n=0,sec=0,speed=1,title='',status='',locked=false}){
@@ -131,6 +132,6 @@ const Stage=(()=>{
   b.innerHTML=icon(a.paused?'play':'pause')
   b.setAttribute('aria-label',a.paused?(a.currentTime&&!a.ended?'Продолжить':'Слушать'):'Пауза')
  }
- return {mapLabel,signature,solution,focusSolution,release,markup,approach,onWay,narrative,enter,fold,quiet,showText,speedName,dial}
+ return {mapLabel,menuButton,signature,solution,focusSolution,release,markup,approach,onWay,narrative,enter,fold,quiet,showText,speedName,dial}
 })()
 

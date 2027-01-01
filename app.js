@@ -90,9 +90,59 @@ function pinClick(id){
  return focusTarget()
 }
 function showPlace(id){if(!revealed(id))return;if(pending?.id===id&&!running())dismiss();remember(id);drawMap();openPanel('place:'+id)}
+// One dialog for the city map, all sheets and the embedded guide. Opening it never
+// replaces the current task, stops the player or pushes a page onto the back stack.
+const menu34=$('#menu34')
 function markTab(k){
  tab=k==='book'?'map':k==='headphone'?'routes':k
- $('nav').innerHTML=tabs.map(([key,t])=>`<button data-act="tab:${key}" ${tab===key?'aria-current="page"':''}>${icon(key)}<span>${t}</span></button>`).join('')
+ if(menu34.open)markMenu34()
+}
+function markMenu34(){
+ const kind=screen.split(':')[0]
+ const current=Desk.view()?tab:shell.classList.contains('storySheet')?'map':
+  ['route','routes','headphone'].includes(kind)?'routes':kind==='journal'?'journal':tab
+ for(const b of menu34.querySelectorAll('#sections34 button')){
+  if(b.dataset.act==='tab:'+current)b.setAttribute('aria-current','page')
+  else b.removeAttribute('aria-current')
+ }
+}
+let menuAnchor34=null
+function positionMenu34(){
+ const area=shell.getBoundingClientRect(),button=menuAnchor34?.getBoundingClientRect()
+ const frame=menuAnchor34?.ownerDocument.defaultView.frameElement
+ // Keep the menu beside its button in the desktop side panel and centred reader.
+ const edge=button?.width&&area.width>436?
+  Math.min(area.right,Math.max(area.left+326,button.right+(frame?.getBoundingClientRect().left||0)+12)):area.right
+ const {style}=menu34
+ style.setProperty('--viewport34',(edge-area.left)+'px')
+ style.setProperty('--height34',area.height+'px')
+ style.setProperty('--top34',Math.max(0,area.top)+'px')
+ style.setProperty('--edge34',Math.max(0,innerWidth-edge)+'px')
+}
+function showMenu34(trigger){
+ if(menu34.open)return
+ menuAnchor34=trigger
+ positionMenu34()
+ const body=menu34.querySelector('.options34')
+ body.innerHTML=settings()
+ const extra=body.querySelector('.rare25')
+ extra.addEventListener('toggle',()=>{
+  if(extra.open&&menu34.open)extra.querySelector('summary').scrollIntoView({block:'start'})
+ })
+ markMenu34()
+ menu34.showModal()
+ body.scrollTop=0
+}
+function bindMenu34(){
+ $('#sections34').innerHTML=tabs.map(([key,t])=>`<button type="button" data-act="tab:${key}">${icon(key)}<span>${t}</span></button>`).join('')
+ menu34.addEventListener('click',e=>{if(e.target===menu34)menu34.close()})
+ menu34.addEventListener('close',()=>{
+  if(menu34.open)return
+  menuAnchor34=null
+  menu34.querySelector('.options34').replaceChildren()
+ })
+ window.addEventListener('resize',()=>{if(menu34.open)positionMenu34()})
+ window.addEventListener('pagehide',()=>{if(menu34.open)menu34.close()})
 }
 function gpsLabel(){
  if(demo)return pos?.accuracy>35?'Демо · ±'+Math.ceil(pos.accuracy)+' м':'Демо · без GPS'
@@ -123,7 +173,7 @@ function refreshStatus(){
   panel.querySelector('[data-act=retryGPS32]').hidden=watch!==null
  }
  if($('#signal'))$('#signal').textContent=signalDescription()
- if($('#offline'))$('#offline').textContent=offlineText()
+ for(const el of $$('#offline,#menuOffline34'))el.textContent=offlineText()
 }
 function focusedDock(p){
  const reading=s.last===p.id
@@ -157,11 +207,8 @@ function format(width){
  $('#viewSelector').hidden=!width
  document.body.classList.toggle('phoneview',!!width)
  for(const x of $$('#viewSelector button'))x.setAttribute('aria-pressed',String(x.dataset.act==='format:'+width))
- if(screen==='settings')toMap()
- else{
-  drawDock()
-  $('#atlas').inert=!!screen&&(shell.classList.contains('storySheet')?shell.classList.contains('paperFull')&&!shell.classList.contains('split32'):!isWide())
- }
+ drawDock()
+ $('#atlas').inert=!!screen&&(shell.classList.contains('storySheet')?shell.classList.contains('paperFull')&&!shell.classList.contains('split32'):!isWide())
  map.resize()
 }
 function drawDock(){
@@ -271,8 +318,8 @@ function renderPanel(keep=false){
  panel.hidden=false;shell.classList.add('reading')
  dock.inert=true;mapAccess(false)
  const toolbar=folding?
-  ctl('back','back','Назад')+Stage.signature(false)+btn('fold32','Свернуть карту','glass29','up')+btn('paperSize',Stage.mapLabel,'glass29 openMap29','map')+ctl('timeline','layers','Пройденные задания'):
-  ctl('back','back','Назад')+'<b>'+heading+'</b>'+ctl('close','close','К карте')
+  ctl('back','back','Назад')+Stage.signature(false)+btn('fold32','Свернуть карту','glass29','up')+btn('paperSize',Stage.mapLabel,'glass29 openMap29','map')+ctl('timeline','layers','Пройденные задания')+Stage.menuButton(false):
+  ctl('back','back','Назад')+'<b>'+heading+'</b>'+Stage.menuButton(false)
  panel.innerHTML=`<div class="panelbar">${toolbar}</div><div class="body">${content}${!storeOK?tip('Браузер заблокировал хранилище. Состояние доступно только до закрытия страницы.','warn'):''}</div>`
  if(folding){
   sizeStage(!keep||full,false,type==='task'&&splitQuest()&&(!keep||wasSplit))
@@ -328,7 +375,6 @@ function page(type,id,p,r){
   case 'waypoint':return ['Остановка',`<div class="place-title">${emblem(p)}<h2>${p.name}</h2></div><p>${txt(p.location)}</p><p data-distance="${p.id}"></p>${p.warning?tip(txt(p.warning)):''}${Visit.photo(p.id,true)}<p>Расстояние указано по прямой. Сверяйтесь с указателями и переходами. Если GPS неточен, нажмите «Открыть задание».</p>${Visit.report(p.name,Quests.title())}<div class="sticky24">${btn('task','Открыть задание','primary','openStage')}</div>`]
   case 'recordings':return ['Мои записи',LocalClips.page(id)]
   case 'removeClip':return ['Мои записи',`<h2>Отключить запись?</h2><p>Копия и её расшифровка исчезнут из путеводителя. Сам файл на телефоне останется.</p>${btn('eraseClip:'+id,'Удалить копию','danger')}${btn('back','Отмена','plain')}`]
-  case 'settings':return ['О путеводителе',settings()]
   case 'gps':return ['Геолокация',['city','brief'].includes(id)?Desk.statement(id):gpsView(id)]
   case 'end':return ['Финал',finishView()]
   case 'replay':return ['Начать сначала',`<h2>Повторить квест «${Prep.titles[id||Quests.current()]}»?</h2><p>Ответы текущего прохождения сотрутся. Заметки, открытые места и полученная награда останутся.</p>${btn('confirmReplay'+(id?':'+id:''),'Начать заново','primary','repeat')}${btn('back','Отмена','plain')}`]
@@ -585,23 +631,22 @@ function offlineText(){
  return 'Сохраняем карту и тексты. Оставьте страницу открытой и дождитесь подтверждения.'
 }
 function settings(){
- return `<h1>Тропы Мурома</h1>
- ${row('tab:book','pin','Места на карте')}
+ return `${row('tab:book','pin','Места на карте')}
  ${row('edit25','compass','Изменить мои предпочтения','Режим прохождения, текст, тема и звук')}
  ${Prep.recommendations&&Prep.pref.done?row('suggest25','routes','Моя подборка','Вернуться к рекомендациям'):''}
  ${Desk.packRow()}
- ${row('gps','gps','Геолокация',gpsLabel())}
+ ${Desk.view()?row('guideMap34','gps','Геолокация','На карте квест-маршрута'):row('gps','gps','Геолокация',gpsLabel())}
  ${demo?row('exitDemo','walk','Выйти из демо'):row('demo','walk','Попробовать дома','Три задания без сохранения')}
  ${hasNotes33()?row('jtab:notes','note','Заметки и экспорт'):''}
  <details class="rare25"><summary>Дополнительно</summary>
  ${row('clip:'+(s.last||'bank'),'headphone','Своя озвучка','Запись с устройства')}
  ${row('fit','fit','Показать весь центр')}${row('compass','compass','Ориентация карты','По курсу движения, если он доступен')}
- <div class="viewOption">${row('format:390','fit','Вид на телефоне','Открыть узкую версию на компьютере')}</div></details>
+ <div class="viewOption">${row('format:390','fit','Вид на телефоне','Открыть узкую версию на компьютере')}</div>
  <h3>Как пользоваться картой</h3><p>Двигайте карту пальцем и меняйте масштаб щипком. Прицел возвращает к вашей позиции. Весь центр и ориентация по курсу доступны в меню «Дополнительно».</p>
  <p>Числа со знаком «+» объединяют места. В квесте оранжевая метка отмечает текущую остановку, а галочки — пройденные. Пунктир ведёт к текущей цели по карте и сокращается по мере движения. Следующая цель появляется после разгадки.</p>
  ${tip('Дорожки на карте взяты из OpenStreetMap. Путь между заданиями ещё не проверен. Переходите дороги только по разрешённым переходам. Закрытые участки и неудобные спуски можно пропустить.')}
- <h3>Без сети</h3><p id="offline"></p><p>В полной версии на iPhone откройте ссылку в Safari и выберите «Поделиться» → «На экран Домой». На Android в меню Chrome выберите установку или добавление на главный экран.</p>
- <p>Карта ${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}, ${link('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')}. Радиус открытия — 5 м. Точность меток на местности ещё не проверена. Kurale и Manrope · SIL OFL.</p><small class="release24">Тропы Мурома · 3.3</small>`
+ <h3>Без сети</h3><p id="menuOffline34">${offlineText()}</p><p>В полной версии на iPhone откройте ссылку в Safari и выберите «Поделиться» → «На экран Домой». На Android в меню Chrome выберите установку или добавление на главный экран.</p>
+ <p>Карта ${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}, ${link('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')}. Радиус открытия — 5 м. Точность меток на местности ещё не проверена. Kurale и Manrope · SIL OFL.</p><small class="release24">Тропы Мурома · 3.4</small></details>`
 }
 function dismiss(){pending=null;$('#arrival').innerHTML=''}
 function stopGPS(state='off'){
@@ -703,6 +748,10 @@ function titlePage(){
 }
 function action(button){
  let [a,id]=button.dataset.act.split(':')
+ if(menu34.contains(button)){
+  menu34.close()
+  if(a==='dismiss34')return
+ }
  if(Plans.act(a,id)||Desk.act(a,id))return
  switch(a){
   case 'format':return format(+id)
@@ -730,7 +779,6 @@ function action(button){
   case 'theme':case 'size':{
    const k=a==='size'?'enlarged':'night'
    s[k]=!s[k];Prep.update(k==='night'?{theme:s.night?'night':'day'}:{big:s.enlarged});save();applyPreferences()
-   if(screen==='settings')return renderPanel(true)
    for(const el of $$('.tools [data-act="theme"]')){
     el.innerHTML=icon(s.night?'sun':'moon');el.title=s.night?'Дневной режим':'Вечерний режим';el.setAttribute('aria-label',el.title)
    }
@@ -741,7 +789,8 @@ function action(button){
   case 'fold':return Stage.fold(dock,()=>{mini=true;drawDock()})
   case 'expand':return Stage.fold(dock,()=>{mini=false;drawDock()})
   case 'search':changeTab('book');$('#query').focus();return
-  case 'settings':case 'timeline':case 'replay':case 'delete':case 'end':return openPanel(a)
+  case 'settings':return showMenu34(button)
+  case 'timeline':case 'replay':case 'delete':case 'end':return openPanel(a)
   case 'logQuest':Quests.select(id);return openPanel(s.finished?'end':'timeline')
   case 'again30':return openPanel('replay:'+id)
   case 'era29':case 'route':if(id==='note'&&!Quests.state('note').started)return Curtain.start(()=>openPanel('route:note'));return openPanel('route:'+id)
@@ -833,6 +882,7 @@ async function boot(){
  applyPreferences()
  toMap()
  if(running())bindGoal()
+ bindMenu34()
  enableSwipe()
  let touch
  panel.addEventListener('touchstart',e=>{touch=e.touches.length===1&&e.target.closest('.panelbar')?e.touches[0].clientY:null},{passive:true})
