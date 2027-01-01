@@ -429,7 +429,7 @@ function targetCard(withButton=true){
  const i=frontier(mode),d=route(mode)[i],p=places[d.poi]
  return `<section class="destination"><div class="detailKicker">${caption()} ${pad(i+1)} / ${route(mode).length} · ${d.along?'По пути':'Ваша цель'}</div><h2>${safe(p.name)}</h2><p>${safe(d.way||(!isStory()&&d.hint)||p.addr)}</p>
  ${withButton?`<button class="where24" data-go="way24">${icon('pin')}Ориентир и маршрут ${icon('more')}</button>`:''}
- ${withButton?(waiting()?btn('arrive','Показать цель','primary','headphone'):scene==='page'&&i===idx?btn('close','Показать цель','primary','headphone'):btn('resume','Открыть текущий шаг','primary','forward')):''}</section>`
+ ${withButton?btn(waiting()?'arrive':scene==='page'&&i===idx?'close':'resume','Открыть задание','primary','openStage'):''}</section>`
 }
 function mapInfo(ids){
  const path=guidedNow(),currentGoal=firstPOI()
@@ -440,7 +440,7 @@ function mapInfo(ids){
   return `<div class="poi"><div><strong>${safe(p.name)}</strong><small>${safe(p.addr)}</small></div>
   ${!path?Visit.route(p):''}
   ${atPOI(id).map(i=>btn(mode+':'+i,(scene==='page'&&i===idx?'Вернуться · ':'')+pad(i+1)+' '+safe(label(mode,i)),'textLink','forward')).join('')}</div>`
- }).join('')+(path&&currentGoal?btn('target','Показать цель','secondary','pin'):''):path?`<div class="completeMap"><strong>${title(mode)}</strong><p>${num(trailStops().length,'остановка','остановки','остановок')} · Пунктир показывает порядок открытий.</p>${btn('souvenir','Сохранить открытку','primary','picture')}</div>`:'<div class="poi">Выберите место на карте</div>'
+ }).join('')+(path&&currentGoal?btn('target','Открыть задание','secondary','openStage'):''):path?`<div class="completeMap"><strong>${title(mode)}</strong><p>${num(trailStops().length,'остановка','остановки','остановок')} · Пунктир показывает порядок открытий.</p>${btn('souvenir','Сохранить открытку','primary','picture')}</div>`:'<div class="poi">Выберите место на карте</div>'
  $('#mapDetail').scrollTop=0;geoLine()
 }
 function mapControls(){

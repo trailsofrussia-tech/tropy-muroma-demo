@@ -65,7 +65,7 @@ html.large-type #panel .question,body.large #root .quiz h2{font-size:27px}
  .voiceTitle26{padding:0 4px}
  .controls26{grid-template-columns:1fr 1fr 57px 1fr 1fr}
  #root .station26 button.play26,#panel .station26 button.play26{height:52px;min-height:52px;width:52px;min-width:52px}
- #shell.onQuest #dock .actions :is(button.primary,button.soft) svg{display:none}
+ #shell.onQuest #dock .actions button.soft svg{display:none}
  #shell .sheetSize{font-size:14px;gap:3px}
 }
 @media(prefers-reduced-motion:reduce){.reveal26,#shell.storySheet #panel,#shell.storySheet #panel .panelbar,#shell.storySheet #atlas,#shell .sheetSize svg,.continue26 svg,.controls26 button{transition:none!important}}
@@ -99,3 +99,14 @@ html.less25 :is(.reveal26,#shell.storySheet #panel,#shell.storySheet #panel .pan
 html.less25 .more26{transition:none!important}
 @media(prefers-reduced-motion:reduce){.more26{transition:none!important}}
 
+
+#shell.onQuest #dock .actions{grid-template-columns:minmax(96px,.82fr) minmax(0,1.18fr)}
+button svg.icon.ring27{display:block;width:18px;height:18px;flex:none;color:inherit;fill:currentColor;fill-opacity:.09;stroke:currentColor}
+button.primary svg.icon.ring27{color:#fff2cf}
+#shell.onQuest #dock [data-act="target"]{gap:7px;letter-spacing:-.25px}
+@container(max-width:365px){
+ #shell.onQuest #dock .actions{grid-template-columns:minmax(92px,.76fr) minmax(0,1.24fr);gap:7px}
+ #shell.onQuest #dock .actions button{font-size:13px}
+ #shell.onQuest #dock [data-act="target"]{gap:5px}
+ #shell.onQuest #dock [data-act="target"] .ring27{width:16px;height:16px}
+}

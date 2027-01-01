@@ -179,7 +179,7 @@ const Desk=(()=>{
     if(!ready){if(pending)toast('Не удалось открыть экскурсию. Проверьте сеть и повторите.');frame.removeAttribute('src');return}
     if(pending){const p=pending;pending=null;open(...p)}
    },{once:true})
-   frame.src='listen.html?frame=24&v=26'
+   frame.src='listen.html?frame=24&v=27'
   }
  }
  function switchTab(k){

@@ -28,7 +28,7 @@ function storyView(p){
  const recording=LocalClips.src(p)
  return `${placeCover(p,p.name,p.chapter,'chapter-top')}
  ${recording?audioBox(p):''}
- ${target()?.anchor===p.id?btn('task',s.inspect?'К разгадке':'Показать цель','soft','flag'):''}
+ ${target()?.anchor===p.id?btn('task',s.inspect?'К разгадке':'Открыть задание','soft',s.inspect?'check':'openStage'):''}
  ${!recording&&p.excerpt?Stage.narrative(p.excerpt):''}
  <p class="reading-text">${txt(p.history)}</p>
  ${readingTools(p)}${observe(p)}

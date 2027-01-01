@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#fdf8ee">
+<meta name="theme-color" content="#131123">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Тропы Мурома">
 <meta name="referrer" content="no-referrer">
@@ -12,15 +12,23 @@
 <link rel="manifest" href="app.webmanifest">
 <link rel="apple-touch-icon" href="icon192.png">
 <link rel="icon" href="mark.png">
-<link rel="stylesheet" href="styles.css?v=26">
-<link rel="stylesheet" href="trail.css?v=26"><link rel="stylesheet" href="visit.css?v=26">
-<link rel="stylesheet" href="prepare.css?v=26">
-<link rel="stylesheet" href="stage.css?v=26">
+<link rel="preload" as="image" href="seal27.svg">
+<link rel="preload" as="image" href="title27.svg">
+<link rel="stylesheet" href="styles.css?v=27">
+<link rel="stylesheet" href="trail.css?v=27"><link rel="stylesheet" href="visit.css?v=27">
+<link rel="stylesheet" href="prepare.css?v=27">
+<link rel="stylesheet" href="stage.css?v=27">
+<link rel="stylesheet" href="opening27.css">
 </head>
 <body>
 <svg style="position:absolute;height:0;width:0" aria-hidden="true"><defs><filter id="silhouette" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%"><feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 -3 -5 -4 10.96 0"/></filter></defs></svg>
 <style>#pins .map-pin .art {filter:url(#silhouette) drop-shadow(0 1px 1px #76482766)}</style>
-<section id="welcome25" aria-label="Подготовить прогулку"></section>
+<section id="welcome25" class="intro25" aria-label="Подготовить прогулку"><div class="nightSky27 boot27"><div class="outside27">
+ <div class="kicker27">Городской путеводитель</div>
+ <div class="seal27"><img src="seal27.svg" fetchpriority="high" width="640" height="640" alt=""></div>
+ <div class="word27"><img src="title27.svg" width="1990" height="389" alt="Тропы Мурома"></div>
+ <div class="line27" aria-hidden="true"></div><div class="loading27" role="status">Загрузка</div>
+</div></div></section>
 <div id="viewport" hidden><div id="shell" inert>
 <header>
 <button id="brand" data-act="home" aria-label="Тропы Мурома · Вся карта"><img src="mark.png" alt=""><img src="word.png" alt="Тропы Мурома"></button>
@@ -51,13 +59,16 @@
 <div id="snack" role="status" aria-live="polite"></div>
 </div>
 <section role="dialog" aria-modal="true" aria-labelledby="entryTitle" tabindex="-1" id="curtain" data-chapters="chapters.webp" data-stories="stories.webp" data-symbols="symbols.webp">
- <div class="opening-art"><img id="frontispiece" src="front.webp" alt="" fetchpriority="high"><i aria-hidden="true"></i></div>
- <div class="imprint"><img alt="" src="mark.png">Тропы Мурома</div>
- <div class="entry-text"><div id="sceneCaption">Путеводитель</div>
- <h1 id="entryTitle">Тропы Мурома</h1>
- <progress id="loadTrack" aria-label="Загрузка маршрута"></progress>
- <div role="status" id="loadState" aria-live="polite">Открываем карту…</div>
- <button id="bypass" hidden>Пропустить заставку</button></div></section>
+ <div class="nightSky27 quest27"><div class="outside27">
+  <div class="kicker27"><img class="brand27" src="title27.svg" alt="Тропы Мурома"></div>
+  <div class="seal27"><img id="frontispiece" src="seal27.svg" alt="" width="640" height="640"></div>
+  <div class="scene27"><div id="sceneCaption">Квест · XI век</div>
+   <h1 id="entryTitle">Записка из прошлого</h1>
+   <progress id="loadTrack" aria-label="Загрузка маршрута"></progress>
+   <div role="status" id="loadState" aria-live="polite">Открываем карту…</div>
+   <button id="bypass" hidden>Пропустить</button>
+  </div>
+ </div></div></section>
 </div><div id="viewSelector" hidden>
  <b>Вид на телефоне</b>
  <button data-act="format:320">320 × 568</button>
@@ -66,20 +77,20 @@
  <button data-act="format:0">Во весь экран</button>
 </div>
 <noscript>Для работы карты включите JavaScript.</noscript>
-<script src="icons.js?v=26"></script>
-<script type="application/x-tropy" data-site="core.js?v=26"></script>
-<script type="application/x-tropy" data-site="map.js?v=26"></script>
-<script type="application/x-tropy" data-site="trail.js?v=26"></script>
-<script type="application/x-tropy" data-site="recordings.js?v=26"></script>
-<script type="application/x-tropy" data-site="stage.js?v=26"></script>
-<script type="application/x-tropy" data-site="guide.js?v=26"></script>
-<script type="application/x-tropy" data-site="journey.js?v=26"></script>
-<script type="application/x-tropy" data-site="tour-data.js?v=26"></script>
-<script type="application/x-tropy" data-site="visit.js?v=26"></script>
-<script type="application/x-tropy" data-site="media.js?v=26"></script>
-<script type="application/x-tropy" data-site="pack.js?v=26"></script>
-<script type="application/x-tropy" data-site="frame24.js?v=26"></script>
-<script type="application/x-tropy" data-site="plans.js?v=26"></script>
-<script type="application/x-tropy" data-site="app.js?v=26"></script>
-<script src="prepare.js?v=26"></script>
+<script src="icons.js?v=27"></script>
+<script type="application/x-tropy" data-site="core.js?v=27"></script>
+<script type="application/x-tropy" data-site="map.js?v=27"></script>
+<script type="application/x-tropy" data-site="trail.js?v=27"></script>
+<script type="application/x-tropy" data-site="recordings.js?v=27"></script>
+<script type="application/x-tropy" data-site="stage.js?v=27"></script>
+<script type="application/x-tropy" data-site="guide.js?v=27"></script>
+<script type="application/x-tropy" data-site="journey.js?v=27"></script>
+<script type="application/x-tropy" data-site="tour-data.js?v=27"></script>
+<script type="application/x-tropy" data-site="visit.js?v=27"></script>
+<script type="application/x-tropy" data-site="media.js?v=27"></script>
+<script type="application/x-tropy" data-site="pack.js?v=27"></script>
+<script type="application/x-tropy" data-site="frame24.js?v=27"></script>
+<script type="application/x-tropy" data-site="plans.js?v=27"></script>
+<script type="application/x-tropy" data-site="app.js?v=27"></script>
+<script src="prepare.js?v=27"></script>
 </body></html>

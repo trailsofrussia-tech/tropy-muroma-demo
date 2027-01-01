@@ -32,20 +32,23 @@ const Prep=(()=>{
  }
  const button=(act,t,cl='',i='')=>`<button type="button" class="${cl}" data-prep="${act}">${i?icon(i):''}<span>${t}</span></button>`
  const arrow=(act,t,i)=>`<button type="button" data-prep="${act}" class="gold25">${i?icon(i):''}<span>${t}</span>${icon('forward')}</button>`
- const emblem='<div class="trim25" aria-hidden="true"><i></i><b>✦</b><i></i></div>'
+ const firstLoad=screen.innerHTML
  function intro(){
   const returning=mode==='resume'
-  return `<div class="landing25${returning?' again25':''}"><div class="picture25" aria-hidden="true"></div>
-  <div class="letter25">${emblem}
-  ${returning?`<div class="smallTitle25">${resume.prepared?'Подготовить прогулку':'Продолжить прогулку'}</div><h1>${resume.name}</h1>
+  return `<div class="nightSky27 front27${returning?' again25':''}">
+   <div class="outside27">
+   <div class="kicker27" aria-hidden="true">${returning?'<img class="brand27" alt="" src="title27.svg">':'Городской путеводитель'}</div>
+   <div class="seal27"><img src="seal27.svg" alt="" fetchpriority="high" width="640" height="640"></div>
+   <div class="letter25">
+   ${returning?`<div class="smallTitle25">${resume.prepared?'Подготовить прогулку':'Продолжить прогулку'}</div><h1>${resume.name}</h1>
    <p class="lead25">${resume.text}</p>
    ${arrow('continue',resume.prepared?'Подготовить прогулку':'Продолжить')}
    ${button('other','Выбрать другую прогулку','outline25','routes')}${button('map','Открыть карту','light25','map')}`:
-  `<h1 class="logo25"><img src="word.png" alt="Тропы Мурома"></h1>
-  <p class="lead25">Аудиопрогулки, исторические квесты и&nbsp;необычные места города.</p>
-  <p class="sub25">Настроим всё заранее, чтобы во время прогулки вас ничто не отвлекало.</p>
-  ${arrow('begin','Подобрать прогулку')}${button('map','Сразу открыть карту','light25','map')}`}
-  </div></div>`
+   `<h1 class="word27"><img src="title27.svg" alt="Тропы Мурома" width="1990" height="389"></h1>
+    <p class="lead25">Аудиопрогулки, исторические квесты и&nbsp;необычные места города.</p>
+    <p class="sub25">Настроим всё заранее, чтобы во время прогулки вас ничто не отвлекало.</p>
+    ${arrow('begin','Подобрать прогулку')}${button('map','Сразу открыть карту','light25','map')}`}
+   </div></div></div>`
  }
  const options=(field,values,cls='')=>`<div class="segments25 ${cls}" role="group" aria-labelledby="${field}25">${Object.entries(values).map(([v,t])=>`<button type="button" data-prep="${field}:${v}" aria-pressed="${String(draft[field])===v}">${t}</button>`).join('')}</div>`
  const tick='<span class="tick25">'+icon('check')+'</span>'
@@ -75,7 +78,7 @@ const Prep=(()=>{
   screen.classList.toggle('dusk25',dark(draft))
   screen.classList.toggle('big25',draft.big)
   screen.classList.toggle('intro25',!step)
-  document.querySelector('meta[name=theme-color]').content=!step?'#19162c':dark(draft)?'#1c1b34':'#fcf7ed'
+  document.querySelector('meta[name=theme-color]').content=!step?'#131123':dark(draft)?'#1c1b34':'#fcf7ed'
   screen.innerHTML=step?wizard():intro()
   const b=screen.querySelector('.body25')
   if(b)b.scrollTop=preserve?pos:0
@@ -117,7 +120,8 @@ const Prep=(()=>{
   if(running){ready();return}
   loading=true
   screen.classList.remove('intro25')
-  screen.innerHTML=`<div class="load25" role="status">${art(8)}<b>Открываем путеводитель…</b></div>`
+  screen.classList.add('intro25')
+  screen.innerHTML=firstLoad
   site.hidden=false;site.inert=true
   const scripts=[...document.querySelectorAll('script[data-site]')]
   for(const item of scripts){

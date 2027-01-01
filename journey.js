@@ -41,7 +41,7 @@ const Curtain=(()=>{
   const status=$('#loadState'),bar=$('#loadTrack'),skipButton=$('#bypass')
   skipButton.hidden=reduce;skipButton.textContent='Пропустить';skipButton.onclick=skip
   v.querySelector('h1').innerHTML='Записка<br>из прошлого'
-  $('#sceneCaption').textContent='Квест   ·   XI век'
+  $('#sceneCaption').textContent='Квест · XI век'
   status.textContent='Готовим маршрут…'
   bar.value=0;bar.max=5
   v.focus({preventScroll:true})
@@ -115,9 +115,9 @@ function goWalk(plan=null){
 function journeyDock(t){
  const p=byId[t.anchor],after=!!s.inspect,weak=!!pos&&!accurate(),near=!after&&accurate()&&distance(p)<=t.opening.radiusM
  const was=steps[t.order-2],last=was&&byId[was.anchor],arrived=near
- const primary=after?'К разгадке':'Показать цель'
+ const primary=after?'К разгадке':'Открыть задание'
  const prev=last&&last.id!==p.id?fmt(Core.distance(last,p))+' от прошлой точки по прямой':''
- const note=weak?'Позиция неточная. На месте нажмите «Показать цель».':['spring','slope'].includes(p.id)?'Спускаться не нужно.':''
+ const note=weak?'Позиция неточная. На месте нажмите «Открыть задание».':['spring','slope'].includes(p.id)?'Спускаться не нужно.':''
  const meters=`<span data-distance="${p.id}" data-empty="${prev}">${localFix()?distanceText(p):prev}</span>`
  return `<div class="feature progress ${near?'here':''}">
  <div class="wide">${cover(t.scene,p.short,t.title,"","stage-cover")}</div>
@@ -127,7 +127,7 @@ function journeyDock(t){
  <div class="landmark">${escapeHTML(p.location)}</div>
  <div class="travel24">${meters}</div>
  ${note&&!arrived?`<div role="status" class="location-tip ${weak?'weak':''}">${note}</div>`:''}
- <div class="actions">${btn('waypoint:'+p.id,'Как дойти','soft','pin')}${btn('target',primary,'primary',after?'check':'headphone')}</div>
+ <div class="actions">${btn('waypoint:'+p.id,'Как дойти','soft','pin')}${btn('target',primary,'primary',after?'check':'openStage')}</div>
  ${demo?btn('exitDemo','Выйти из демо','plain'):''}
  <div class="wide quick">${row('place:'+p.id,'pin','Об этом месте',p.location)}${row('free','walk','Свободная прогулка','Прогресс сохранится')}</div></div>`
 }
@@ -177,7 +177,7 @@ function guideContents(){
  const clip=LocalClips.src(p)
  return `${placeCover(p,goal?stopLabel(target())+' · Сейчас в квесте':s.last?'Продолжить чтение':'Городские истории',p.name,'featured')}
  ${btn('read:'+p.id,(clip?'Слушать':goal?'Читать':s.last?'Продолжить':'Читать')+' · '+p.chapter,'primary',clip?'headphone':'book')}
- ${goal?btn('task',s.inspect?'К разгадке':'Показать цель','soft','flag'):''}
+ ${goal?btn('task',s.inspect?'К разгадке':'Открыть задание','soft',s.inspect?'check':'openStage'):''}
  ${row('tab:book','search','Найти место','По названию, эпохе или маршруту')}
  <div class="toc"><h3>${goal?'На моей тропе':'Все главы'}</h3><span>${scenes().length} мест</span></div>
  <small>${canHear()?'Наушниками отмечены главы с записью.':'Здесь собраны тексты об отдельных местах.'}</small>

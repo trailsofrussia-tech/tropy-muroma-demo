@@ -269,7 +269,7 @@ function page(type,id,p,r){
   case 'task':return ['Записка из прошлого',taskView(stepBy(id))]
   case 'result':return ['Записка из прошлого',resultView(stepBy(id))]
   case 'past':return ['Открытые главы',`<h2>${p.name}</h2>${steps.filter(t=>t.anchor===id&&s.answers[t.stopId]).map(t=>row('result:'+t.stopId,'check',t.title)).join('')}${row('place:'+id,'book','История места')}`]
-  case 'waypoint':return ['Остановка',`<div class="place-title">${emblem(p)}<h2>${p.name}</h2></div><p>${txt(p.location)}</p><p data-distance="${p.id}"></p>${Visit.route(p)}${p.warning?tip(txt(p.warning)):''}${Visit.photo(p.id,true)}<p>Расстояние указано по прямой. Сверяйтесь с указателями и переходами. Если GPS неточен, нажмите «Показать цель».</p>${Visit.report(p.name,'Записка из прошлого')}${sources(p)}<div class="sticky24">${btn('task','Показать цель','primary','book')}</div>`]
+  case 'waypoint':return ['Остановка',`<div class="place-title">${emblem(p)}<h2>${p.name}</h2></div><p>${txt(p.location)}</p><p data-distance="${p.id}"></p>${Visit.route(p)}${p.warning?tip(txt(p.warning)):''}${Visit.photo(p.id,true)}<p>Расстояние указано по прямой. Сверяйтесь с указателями и переходами. Если GPS неточен, нажмите «Открыть задание».</p>${Visit.report(p.name,'Записка из прошлого')}${sources(p)}<div class="sticky24">${btn('task','Открыть задание','primary','openStage')}</div>`]
   case 'recordings':return ['Мои записи',LocalClips.page(id)]
   case 'removeClip':return ['Мои записи',`<h2>Отключить запись?</h2><p>Копия и её расшифровка исчезнут из путеводителя. Сам файл на телефоне останется.</p>${btn('eraseClip:'+id,'Удалить копию','danger')}${btn('back','Отмена','plain')}`]
   case 'settings':return ['О путеводителе',settings()]
@@ -323,7 +323,7 @@ function placeView(p){
  return `${placeCover(p,p.era,p.name,'place-cover')}
  <div class="location">${escapeHTML(p.location)} <span data-distance="${p.id}"></span></div>
  <div class="actions">${btn('focus:'+p.id,'На карте','soft','map')}${ctl('star:'+p.id,'bookmark',star?'Убрать из избранного':'В избранное','soft iconbtn '+(star?'sel':''))}${ctl('note:'+p.id,'note','Заметка','soft iconbtn')}</div>
- ${t?.anchor===p.id?btn('task','Показать цель','primary','flag'):''}${Visit.photo(p.id)}
+ ${t?.anchor===p.id?btn('task','Открыть задание','primary','openStage'):''}${Visit.photo(p.id)}
  <p class="reading-text">${txt(p.history)}</p>${album(p)}
  ${Visit.route(p)}${Visit.report(p.name,p.location)}${photo?`<small>Снимок из брендбука «Тропы Мурома» · с. ${photo.endsWith('.jpg')?5:9}</small>`:''}
  ${p.warning?tip(txt(p.warning)):''}${audioLink(p)}${row('read:'+p.id,LocalClips.src(p)?'headphone':'book',p.chapter,LocalClips.src(p)?'Слушать и читать':'Читать главу гида') }${sources(p)}
@@ -500,7 +500,7 @@ function settings(){
  ${tip('Дорожки на карте взяты из OpenStreetMap. Путь между заданиями ещё не проверен. Переходите дороги только по разрешённым переходам. Закрытые участки и неудобные спуски можно пропустить.')}
  <h3>Без сети</h3><p id="offline"></p><p>В полной версии на iPhone откройте ссылку в Safari и выберите «Поделиться» → «На экран Домой». На Android в меню Chrome выберите установку или добавление на главный экран.</p>
  <h3>Материалы</h3><p>Пять авторских приложений «Тропы Мурома». В квестах звучат фрагменты аудиопрогулки «Муром сквозь века». Сцены из авторского сценария можно прочитать под плеером. В карточках приведены источники. Обложки и рисунки созданы для игры. Они не изображают точный вид памятников. В аудиогиде использованы оригинальные записи, снимки и тексты «Троп Мурома». Для работы без сети скачайте материалы заранее.</p>
- <p>Карта центра и привязки — ${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}, ${link('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')}. Геозоны 35–45 м пока не проверены на месте. Логотип — из брендбука. Kurale и Manrope · SIL OFL.</p><small class="release24">Тропы Мурома · 2.6</small>`
+ <p>Карта центра и привязки — ${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}, ${link('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')}. Геозоны 35–45 м пока не проверены на месте. Логотип — из брендбука. Kurale и Manrope · SIL OFL.</p><small class="release24">Тропы Мурома · 2.7</small>`
 }
 function dismiss(){pending=null;$('#arrival').innerHTML=''}
 function stopGPS(state='off'){

@@ -2,23 +2,26 @@
 <html lang="ru"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#18162d">
+<meta name="theme-color" content="#131123">
 <meta name="robots" content="noindex,nofollow">
 <title>Записка из прошлого · Тропы Мурома</title>
-<style>
-html{color-scheme:dark;background:#18162d;color:#fff4db}
-body{margin:0;min-height:100vh;min-height:100dvh;background:linear-gradient(transparent 46%,#18162de6 82%),url('front.webp') center / auto 100% no-repeat;display:grid;align-content:end;justify-items:center;text-align:center}
-a{color:inherit;text-decoration:none;font:34px/1.1 Georgia,serif}
-p{margin:14px 0 11vh;color:#ffcc87;font:15px/1.5 system-ui,sans-serif}
-</style></head>
-<body><a href="./#note">Записка<br>из прошлого</a><p role="status">Открываем квест…</p>
+<link rel="preload" as="image" href="seal27.svg">
+<link rel="stylesheet" href="opening27.css">
+<style>html,body{background:#131123;color:#fff4db;margin:0}body{display:grid;min-height:100vh;min-height:100dvh}</style>
+</head>
+<body><div class="nightSky27 boot27"><div class="outside27">
+ <div class="kicker27">Городской путеводитель</div>
+ <div class="seal27"><img src="seal27.svg" fetchpriority="high" width="640" height="640" alt=""></div>
+ <a class="word27" id="open" href="./?v=27#note"><img src="title27.svg" width="1990" height="389" alt="Тропы Мурома"></a>
+ <div class="line27" aria-hidden="true"></div><div class="loading27" role="status">Загрузка</div>
+</div></div>
 <script>
 /* Earlier releases used a cache-first shell. Let the updated worker take over before
    following the deep link. Never clear a visitor's saved notes or open a GPS prompt. */
 ;(async()=>{
  const sw=navigator.serviceWorker
  let sent=false
- const go=()=>{if(!sent){sent=true;location.replace('./#note')}}
+ const go=()=>{if(!sent){sent=true;location.replace('./?v=27#note')}}
  if(!sw?.controller||!navigator.onLine)return go()
  sw.addEventListener('controllerchange',go,{once:true})
  const timeout=setTimeout(go,8000)

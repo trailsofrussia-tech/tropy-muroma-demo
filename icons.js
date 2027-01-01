@@ -37,5 +37,7 @@ const paths={
  flag:'M5 22V3q4-2 7 0t7 0v10q-4 2-7 0t-7 0',down:'M5 9l7 7 7-7',up:'M5 15l7-7 7 7',
  walk:'M15 4a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 1 1 3.2 0M5 12l2-4 5-1 4 5 4 1M12 7l-2 7-5 7m5-7 5 2 2 6'
 }
-function icon(name){return '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="'+(paths[name]||paths.pin)+'"/></svg>'}
+function icon(name){
+ if(name==='openStage')return '<svg class="icon ring27" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-width="2"/></svg>'
+ return '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="'+(paths[name]||paths.pin)+'"/></svg>'}
 function art(i){return typeof i==='number'?'<span aria-hidden="true" class="art a'+i+'" style="background-position:'+i%3*50+'% '+Math.floor(i/3)*50+'%"></span>':'<span class="stamp">'+icon(i)+'</span>'}
