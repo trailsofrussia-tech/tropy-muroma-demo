@@ -29,12 +29,17 @@ const Curtain=(()=>{
   complete(active)
  }
  async function start(done){
+  if(window.seenOpening24){hide();done();return}
+  try{if(localStorage.getItem('tropy.seen.note')){hide();done();return}
+   localStorage.setItem('tropy.seen.note','1')
+  }catch{}
+  window.seenOpening24=true
   if(active)return
   const v=view(),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
   const ticket=active={loaded:false,go:reduce,done}
   v.hidden=false;v.classList.add('opening');shell.inert=true
   const status=$('#loadState'),bar=$('#loadTrack'),skipButton=$('#bypass')
-  skipButton.hidden=reduce;skipButton.textContent='Пропустить заставку';skipButton.onclick=skip
+  skipButton.hidden=reduce;skipButton.textContent='Пропустить';skipButton.onclick=skip
   v.querySelector('h1').innerHTML='Записка<br>из прошлого'
   $('#sceneCaption').textContent='Квест   ·   XI век'
   status.textContent='Готовим маршрут…'
@@ -73,7 +78,7 @@ const localFix=()=>accurate()&&map.inside(pos)
 const stopLabel=t=>'Остановка '+(stops().indexOf(t.anchor)+1)+'/'+stops().length
 const canHear=()=>places.some(p=>LocalClips.src(p))
 const hasQuest=()=>s.started&&!s.finished
-const locateTitle=()=>localFix()?'Показать меня и цель':'Показать цель'
+const locateTitle=()=>localFix()?'Я и цель':'Показать цель'
 let walkMode=false
 function enableSwipe(){
  let down=null
@@ -94,9 +99,10 @@ function walkDock(){
  return `<section class="wander feature"><div class="wander-head"><h3>${localFix()?'Рядом со мной':'Свободная прогулка'}</h3>
  ${btn('tab:book','Все '+places.length,'small','search')}</div>
  <div class="suggestions">${cards.map(p=>`<button data-act="place:${p.id}">${emblem(p)}<b>${p.short}</b>${localFix()?`<small>${fmt(distance(p))}</small>`:''}</button>`).join('')}</div>
- <div class="wander-end">${btn('walkEnd',hasQuest()?'Вернуться к квесту':'К сюжетам','plain','routes')}${localFix()?'<small>По прямой</small>':''}</div></section>`
+ <div class="wander-end">${btn('walkEnd',hasQuest()?'Вернуться к квесту':'К маршрутам','plain','routes')}${localFix()?'<small>По прямой</small>':''}</div></section>`
 }
 function goWalk(){
+ Desk.end()
  if(demo)exitDemo(true)
  s.active=false;save();walkMode=true;mini=false;dismiss();toMap(true)
  if(localFix())map.locate()
@@ -106,7 +112,7 @@ function journeyDock(t){
  const p=byId[t.anchor],after=!!s.inspect,weak=!!pos&&!accurate(),near=!after&&accurate()&&distance(p)<=t.opening.radiusM
  const simulate=demo&&!near&&!after&&!weak
  const was=steps[t.order-2],last=was&&byId[was.anchor],arrived=s.view==='task:'+t.stopId||near
- const primary=after?'К разгадке':simulate?'Я у точки':arrived?'К заданию':'Я на месте'
+ const primary=after?'К разгадке':simulate?'Я у точки':'Открыть задание'
  const prev=last&&last.id!==p.id?fmt(Core.distance(last,p))+' от прошлой точки по прямой':''
  const note=weak?'Позиция неточная. Если вы на месте, откройте задание вручную.':
   near?(p.id==='bank'?'Вы у берега Оки':'Вы у цели'):(simulate?'Демо · Нажмите «Я у точки», чтобы подойти.':
@@ -118,13 +124,15 @@ function journeyDock(t){
  <div class="bar"><span style="width:${100*count()/steps.length}%"></span></div>
  <div class="targetline"><button class="target" data-act="waypoint:${p.id}"><span>${p.name}</span>${icon('info')}</button></div>
  <div class="landmark">${escapeHTML(p.location)}</div>
- <div class="direction">${meters}${btn('target',locateTitle(),'aim','locate')}</div>
+ <div class="travel24">${meters}</div>
+ <div class="direction">${btn('waypoint:'+p.id,'Как дойти','aim','pin')}${btn('target',locateTitle(),'aim','locate')}</div>
  ${!after&&arrived?`<div class="nowText"><b>${t.title}</b><span>${escapeHTML(t.story.slice(0,92).trim())}${t.story.length>92?'…':''}</span></div>`:''}
  ${note&&!arrived?`<div role="status" class="location-tip ${weak?'weak':''}">${note}</div>`:''}
  <div class="actions">${btn(simulate?'approach':'task',primary,'primary',simulate?'walk':after?'check':'book')}${demo?btn('exitDemo','Выйти','soft exit-demo'):ctl('timeline','routes','Все задания','soft iconbtn')}</div>
  <div class="wide quick">${row('place:'+p.id,'pin','Об этом месте',p.location)}${row('free','walk','Свободная прогулка','Прогресс сохранится')}</div></div>`
 }
 function resumeQuest(){
+ Desk.end();Desk.rememberTrip('note')
  walkMode=false;s.active=true;save();mini=false;selected='';dismiss();toMap();focusTarget()
  if(s.inspect||s.view==='task:'+target()?.stopId)openTask();else checkNearby()
 }
@@ -180,28 +188,7 @@ function placeCover(p,kicker,title,cls=''){
   panorama(p.scene)+`<span class="cameo">${emblem(p)}</span>`
  return `<div class="cover spot-cover ${cls}">${scene}<div class="caption">${eyebrow(kicker)}<h1>${title}</h1></div></div>`
 }
-function routeCatalog(){
- return `<h1>Приключения</h1>
- <button data-act="listen" class="route-card live" style="width:100%;margin-bottom:12px">${panorama('river')}<span>${eyebrow('Аудиогид · Бесплатно')}<strong>Муром сквозь века</strong><span class="meta">${icon('headphone')}35 глав<b></b>1 ч 53 мин</span></span>${icon('more')}</button>
- <div class="catalog">${routeCard(routes[0])}</div>
- ${row('listen:story','journal','Записка · короткая версия','10 эпизодов с авторскими иллюстрациями')}
- <button class="walk-card" data-act="free">${art(8)}<span><b>Гулять самостоятельно</b><small>22 места · любой порядок</small></span>${icon('more')}</button>
- <h3>В подготовке</h3>
- ${routes.slice(1).filter(r=>r.routeId!=="ages").map(r=>`<button class="soon" data-act="route:${r.routeId}">${art(r.art)}<span><b>${r.title}</b><small>${r.era} · О маршруте</small></span>${icon('more')}</button>`).join('')}`
-}
-function questDetails(r){
- const action=s.started?`${btn(s.finished?'end':'resume',s.finished?'Посмотреть итог':'Продолжить · задание '+(stepBy(s.inspect)||step())?.order,'primary','routes')}${btn('replay','Пройти заново','plain','repeat')}`:
- `<div class="actions start-options">${btn('gps:start','С GPS','primary','gps')}${btn('manual','Вручную','soft','walk')}</div><small>Разгадайте задание, чтобы увидеть следующую цель. GPS откроет сцену на месте. Вручную можно играть из дома.</small>`
- return `${cover('letter','Квест · '+r.era,r.title,routeMeta(r),'quest-title')}
- <div class="quest-summary"><p>${r.summary}</p>
- <div class="start-info">${icon('pin')}<span><strong>Старт · ${r.start}</strong><small>${byId.bank.location}</small></span></div>
- <div class="start-info">${icon('clock')}<span>Около 1 ч 45 мин на задания <small>Плюс время на переходы</small></span></div>
- <small class="access">На пути есть лестницы. Все задания можно пройти без спуска к воде.</small></div>
- ${action}
- ${demo?btn('exitDemo','Выйти из демо','plain'):row('demo','locate','Попробовать дома','Демо без GPS. Результат не сохраняется.')}
- <details><summary>Как проходит прогулка</summary><p>${r.info}</p><p>Расстояния указаны по прямой. Пунктир соединяет уже пройденные места. На карте видны городские дорожки. Полный пешеходный путь и доступность для колясок пока не проверены. Ориентируйтесь по знакам и переходам.</p></details>
- <p class="smallprint">Сюжетная адаптация · Приложение ${r.ref} · ${r.pages} стр.</p>`
-}
+
 function guideContents(){
  const goal=byId[target()?.anchor],p=goal||byId[s.last]||scenes()[0]
  const clip=LocalClips.src(p)
@@ -209,7 +196,7 @@ function guideContents(){
  ${btn('read:'+p.id,(clip?'Слушать':goal?'Читать':s.last?'Продолжить':'Читать')+' · '+p.chapter,'primary',clip?'headphone':'book')}
  ${goal?btn('task',s.inspect?'К разгадке':'Открыть задание','soft','flag'):''}
  ${row('tab:book','search','Найти место','По названию, эпохе или маршруту')}
- ${goal?row('free','walk','Свободная прогулка','Вернуться на общую карту'):row('listen','headphone','Муром сквозь века','35 озвученных глав и 18 вопросов')}<div class="toc"><h3>${goal?'На моей тропе':'Все главы'}</h3><span>${scenes().length} мест</span></div>
+ <div class="toc"><h3>${goal?'На моей тропе':'Все главы'}</h3><span>${scenes().length} мест</span></div>
  <small>${canHear()?'Наушниками отмечены главы с записью.':'Здесь собраны тексты об отдельных местах.'}</small>
  <div class="guide-list">${scenes().map(p=>`<button class="chapter" data-act="read:${p.id}"><span class="folio">${number2(p.guideOrder)}</span><span>${p.chapter}<small>${p.name}</small></span>${icon(LocalClips.src(p)?'headphone':s.chapters.includes(p.id)?'check':'more')}</button>`).join('')}</div>`
 }

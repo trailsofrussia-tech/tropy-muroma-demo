@@ -113,6 +113,7 @@ function bindAudio(){
  syncMini()
 }
 function playerAction(button,a,id){
+ if(a==='play')Desk.stopAudio()
  const el=button.closest('.deck'),audio=el.querySelector('audio')
  if(a==='play'){
   if(audio.paused)audio.play().catch(e=>{if(e.name!=='AbortError')el.querySelector('.audio-error').textContent='Не удалось начать воспроизведение. Читайте текст главы.'})
@@ -157,6 +158,7 @@ function releasePlayer(stop=false){
  syncMini()
 }
 function applyPreferences(){
+ Desk.pref()
  document.documentElement.classList.toggle('night',!!s.night)
  document.documentElement.classList.toggle('large-type',!!s.enlarged)
  document.querySelector('meta[name="theme-color"]').content=s.night?'#1a1b30':'#fdf8ee'

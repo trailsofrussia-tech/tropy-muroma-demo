@@ -8,20 +8,20 @@
 <meta name="apple-mobile-web-app-title" content="Тропы Мурома">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<title>Тропы Мурома 2.3 · Карта приключений</title>
+<title>Тропы Мурома · Карта приключений</title>
 <link rel="manifest" href="app.webmanifest">
 <link rel="apple-touch-icon" href="icon192.png">
 <link rel="icon" href="mark.png">
-<link rel="stylesheet" href="styles.css?v=23">
-<link rel="stylesheet" href="trail.css?v=23">
+<link rel="stylesheet" href="styles.css?v=24">
+<link rel="stylesheet" href="trail.css?v=24"><link rel="stylesheet" href="visit.css?v=24">
 </head>
 <body>
 <svg style="position:absolute;height:0;width:0" aria-hidden="true"><defs><filter id="silhouette" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%"><feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 -3 -5 -4 10.96 0"/></filter></defs></svg>
 <style>#pins .map-pin .art {filter:url(#silhouette) drop-shadow(0 1px 1px #76482766)}</style>
 <div id="viewport"><div id="shell" inert>
 <header>
-<button id="brand" data-act="home" aria-label="Тропы Мурома 2.3 · Вся карта"><img src="mark.png" alt=""><img src="word.png" alt="Тропы Мурома"><small>2.3</small></button>
-<button class="round" data-act="search" aria-label="Поиск мест" data-icon="search"></button>
+<button id="brand" data-act="home" aria-label="Тропы Мурома · Вся карта"><img src="mark.png" alt=""><img src="word.png" alt="Тропы Мурома"></button>
+
 <button class="round" id="theme" data-act="theme" aria-label="Вечерний режим" data-icon="moon"></button>
 <button class="round" data-act="settings" aria-label="Меню и настройки" data-icon="menu"></button>
 </header>
@@ -42,7 +42,8 @@
  <div id="arrival" aria-live="polite"></div>
 </main>
 <aside id="dock" aria-label="Прогулка"><div class="loading">Открываем карту Мурома…</div></aside>
-<aside id="miniAudio" hidden aria-label="Мини-плеер"></aside><nav aria-label="Основное меню"></nav>
+<iframe id="listen24" hidden title="Главы и задания" allow="geolocation 'self'; autoplay 'self'"></iframe>
+<aside id="playing24" hidden aria-label="Мини-плеер аудиогида"></aside><aside id="miniAudio"  hidden aria-label="Мини-плеер"></aside><nav aria-label="Основное меню"></nav>
 <section id="panel" hidden></section>
 <div id="snack" role="status" aria-live="polite"></div>
 </div>
@@ -62,13 +63,15 @@
  <button data-act="format:0">Во весь экран</button>
 </div>
 <noscript>Для работы карты включите JavaScript.</noscript>
-<script src="icons.js?v=23"></script>
-<script src="core.js?v=23"></script>
-<script src="map.js?v=23"></script>
-<script src="trail.js?v=23"></script>
-<script src="recordings.js?v=23"></script>
-<script src="guide.js?v=23"></script>
-<script src="journey.js?v=23"></script>
-<script src="tour-data.js?v=23"></script>
-<script src="app.js?v=23"></script>
+<script src="icons.js?v=24"></script>
+<script src="core.js?v=24"></script>
+<script src="map.js?v=24"></script>
+<script src="trail.js?v=24"></script>
+<script src="recordings.js?v=24"></script>
+<script src="guide.js?v=24"></script>
+<script src="journey.js?v=24"></script>
+<script src="tour-data.js?v=24"></script>
+<script src="visit.js?v=24"></script>
+<script src="media.js?v=24"></script><script src="pack.js?v=24"></script>
+<script src="frame24.js?v=24"></script><script src="app.js?v=24"></script>
 </body></html>

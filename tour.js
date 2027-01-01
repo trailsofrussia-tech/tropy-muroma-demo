@@ -2,6 +2,10 @@
    Истории, медиатека и игровой маршрут находятся в tour-data.js. */
 (()=>{
 'use strict';
+if(window===window.top||!document.documentElement.classList.contains('embedded24'))return
+const Host=window.parent.MuromDesk
+if(!Host)return
+let dark24=false,large24=false,covered24=false,returnAfterDiary=false
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)]
 const root=$('#root'),foot=$('#foot'),paper=$('#paper'),sheet=$('#sheet'),sound=$('#sound'),mini=$('#mini'),viewer=$('#viewer'),atlas=$('#atlasPane')
 const {city,story,places}=TOUR, storage='tropy.murom.tour.1'
@@ -14,7 +18,7 @@ const ctl=(a,i,t,c='round')=>btn(a,'',c,i,'aria-label="'+safe(t)+'" title="'+saf
 const num=(n,a,b,c)=>n+' '+(n%100>=11&&n%100<=14?c:n%10===1?a:n%10>=2&&n%10<=4?b:c)
 const brand=`<span class="brand"><img src="mark.png" alt=""><img src="word.png" alt="Тропы Мурома"></span>`
 const key=(m,n)=>m+'-'+n
-const route=m=>m==='city'?city:story,title=m=>m==='city'?'Муром сквозь века':'Записка из прошлого'
+const route=m=>m==='city'?city:story,title=m=>m==='city'?'Муром сквозь века':'По следам записки'
 paths.picture='M3 4H21V20H3ZM3 17L9 11L14 16L17 13L21 17M16 8a1.5 1.5 0 1 1-3 0a1.5 1.5 0 1 1 3 0'
 paths.skipForward='M6 5L16 12L6 19ZM18 5V19'
 let st=initial(),persist=true
@@ -75,9 +79,7 @@ const isPlaying=()=>!sound.paused&&!sound.ended
 function notice(t){const n=$('#toast');n.textContent=t;n.hidden=false;clearTimeout(timer);timer=setTimeout(()=>n.hidden=true,3200)}
 function head(){return `<header class="topbar">${scene==='home'?`<a href="./" aria-label="На главную карту">${brand}</a>`:ctl('home','back','К выбору прогулки')+`<button data-go="list" class="headtitle">${title(mode)} ${icon('down')}</button>`}
  ${scene==='home'?btn('list','Все главы','light','layers'):scene==='page'&&!waiting()?ctl('mark',st.mark[k()]?'bookmark':'bookmark',st.mark[k()]?'Убрать из избранного':'В избранное','round '+(st.mark[k()]?'gold':'')):ctl('list','layers','Открытые главы')}</header>`}
-function nav(){
- foot.innerHTML=[['home','headphone','Тропы'],['list','layers',isStory()?'Эпизоды':'Главы'],['map','map','Карта'],['diary','journal','Дневник']].map(([a,i,l])=>btn(a,l,scene==='home'&&a==='home'?'current':'',i)).join('')
-}
+function nav(){foot.hidden=true}
 function showMini(){
  const on=current>=0&&(sticky||!(scene==='page'&&!isStory()&&idx===current))
  mini.hidden=!on
@@ -85,32 +87,8 @@ function showMini(){
  mini.innerHTML=btn(sticky?'top':'city:'+current,`<span>${pad(current+1)} · ${city[current].name}<small id="miniTime"></small></span>`,'miniTitle','headphone')+ctl('play',isPlaying()?'pause':'play','Воспроизведение или пауза','mainPlay smallPlay')+(sticky?ctl('top','up','К плееру'):ctl('dismiss','close','Закрыть плеер'))
  tick()
 }
-function landing(){
- const n=frontier('city'),started=st.road.city!=null,loc=places[city[n].poi]
- return `<article class="homeHero"><div class="mural river"></div><div class="shade"></div>
- <div class="heroCopy"><span class="eyeline">${icon('headphone')} Аудиопрогулка</span><h1>Муром<br>сквозь века</h1>
- <div class="stats">35 глав <i></i> 1 ч 53 мин звука <i></i> 18 вопросов</div></div></article>
- <section class="inset intro"><div class="address">${icon(started?'bookmark':'pin')}<div><small>${complete('city')?'Тропа пройдена':started?'Глава '+pad(n+1)+' / 35':'Начало прогулки'}</small><b>${safe(loc.name)}</b><span>${safe(loc.addr)}</span></div>${ctl('startMap','map','Показать на карте')}</div>
- ${btn('start',complete('city')?'Мои итоги':started?'Продолжить прогулку':'Идти по тропе','primary big','pin')}
- <p class="modeHelp">Ориентиры открываются по одному. Можно идти без GPS.</p>
- ${btn('free',st.open?'Слушать свободно · '+pad(st.id+1)+'/35':'Слушать свободно','secondary','headphone')}
- <div class="rowLinks">${btn('list','Все главы','textLink','layers')}${btn('how','Как гулять','textLink','info')}</div>
- <div class="division">Сюжетный квест</div>
- <button data-go="prologue" class="storyTease"><span class="mural letter"></span><span class="shade"></span><span class="teaseCopy"><b>Записка<br>из прошлого</b><small>10 эпизодов · Улики и загадки</small></span>${icon('forward')}</button>
- <a class="free" href="./quest.html">${icon('journal')}<span><b>Большая «Записка»</b><small>19 заданий на карте · с набережной</small></span>${icon('more')}</a>
- <a class="free" href="./#book">${icon('book')}<span><b>Книга города</b><small>22 короткие истории об отдельных местах</small></span>${icon('more')}</a>
- <a class="free" href="./#walk">${icon('compass')}<span><b>Свободная прогулка</b><small>22 места в любом порядке</small></span>${icon('more')}</a>
- <p class="fine">Прогулка бесплатна. GPS можно включить на карте. Заметки и прогресс хранятся на этом устройстве.</p></section>`
-}
-function prologue(){
- const s=frontier('story'),loc=places[story[s].poi]
- return `<article class="homeHero storyHero"><div class="mural letter"></div><div class="shade"></div><div class="heroCopy"><span class="eyeline">${icon('journal')} Квест · 10 эпизодов</span><h1>Записка<br>из прошлого</h1></div></article>
- <section class="inset intro"><div class="address">${icon('pin')}<div><small>${s?'Эпизод '+(s+1)+' из 10':'Начало квеста'}</small><b>${safe(loc.name)}</b><span>${safe(loc.addr)}</span></div>${ctl('map','map','На карте')}</div>
- ${btn('resume',complete('story')?'Открыть итоги':st.road.story!=null?'Продолжить квест':'Начать квест','primary','journal')}
- <p class="modeHelp">На месте откройте улику и решите загадку. Ответ покажет, куда идти дальше.</p>
- <article class="reading"><h2>Пролог</h2><img class="scriptCover" src="manuscript.webp" alt="Авторская обложка квеста Записка из прошлого">${para(TOUR.prologue)}<small>Это историческая игра. Обстоятельства расследования и версии персонажей относятся к сюжету.</small></article>
- ${btn('list','Открытые эпизоды','secondary','layers')}</section>`
-}
+function landing(){return ''}
+function prologue(){return ''}
 const coverFiles={0:'river',1:'view02b.webp',2:'view03c.webp',4:'view05c.webp',6:'view07b.webp',11:'view10b.webp',12:'view09b.webp',15:'view16b.webp',17:'view18b.webp',21:'view20c.webp',25:'river',27:'view28b.webp',29:'domes',32:'view33b.webp'}
 function coverSource(i){return coverFiles[i]||city[i].pics.find(p=>!p.plan)?.src||'domes'}
 function coverHTML(src,cls=''){return src.endsWith('.webp')?`<img class="photo ${cls}" alt="" src="${src}">`:`<span class="mural ${src} ${cls}"></span>`}
@@ -173,16 +151,18 @@ function sectionBody(){
  let info=pane==='read'?`<article class="reading"><div class="readHead"><small>${d.part||'Из текста экскурсии'}</small>${btn('size','Аа','round')}</div>${para(d.text)}</article>`:`${d.hint?'<p class="cue">'+safe(d.hint)+'</p>':''}${loc?`<button class="where" data-go="map">${icon('pin')}<span>${safe(loc.name)}<small>${idx?safe(loc.addr):'Посмотреть на карте'}</small></span>${icon('more')}</button>`:''}${d.pics.length?gallery(d.pics):''}`
  return info+(d.quiz?btn('pane:quiz',answered()?'Посмотреть разгадку':'Ответить на вопрос','secondary roundWide','flag'):'')+advance()
 }
+function dName(){return entry().name+' · '+places[entry().poi].name}
 function renderPane(jump=false){
  const el=$('#chapterBody')
  if(!el)return
  el.innerHTML=(isStory()?'':bodyNav())+`<div id="readingPane">${sectionBody()}</div>`
+ el.insertAdjacentHTML('beforeend',Visit.report(dName(),title(mode)+' · '+caption()+' '+(idx+1)))
  if(isStory())Trail.bindRead(k(),entry().text+'\n'+entry().quiz.q,st,save,notice)
  if(jump){const target=jump==='answer'?$('.answer'):isStory()?el:$('.transport');target?.scrollIntoView({block:'start'});if(jump==='answer')target?.focus({preventScroll:true})}
 }
 function chapter(){
  const d=entry()
- if(waiting())return `<div class="storyTitle"><div class="mural ${isStory()?'letter':'river'}"></div><div class="shade"></div><div class="heroCopy"><span class="eyeline">${caption()} ${pad(idx+1)} / ${route(mode).length}</span><h1>К месту встречи</h1></div></div><div class="inset stageGuide">${targetCard(false)}${btn('map','Показать на карте','primary','map')}${btn('arrive','Я на месте','secondary','check')}<p class="fine">Пройти без геолокации можно кнопкой «Я на месте».</p></div>`
+ if(waiting())return `<div class="storyTitle"><div class="mural ${isStory()?'letter':'river'}"></div><div class="shade"></div><div class="heroCopy"><span class="eyeline">${caption()} ${pad(idx+1)} / ${route(mode).length}</span><h1>К месту встречи</h1></div></div><div class="inset stageGuide">${targetCard(false)}${Visit.photo(d.poi,true)}${Visit.route(places[d.poi])}${Visit.report(places[d.poi].name,title(mode))}<div class="wait24">${btn('map','На карте','secondary','map')}${btn('arrive',isStory()?'Открыть задание':'Открыть главу','primary','check')}</div><p class="fine">Без GPS откройте этот шаг вручную.</p></div>`
  return (guidedNow()&&idx<frontier(mode)?btn('resume','Вернуться к текущему шагу','backToTrail','pin'):'')+(isStory()?`<div class="storyTitle"><div class="mural letter"></div><div class="shade"></div><div class="heroCopy"><span class="eyeline">Эпизод ${pad(idx+1)} / 10</span><h1>${safe(d.name)}</h1></div></div>`:pageCover(d)+transport(d))+`<section class="inset content" id="chapterBody"></section><div class="tools">${btn('note',st.notes[k()]?'Моя заметка':'Заметка','textLink','note')}${isStory()?btn('size','Размер текста','textLink','size'):guided?btn('map','Место на карте','textLink','pin'):btn('auto',st.continuous?'Главы подряд':'После главы','textLink','headphone')}</div>`
 }
 function finish(){
@@ -195,13 +175,14 @@ function finish(){
  ${btn('diary','Мои открытия','secondary','journal')}${btn('home','Выбрать прогулку','primary','routes')}${guidedNow()&&complete(mode)?btn('replay','Пройти заново','textLink flat','repeat'):''}</div>`
 }
 function render(){
- document.body.classList.toggle('large',!!st.large)
+ document.body.classList.toggle('large',!!st.large||large24)
  document.title=(scene==='page'?label(mode,idx):title(mode))+' · Тропы Мурома'
  root.innerHTML=head()+(scene==='home'?landing():scene==='page'?chapter():scene==='prologue'?prologue():finish())
  if(scene==='page')renderPane()
  sticky=false;nav();showMini();updateSound();window.scrollTo(0,0)
 }
 function go(to,auto=false){
+ returnAfterDiary=false
  Trail.hush();closeAll()
  const [m,v]=to.split(':')
  if(['home','end','prologue'].includes(m)||m==='story'&&mode!=='story')followTrip=false
@@ -224,7 +205,8 @@ function go(to,auto=false){
  save()
  const type=guided?'trail':mode
  const hash=scene==='page'?type+'-'+(idx+1):scene==='prologue'?'story':scene==='end'?'end-'+type:''
- try{history.replaceState(null,'',location.pathname+location.search+(hash?'#'+hash:''))}catch{}
+ Host.status(hash,isStory()?'brief':guided?'city':'')
+ Host.modeTab('routes')
  render()
  if(waiting())showMap()
  else if(auto&&scene==='page'&&!isStory()&&!isPlaying())play()
@@ -265,7 +247,7 @@ function keepTime(){
 }
 function unloadAudio(){
  if(current<0)return
- keepTime();sound.pause();current=-1;restored=false;sound.removeAttribute('src');sound.load()
+ keepTime();sound.pause();current=-1;restored=false;sound.removeAttribute('src');sound.load();Host.sound(null)
 }
 function selectTrack(i){
  if(i===current&&!sound.error)return
@@ -281,6 +263,7 @@ function tick(){
   r.max=d;r.value=n;r.style.setProperty('--pos',Math.min(100,n*100/d)+'%')
   r.setAttribute('aria-valuetext',time(n)+' из '+time(Math.round(d)));$('#t0').textContent=time(n);$('#t1').textContent=time(Math.round(d))
  }
+ Host.sound({index:current,time:time(n)+' / '+time(Math.round(d)),playing:isPlaying()})
  if($('#mapTimer'))$('#mapTimer').textContent=time(n)+' / '+time(Math.round(d))
  if($('#miniTime'))$('#miniTime').textContent=time(n)+' / '+time(Math.round(d))
 }
@@ -447,7 +430,8 @@ function pins(){
 function targetCard(withButton=true){
  const i=frontier(mode),d=route(mode)[i],p=places[d.poi]
  return `<section class="destination"><div class="detailKicker">${caption()} ${pad(i+1)} / ${route(mode).length} · ${d.along?'По пути':'Ваша цель'}</div><h2>${safe(p.name)}</h2><p>${safe(d.way||(!isStory()&&d.hint)||p.addr)}</p>
- ${withButton?(waiting()?btn('arrive','Я на месте','primary','check'):scene==='page'&&i===idx?btn('close',isStory()?'К заданию':'К главе','secondary','back'):btn('resume','Открыть текущий шаг','primary','forward')):''}</section>`
+ ${withButton?`<button class="where24" data-go="way24">${icon('pin')}Ориентир и маршрут ${icon('more')}</button>`:''}
+ ${withButton?(waiting()?btn('arrive',isStory()?'Открыть задание':'Открыть главу','primary','check'):scene==='page'&&i===idx?btn('close',isStory()?'К заданию':'К главе','secondary','back'):btn('resume','Открыть текущий шаг','primary','forward')):''}</section>`
 }
 function mapInfo(ids){
  const path=guidedNow(),currentGoal=firstPOI()
@@ -456,6 +440,7 @@ function mapInfo(ids){
  $('#mapDetail').innerHTML=path&&mapId===currentGoal&&currentGoal?targetCard():ids.length?ids.map(id=>{
   let p=places[id]
   return `<div class="poi"><div><strong>${safe(p.name)}</strong><small>${safe(p.addr)}</small></div>
+  ${!path?Visit.route(p):''}
   ${atPOI(id).map(i=>btn(mode+':'+i,(scene==='page'&&i===idx?'Вернуться · ':'')+pad(i+1)+' '+safe(label(mode,i)),'textLink','forward')).join('')}</div>`
  }).join('')+(path&&currentGoal?btn('target','Показать цель','secondary','pin'):''):path?`<div class="completeMap"><strong>${title(mode)}</strong><p>${num(trailStops().length,'остановка','остановки','остановок')} · Пунктир показывает порядок открытий.</p>${btn('souvenir','Сохранить открытку','primary','picture')}</div>`:'<div class="poi">Выберите место на карте</div>'
  $('#mapDetail').scrollTop=0;geoLine()
@@ -479,7 +464,10 @@ async function souvenir(){
 }
 
 async function showMap(){
+ if(covered24)return
+ if(paper.open)paper.close()
  if(!atlas.open)atlas.showModal()
+ Host.modeTab('map')
  const path=guidedNow()
  $('#atlasPane [data-go="fit"]').textContent=path?'Моя тропа':'Вся карта'
  $('#atlasPane .topbar b').textContent=path?'Карта тропы':'Карта прогулки'
@@ -494,7 +482,8 @@ async function showMap(){
    if(!map)map=new MuromMap(readerBase,{features:[]},{pin:pinLabel,open:ids=>mapInfo(ids)})
   }catch{$('#mapDetail').innerHTML='<p>Карта недоступна. Закройте её и попробуйте ещё раз при подключении к сети.</p>';return}
  }
- map.resize();pins();map.setPosition(position)
+ if(covered24)return
+ map.night=dark24;map.resize();pins();map.setPosition(position)
  if(id)map.frameGoal(places[id]);else if(path)Trail.fit(map,trailStops());else map.fit()
  if(path&&followTrip&&watch===null&&atlas.open)startWatch()
  near()
@@ -530,6 +519,10 @@ function near(){
  $('#mapDetail').insertAdjacentHTML('afterbegin',`<div id="arrived">${btn(mode+':'+i,'Рядом · '+safe(d.name),'primary','pin')}${ctl('later','close','Позже')}</div>`)
  $('#mapDetail').scrollTop=0
 }
+function explainGPS(){
+ if(watch!==null)return startWatch()
+ modal('Разрешить геолокацию?',`<p>Пока карта открыта, вы видите своё положение. Возле цели откроется глава или задание. Звук сам не включится.</p><p>Координаты остаются на устройстве. Траектория не записывается и не отправляется. На этой прогулке GPS возобновится, когда вы снова откроете карту.</p><div class="wait24 gps24">${btn('ask24','Разрешить геолокацию','primary','gps')}${btn('sheetClose','Продолжить без GPS','secondary')}</div>`)
+}
 function startWatch(){
  if(watch!==null){followTrip=false;return stopWatch()}
  if(!navigator.geolocation)return geoLine('Без GPS можно выбрать главу вручную.')
@@ -551,12 +544,20 @@ function startWatch(){
   geoLine()
  }catch{followTrip=false;stopWatch('Геолокация недоступна')}
 }
-atlas.onclose=()=>{if(!atlas.open)stopWatch()}
+atlas.onclose=()=>{if(!atlas.open){stopWatch();if(!covered24)Host.modeTab('routes')}}
 function act(a){
  const [x,arg]=a.split(':'),n=Number(arg)
  switch(x){
- case 'close':return closeAll()
- case 'home':case 'prologue':case 'city':case 'story':
+ case 'close':if(viewer.open)return viewer.close();if(paper.open)return paper.close();return closeAll()
+ case 'home':case 'prologue':return Host.go('routes')
+ case 'way24':{
+  const d=route(mode)[frontier(mode)],p=places[d.poi]
+  modal('Ориентир',`<h2>${safe(p.name)}</h2><p>${safe(p.addr)}</p>${Visit.route(p)}${Visit.photo(d.poi,true)}${Visit.report(p.name,title(mode))}<p class="fine">Метка выбрана по карте. Точность на месте ещё не проверена.</p><button class="secondary" data-go="sheetClose">Вернуться на карту</button>`)
+  return
+ }
+ case 'sheetClose':return paper.close()
+ case 'ask24':paper.close();return startWatch()
+ case 'city':case 'story':
   if(scene==='page'&&mode===x&&idx===n&&atlas.open){closeAll();return}
   return go(a)
  case 'start':case 'startMap':
@@ -580,12 +581,12 @@ function act(a){
  case 'free':guided=false;return go('city:'+st.id,true)
  case 'how':return how()
  case 'list':return list()
- case 'diary':return diary()
+ case 'diary':return Host.go('journal')
  case 'map':return showMap()
  case 'fit':return guidedNow()?Trail.fit(map,trailStops()):map?.fit()
- case 'gps':return startWatch()
+ case 'gps':return explainGPS()
  case 'later':$('#arrived')?.remove();invited='';return
- case 'locate':if(watch===null)return startWatch();if(!map?.locate())geoLine('Позиция пока недоступна на карте.');return
+ case 'locate':if(watch===null)return explainGPS();if(!map?.locate())geoLine('Позиция пока недоступна на карте.');return
  case 'plus':case 'minus':return map?.zoom(x==='plus'?1.5:1/1.5)
  case 'play':return play()
  case 'prev':return go(mode+':'+Math.max(0,idx-1))
@@ -601,7 +602,7 @@ function act(a){
  case 'rate':st.speed=n;sound.playbackRate=n;save();if($('.speed'))$('.speed').textContent=n+'×';return closeAll()
  case 'autoSet':st.continuous=!!n;save();$('.auto')?.classList.toggle('active',!!n);if($('.tools [data-go="auto"]'))$('.tools [data-go="auto"]').innerHTML=icon('headphone')+(n?'Главы подряд':'После главы');closeAll();return notice(n?'Главы будут идти подряд':'Пауза после каждой главы')
  case 'pane':return switchPane(arg)
- case 'size':st.large=!st.large;document.body.classList.toggle('large',st.large);save();return
+ case 'size':st.large=!st.large;document.body.classList.toggle('large',st.large||large24);save();return
  case 'pick':return selectAnswer(n)
  case 'reveal':return guidedNow()?confirmSkip(false):resolve('shown')
  case 'observe':return resolve('seen')
@@ -632,21 +633,47 @@ window.addEventListener('scroll',()=>{
  const on=!!(scene==='page'&&!isStory()&&current>=0&&$('.transport')?.getBoundingClientRect().bottom<60)
  if(sticky!==on){sticky=on;showMini();updateSound()}
 },{passive:true})
-window.addEventListener('hashchange',()=>init())
 window.addEventListener('pagehide',()=>{followTrip=false;keepTime();sound.pause();stopWatch()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)keepTime()})
-function init(){
- const hash=location.hash.slice(1),target=hash.match(/^(city|trail|story)-(\d+)$/)
- followTrip=false
- guided=hash.startsWith('trail')||hash==='end-trail'
- if(hash==='story')go('prologue')
- else if(hash==='trail'){mode='city';resume()}
- else if(target&&route(guided?'city':target[1])[Number(target[2])-1])go((guided?'city':target[1])+':'+(Number(target[2])-1))
- else if(['end-city','end-story','end-trail'].includes(hash)){mode=guided?'city':hash.slice(4);go('end')}
- else go('home')
- window.tourLoaded=true;$('#pre').hidden=true
- if(!persist)notice('Хранилище недоступно. Прогресс останется до закрытия страницы.')
- if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{})
+paper.addEventListener('close',()=>{
+ if(returnAfterDiary){returnAfterDiary=false;if(!covered24)Host.go('journal')}
+})
+window.Guide24={
+ open(id,gps=false){
+  covered24=false
+  if(id==='return'){
+   if(scene==='home')return go('city:'+st.id)
+   if(scene==='page'&&!isStory()&&!waiting()&&current<0){selectTrack(idx);updateSound()}
+   Host.modeTab(atlas.open?'map':'routes');if(atlas.open)showMap()
+   return
+  }
+  if(id==='diary'){
+   Host.modeTab('journal')
+   returnAfterDiary=true;diary()
+   return
+  }
+  returnAfterDiary=false
+  closeAll();followTrip=false
+  if(id==='city'||id==='brief'){
+   guided=id==='city';mode=guided?'city':'story';followTrip=gps
+   resume()
+   if(gps&&!waiting()&&!complete(mode))showMap()
+   return
+  }
+  if(id==='free'){guided=false;mode='city';go('city:'+st.id);return}
+  const deep=id.match(/^(city|trail|story)-(\d+)$/)
+  guided=id.startsWith('trail')||id==='end-trail'
+  if(deep&&route(guided?'city':deep[1])[Number(deep[2])-1])return go((guided?'city':deep[1])+':'+(Number(deep[2])-1))
+  if(['end-city','end-story','end-trail'].includes(id)){mode=guided?'city':id.slice(4);return go('end')}
+  Host.go('routes')
+ },
+ suspend(){covered24=true;returnAfterDiary=false;stopWatch();Trail.hush();closeAll();keepTime()},
+ map(){if(!covered24)showMap()},
+ play(){play()},
+ pause(){sound.pause()},
+ stop(){unloadAudio();showMini()},
+ style(n,b){dark24=n;large24=b;document.documentElement.classList.toggle('night24',n);document.body.classList.toggle('large',b||st.large);if(map){map.night=n;map.redraw()}}
 }
-init()
+window.tourLoaded=true;$('#pre').hidden=true
+
 })()

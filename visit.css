@@ -1,0 +1,184 @@
+
+#listen24{border:0;position:absolute;inset:0 auto auto 0;width:100%;height:calc(100% - var(--nav));z-index:18;background:var(--paper)}
+#shell nav{position:relative;z-index:20;gap:0;justify-content:center;isolation:isolate}
+#shell nav button{flex:1;max-width:210px;font-size:13px}
+#shell.listening24 nav{position:absolute;inset:auto 0 0;width:100%;grid-row:auto;grid-column:auto;height:var(--nav)}
+#shell.listening24 #dock{visibility:hidden}
+#playing24{position:absolute;bottom:var(--nav);left:0;z-index:11;background:#242039;color:#fff4d8;width:var(--col,100%);height:57px;display:flex;align-items:center;padding:3px 8px 3px 16px;gap:4px}
+#playing24 .round{color:#fff3dc}
+#playing24 [data-act="playSound"]{background:#ffbf56;color:#261f3a;border-radius:50%}
+#playing24 svg{width:19px}
+#playing24 .tuneName{flex:1;min-width:0;text-align:left;justify-content:flex-start;gap:10px;font-size:14px}
+.tuneName span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#playing24 small{color:#ffcb83;font-size:12px}
+#shell.hasTune24 #panel{bottom:calc(var(--nav) + 57px)}
+#shell.hasTune24 #dock{margin-bottom:57px}
+#shell.hasTune24 #snack{bottom:calc(var(--nav) + 66px)}
+#brand img+img{width:clamp(140px,44cqw,180px)}
+#shell .pill{gap:5px;font-weight:720;min-height:44px;font-size:clamp(12.5px,3.38cqw,14px);padding:8px 11px}
+#shell .top-tools{max-width:calc(100% - 74px)}
+#mode{color:var(--deep)}
+#shell.welcomeMode #dock{border-radius:20px 20px 0 0}
+#shell.welcomeMode #dock .fold{color:var(--deep);top:1px;right:5px}
+.welcome24{padding:10px 14px 0}
+.pick24{display:flex;align-items:baseline;gap:12px;margin:0 24px 10px 2px}
+.pick24 b{font:400 23px/1.15 var(--serif)}
+.pick24 span{font-size:12px;font-weight:750;color:var(--muted)}
+.grid24{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tripCard24{background:#201c38;isolation:isolate;position:relative;overflow:hidden;text-align:left;justify-content:flex-start;align-items:flex-end;color:#fff8e9;display:flex;min-width:0;width:100%;min-height:159px;border-radius:17px;padding:20px;margin:0 0 14px;box-shadow:0 3px 7px #3f272115}
+.tripCard24 .panorama{z-index:-1;--artmin:415px}
+.tripCard24 .panorama:after{background:linear-gradient(0deg,#18162dfc,#191630c5 33%,#17132900 89%),linear-gradient(65deg,#17132eaa,transparent 80%)}
+.tripCard24:before{content:'';position:absolute;inset:7px;pointer-events:none;border:1px solid #ffdc976e;border-radius:11px}
+.words24{display:flex;flex-direction:column;align-items:flex-start;width:100%;gap:5px}
+.tripCard24 strong{font:400 27px/1.02 var(--serif);margin-bottom:3px;text-wrap:pretty}
+.tripCard24 .type24{display:flex;align-items:center;gap:6px;letter-spacing:1px;text-transform:uppercase;font-size:11.5px;line-height:1.4;color:#ffdb91;font-weight:800}
+.tripCard24 .origin24,.stats24{font-size:13.6px;font-weight:650;display:flex;gap:4px;line-height:1.28;align-items:center}
+.tripCard24 .icon{width:16px;height:16px;color:#ffda90}
+.fee24{position:absolute;top:15px;right:15px;padding:4px 9px;border-radius:20px;font-size:11px;font-weight:750;background:#fff2da;color:#372932}
+.ongoing24{color:#ffda90;font-size:13px}
+.small24{padding:12px;min-height:144px;margin:0;border-radius:14px}
+.small24:before{inset:5px;border-radius:10px;border-color:#ffdc9750}
+.small24 .panorama{--artmin:312px}
+.small24 .panorama:after{background:linear-gradient(0deg,#1d1932 2%,#211930d9 39%,#15132980 72%,#17132925)}
+.small24 .words24{gap:4px}
+.small24 strong{font-size:clamp(21px,5.63cqw,26px);max-width:10ch;line-height:1.01}
+.small24 .type24{font-size:10px;letter-spacing:.6px;gap:4px}
+.small24 .stats24{font-size:12px;white-space:nowrap}
+.small24 .origin24{font-size:11.5px;line-height:1.23;align-items:start;gap:3px;min-height:27px;font-weight:540}
+.small24 .icon{width:13px;height:13px}
+.all24{color:var(--deep);font-size:14px;width:100%;min-height:45px}
+.all24 svg{width:18px}
+.ret24{padding:18px var(--gutter) 15px}
+.ret24 .eyebrow{padding-right:29px}
+.ret24 .actions button{font-size:14px;padding-inline:9px;min-width:0;white-space:normal;flex:1}
+.ret24 .soft{width:100%}
+.deck24{font-size:15px;color:var(--muted);margin:0 0 12px;font-weight:720}
+.soon24{margin:18px 0 0}
+.soon24 summary{font-family:var(--serif);font-size:23px}
+#panel .tripCover24{min-height:clamp(140px,43cqw,204px);--artmin:450px;margin-bottom:12px}
+#panel .tripCover24 .caption{padding:24px 21px 19px;font-size:14px}
+#panel .tripCover24 h1{font-size:clamp(26px,8cqw,35px);margin:5px 0 7px}
+.metrics24{display:flex;align-items:center;font-size:15px;font-weight:770;line-height:1.36;gap:20px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:13px}
+.metrics24 span,.begin24{display:flex;align-items:center;gap:8px}
+.metrics24 svg,.begin24 svg{color:var(--deep);width:20px}
+.begin24{align-items:flex-start;margin:11px 0 6px}
+.begin24>span{display:flex;flex-direction:column}
+.begin24>span>b{font-size:17px;line-height:1.35}
+.begin24 small{margin:1px 0}
+.nav24{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:13px 0 5px}
+.nav24>*{border-radius:12px;background:#7564bd12}
+.nav24 .link24,.directions24,.report24,.where24{display:flex;align-items:center;text-align:left;min-height:45px;text-decoration:none;font-size:14px;font-weight:735;color:var(--deep,var(--v));line-height:1.3;gap:8px}
+.directions24 svg,.report24 svg,.nav24 svg,.where24 svg{width:18px;height:18px}
+.directions24 small{display:block;color:var(--muted);font-size:11px;line-height:1.28;font-weight:620;margin-top:3px}
+.nav24 .link24,.nav24 .directions24{min-width:0;padding:10px;font-size:13px;gap:6px;justify-content:start}
+.report24{font-size:13.5px;color:var(--muted);margin:5px 0}
+.look24{margin:10px 0;font-size:15px}
+.look24 summary{color:var(--deep,var(--v));font-weight:720;padding:11px 0;cursor:pointer}
+.look24 figure{margin:0 0 15px}
+.look24 img{width:100%;max-height:330px;object-fit:contain;background:#221c2d10;border-radius:12px}
+.look24 figcaption{font-size:13px;color:var(--muted);line-height:1.46;margin-top:6px}
+.release24{margin-top:24px;text-align:center;color:var(--muted);font-size:12px}
+.sticky24,.wait24{position:sticky;bottom:0;background:var(--paper);padding:11px var(--gutter,12px);width:100%;z-index:4;border-top:1px solid var(--line,#cfb594);box-shadow:0 -4px 12px #362a1f0a}
+#panel:has(.sticky24){scroll-padding-bottom:132px}
+#panel:has(.sticky24) .body{padding-bottom:15px}
+.sticky24 .primary,.sticky24 .soft,.sticky24 .plain{width:100%;margin:0;font-size:15px;min-height:48px;line-height:1.28}
+.sticky24 .plain{margin-top:2px;min-height:44px}
+.start24,.wait24{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.start24 button.primary,.start24 button.soft{font-size:14px;padding:11px 8px;white-space:normal;min-width:0}
+.start24 button.primary svg{width:17px}
+.pack24{border-radius:16px;margin-block:18px;border:1px solid var(--line);padding:17px;background:#c6893710}
+.pack24>*{display:block}
+.pack24 span{font-size:14px;margin:4px 0}
+.pack24 progress{margin:14px 0 8px;accent-color:var(--violet);height:12px;width:100%}
+.pack24 small{font-variant-numeric:tabular-nums}
+.pack24 button{margin:13px 0 0;width:100%;font-size:14px;min-height:48px;display:flex}
+.pack24 button:disabled{opacity:.55}
+.error24{padding-top:10px}
+
+
+.send24{padding:18px 21px;max-height:88dvh;overflow-y:auto;max-width:440px;margin:auto;width:calc(100% - 24px);color:var(--ink);background:var(--paper);border:0;border-radius:20px}
+.send24::backdrop{background:#1b1933a6}
+.send24 .top24{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
+.send24 h2{font-size:23px;margin:0}
+.send24 .top24 button{width:42px}
+.send24 label{display:block;text-align:left;color:var(--muted);font-size:14px;margin:12px 0;font-weight:700}
+.send24 select,.send24 textarea{display:block;position:static;width:100%;color:var(--ink);background:var(--paper);border:1px solid #bcab94;border-radius:10px;margin-top:6px;font-size:16px;height:auto;min-height:48px;padding:9px;appearance:auto}
+.send24 p,.send24 small{font-size:13px;color:var(--muted);line-height:1.45}
+.send24 .compose24,.send24 .copy24{display:flex;width:100%;align-items:center;justify-content:center;min-height:48px;gap:8px;font-size:15px;text-decoration:none}
+.send24 .compose24{background:#524da4;color:white;font-weight:730;border-radius:12px}
+.send24 small{display:block;text-align:center}
+@container(max-width:370px){
+ #shell .top-tools{left:6px;gap:5px;max-width:calc(100% - 56px)}
+ #shell .pill{font-size:11.5px;padding:6px 8px;gap:4px;min-height:42px}
+ #shell .pill .icon{width:14px}
+ .pick24 b{font-size:20px}.pick24 span{font-size:11px}.pick24{gap:8px}
+ .grid24{gap:7px}.welcome24{padding-inline:9px}
+ .small24{padding:11px 10px}.small24 .stats24{font-size:11.5px}
+ .small24 .type24{letter-spacing:.2px;font-size:9.5px}
+ .small24 .origin24{font-size:11px}
+ .start24 button.primary,.start24 button.soft{font-size:13px;padding:10px 5px;gap:4px}
+ .start24 svg,.nav24 svg{display:none}
+ .nav24 .directions24,.nav24 .link24{padding-inline:8px}
+ .metrics24{font-size:14px}
+}
+@container(max-height:700px) and (max-width:839px){
+ .small24{min-height:116px;padding-block:10px}
+ .small24 .origin24{min-height:0;font-size:10.7px}.small24 .words24{gap:3px}
+ .small24 .origin24 svg{display:none}
+ .small24 strong{font-size:20px}
+ .pick24{margin-bottom:7px}
+ .all24{min-height:44px}
+ #shell .sticky24{padding-block:7px}
+ #shell .sticky24 .primary{min-height:46px}
+ #shell.welcomeMode #buttons{bottom:30px}
+ #shell.welcomeMode #buttons .round[data-act=locate]{display:none}
+}
+@container(min-width:840px){
+ .grid24{grid-template-columns:1fr}
+ .small24{min-height:180px;padding:20px}
+ .small24 .type24{font-size:12px}
+ .small24 strong{font-size:29px;max-width:none}
+ .small24 .origin24,.small24 .stats24{font-size:14px;min-height:0}
+ .welcome24{padding:12px 0}
+ .pick24{margin-bottom:15px}
+}
+html.embedded24{--nav:0px;--bt:0px}
+.embedded24 #foot{display:none}
+.embedded24 #atlasPane #mapDetail:has(.destination){max-height:44dvh}
+.embedded24 .destination .primary,.embedded24 .destination .secondary{position:sticky;bottom:0}
+.embedded24 .destination p{margin-bottom:0}
+.embedded24 #mapDetail{overscroll-behavior:contain}
+.embedded24 .where24{min-height:42px}
+.embedded24 .where24 svg:last-child{width:15px;margin-left:auto}
+.wait24{padding-inline:0}
+.wait24 .primary,.wait24 .secondary{font-size:14px;min-height:46px;padding:7px;margin:0}
+.wait24.gps24{grid-template-columns:1fr}
+html.night24{--paper:#222039;--ink:#fff5e0;--v:#c7c1ff;--muted:#d0c8b7;--hair:#49455c;--wash:#403d55}
+.night24 .topbar,.night24 #paper,.night24 #atlasPane,.night24 #viewer{background:var(--paper);color:var(--ink)}
+.night24 :is(.secondary,.round,.option,.switch,.backToTrail,.num,.qmark,.answer,.choices button,.question,.switch .sel,.diaryStats,.stageGuide,.privateNote){background:#373550;color:var(--ink)}
+.night24 .switch .sel,.night24 .mainPlay{background:#6355ad;color:white}
+.night24 :is(.destination p,.destination .detailKicker,.reading,.lineTitle,.poi,.headtitle,.chapterRow,.speed,.tools,.cue,.where,.solution,.answer p,.reading p,.readHead,.switch button,.reading strong,.dialogBody label){color:var(--ink)}
+.night24 .jump{color:var(--ink)}
+.night24 :is(input:not([type=range]),textarea,.search,.search input){background:#332f51;color:#fff4da}
+.night24 :is(#buttons button,#compass){background:#373550;color:#fff4d9}
+
+
+#shell .start24 button{margin:0;height:100%}
+#panel[data-type="gps"] .hero{max-height:clamp(48px,13dvh,107px)}
+#panel[data-type="gps"] .hero img{max-height:clamp(48px,13dvh,107px)}
+@media(max-height:650px){#panel[data-type="gps"] .hero{display:none}}
+
+.travel24{font-size:13px;font-weight:650;line-height:1.35;color:var(--deep)}
+.travel24 span:not(:empty){display:block;padding:4px 0}
+#shell.onQuest #dock .actions{position:sticky;bottom:0;background:var(--paper);z-index:2;box-shadow:0 6px var(--paper),0 -4px 6px var(--paper)}
+#shell .direction .aim{min-height:40px}
+@container(max-height:660px){#shell .direction .aim{min-height:34px}}
+#mapDetail .poi .directions24{margin-block:4px;line-height:1.18}
+.night24 .timer,.night24 figcaption{color:var(--muted)}
+.night24 .map-pin:not(.now) .point{color:#443989}
+.night24 .morePins{color:#241e3b}
+.night24 .answer h3{color:#9fe0c0}
+.night24 .chapterRow .num,.night24 .rates{background:#393654;color:#f6eeff}
+.night24 .rates button{color:var(--ink)}
+.night24 .rates button.sel,.night24 .chapterRow.selected .num{background:#6557aa;color:white}
+.night24 .choices button.bad{background:#633a45;color:#ffe4dd;border-color:#ffc6ab}
