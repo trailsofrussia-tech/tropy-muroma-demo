@@ -115,19 +115,19 @@ function goWalk(plan=null){
 function journeyAction(){
  const t=target(),b=dock.querySelector('.actions .primary')
  if(!t||demo||s.inspect||!b)return
- const pair=map.needsPair(byId[t.anchor],t.opening.radiusM)
- const near=localFix()&&distance(byId[t.anchor])<=t.opening.radiusM
- const text=pair?'Показать меня и цель':near?'Я на месте':'Открыть задание'
+ const pair=map.needsPair(byId[t.anchor],Way32.radius)
+ const near=localFix()&&distance(byId[t.anchor])<=Way32.radius
+ const text=pair?'Показать меня и цель':enRoute()?'Слушать в пути':near?'Я на месте':'Открыть задание'
  if(b.textContent===text)return
  b.dataset.act=pair?'pair28':'target'
  b.innerHTML=icon(pair?'locate':'openStage')+text
 }
 function journeyDock(t){
- const p=byId[t.anchor],after=!!s.inspect,weak=!!pos&&!accurate(),near=!after&&accurate()&&distance(p)<=t.opening.radiusM
+ const p=byId[t.anchor],after=!!s.inspect,weak=!!pos&&(gpsQuest()?!Way32.usable(pos):!accurate()),near=!after&&!weak&&accurate()&&distance(p)<=Way32.radius
  const was=steps[t.order-2],last=was&&byId[was.anchor],arrived=near
- const primary=after?'К разгадке':'Открыть задание'
+ const primary=after?'К разгадке':enRoute()?'Слушать в пути':'Открыть задание'
  const prev=last&&last.id!==p.id?fmt(Core.distance(last,p))+' от прошлой точки по прямой':''
- const note=weak?'Позиция неточная. На месте нажмите «Открыть задание».':['spring','slope'].includes(p.id)?'Спускаться не нужно.':''
+ const note=weak?'Низкая точность GPS. Можно продолжить без GPS.':['spring','slope'].includes(p.id)?'Спускаться не нужно.':''
  const meters=`<span data-distance="${p.id}" data-empty="${prev}">${localFix()?distanceText(p):prev}</span>`
  return `<div class="feature progress ${near?'here':''}">
 
@@ -141,10 +141,21 @@ function journeyDock(t){
  ${demo?btn('exitDemo','Выйти из демо','plain'):''}
  <div class="wide quick">${row('place:'+p.id,'pin','Об этом месте',p.location)}${row('free','walk','Свободный квест-маршрут','Прогресс сохранится')}</div></div>`
 }
-function resumeQuest(useGPS=watch!==null){
+function resumeQuest(useGPS){
  Desk.end();Desk.rememberTrip(Quests.current())
+ if(useGPS!=null)s.gps32=useGPS
  walkMode=false;s.active=true;save();mini=false;selected='';dismiss();toMap();focusTarget()
- if(!useGPS||s.inspect||s.view==='task:'+target()?.stopId)openTask();else checkNearby()
+ if(gpsQuest()&&watch===null){
+  if(useGPS===true)startGPS()
+  else{
+   // Do not display a fresh permissions prompt on reload.
+   const ticket=generation
+   navigator.permissions?.query({name:'geolocation'}).then(v=>{
+    if(v.state==='granted'&&ticket===generation&&gpsQuest()&&watch===null)startGPS()
+   }).catch(()=>{})
+  }
+ }
+ openTask()
 }
 function bindGoal(){
  const t=target()
@@ -152,7 +163,7 @@ function bindGoal(){
 }
 function fixSignature(){
  const t=target()
- return [gps,accurate(),localFix(),t?.anchor,t&&distance(byId[t.anchor])<=t.opening.radiusM].join('/')
+ return [gps,accurate(),localFix(),t?.anchor,t&&distance(byId[t.anchor])<=Way32.radius].join('/')
 }
 function drawArrival(first=false){
  if(!running()&&!walkMode)return

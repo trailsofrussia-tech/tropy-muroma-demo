@@ -46,19 +46,32 @@ function trophyShelf(){
  }).join('')}</div><small>За разгадку отмеченного этапа вы получите находку. Пропущенные можно собрать при повторной игре.</small></section>`
 }
 function treasureView(t){return openTreasure(t)}
-function audioBox(o){
+function audioBox(o,locked=false){
  const f=LocalClips.src(o),key=o.stopId||o.id,local=LocalClips.record(o)
- if(!f)return Stage.narrative(o.excerpt||o.history)
+ if(!f)return locked?'<small>Записи нет.</small>':Stage.narrative(o.excerpt||o.history)
  const title=local?'Моя запись':o.recordingTitle
  const body=local?local.transcript||o.excerpt||o.history:o.recordingText||o.transcript||o.history
  return `<section class="audio deck quest26" data-key="${key}">
   <audio preload="metadata" playsinline src="${escapeHTML(asset(f))}"></audio>
-  ${Stage.markup({title,body,n:s.tracks[key]||0,sec:local?0:o.sec,speed:s.speed||1})}</section>`
+  ${Stage.markup({title,body,locked,n:s.tracks[key]||0,sec:local?0:o.sec,speed:s.speed||1})}</section>`
+}
+// Replace only the text controls, never the active HTMLAudioElement.
+function switchTranscript(deck,template){
+ const slot=deck.querySelector('.read26,.locked32')
+ slot?.replaceWith(template.querySelector('.read26,.locked32'))
+ deck.querySelector('.script26')?.remove()
+ const text=template.querySelector('.script26')
+ if(text)deck.querySelector('.station26').append(text)
+ const msg=deck.querySelector('.audio-error')
+ if(msg?.textContent)msg.textContent=text?'Запись недоступна. Можно прочитать текст.':'Запись недоступна. Попробуйте ещё раз.'
 }
 function bindAudio(){
  for(const el of $$('#panel .deck')){
   const kept=$('#miniAudio .deck')
-  if(kept?.dataset.key===el.dataset.key){el.replaceWith(kept);continue}
+  if(kept?.dataset.key===el.dataset.key){
+   if(!!kept.querySelector('.locked32')!==!!el.querySelector('.locked32'))switchTranscript(kept,el)
+   el.replaceWith(kept);continue
+  }
   const a=el.querySelector('audio'),btn=el.querySelector('.listen'),key=el.dataset.key
   const range=el.querySelector('input'),err=el.querySelector('.audio-error')
   const sync=()=>{
@@ -78,7 +91,7 @@ function bindAudio(){
    const v=a.ended?0:Math.floor(a.currentTime)
    if(s.tracks[key]!==v){s.tracks[key]=v;save()}
   }
-  a.onerror=()=>{err.textContent=navigator.onLine?'Запись не загрузилась. Доступна кнопка «Текст».':'Аудио не скачано. Текст доступен.';button()}
+  a.onerror=()=>{err.textContent=el.querySelector('.locked32')?'Запись недоступна. Проверьте подключение или загрузку.':navigator.onLine?'Запись не загрузилась. Доступна кнопка «Текст».':'Аудио не скачано. Текст доступен.';button()}
   a.onloadedmetadata=()=>{
    if(s.tracks[key]>0&&s.tracks[key]<a.duration-.5)a.currentTime=s.tracks[key]
    a.playbackRate=s.speed||1;sync()
@@ -93,7 +106,7 @@ function bindAudio(){
    err.textContent='';button()
   }
   a.onpause=()=>{position();button()}
-  a.onended=()=>{position();button();if(el.closest('#miniAudio'))releasePlayer('mini')}
+  a.onended=()=>{position();button();if(el.closest('#miniAudio')&&!restoreRecording32(true))releasePlayer('mini')}
   a.ontimeupdate=()=>{sync();if(Math.floor(a.currentTime)%3===0)position()}
   if(a.readyState>=1)a.onloadedmetadata()
   range.oninput=()=>{a.currentTime=+range.value;sync()}
@@ -106,7 +119,7 @@ function playerAction(button,a,id){
  const el=button.closest('.deck'),audio=el.querySelector('audio')
  if(a==='play'){
   if(audio.error)audio.load()
-  if(audio.paused)audio.play().catch(e=>{if(e.name!=='AbortError')el.querySelector('.audio-error').textContent='Не удалось начать воспроизведение. Читайте текст главы.'})
+  if(audio.paused)audio.play().catch(e=>{if(e.name!=='AbortError')el.querySelector('.audio-error').textContent='Не удалось включить запись. Повторите попытку.'})
   else audio.pause()
  }else if(a==='seek'){
   if(Number.isFinite(audio.duration))audio.currentTime=Math.max(0,Math.min(audio.currentTime+Number(id),audio.duration))
@@ -121,6 +134,25 @@ function playerAction(button,a,id){
   s.speed=audio.playbackRate=Number(id);save()
  }
 }
+// The same audio element can continue underneath the solution while the user scrolls.
+function pinRecording32(){
+ const deck=panel.querySelector('.deck'),host=$('#miniAudio')
+ if(!deck||host.querySelector('.deck')||!panel.querySelector(':scope > .next32'))return
+ const slot=document.createElement('div')
+ slot.className='recordingSlot32'
+ deck.before(slot);host.append(deck);syncMini()
+}
+function restoreRecording32(stop=false){
+ const slot=panel.querySelector('.recordingSlot32'),deck=$('#miniAudio .deck')
+ if(!slot||!deck||deck.dataset.key!==s.inspect)return false
+ if(stop)deck.querySelector('audio').pause()
+ slot.replaceWith(deck);syncMini()
+ if(!stop){
+  sizeStage(true,false)
+  deck.scrollIntoView({block:'center'})
+ }
+ return true
+}
 function syncMini(){
  const host=$('#miniAudio'),deck=host.querySelector('.deck')
  host.hidden=!deck
@@ -133,6 +165,7 @@ function syncMini(){
  }
 }
 function showPlaying(id){
+ if(restoreRecording32())return
  if(byId[id])return readChapter(id)
  if(target()?.stopId===id)return openTask()
  if(s.answers[id])return openPanel('result:'+id)

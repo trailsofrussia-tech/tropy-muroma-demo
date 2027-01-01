@@ -5,7 +5,7 @@
 // remain shared. Opening a catalogue card never changes the active slot.
 const Quests=(()=>{
  const lists={}
- const own=['started','answers','hints','drafts','badge','finished','inspect','treasures','view','said']
+ const own=['started','answers','hints','drafts','badge','finished','inspect','treasures','view','said','gps32','allowed32','home32']
  const snapshot=record=>Object.fromEntries(own.map(k=>[k,record[k]]))
  const current=()=>s.routeId||'note'
  const state=id=>StorySlots.read(s,id)||{}

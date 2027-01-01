@@ -141,7 +141,7 @@ const Plans=(()=>{
  function gpsSection(){
   const wait=access==='pending',on=access==='on'
   return `<div class="lineTitle25">${icon('gps')}<h3>Геолокация</h3><span class="geoNote28">По желанию</span></div>
-   <p>GPS откроет точки рядом. Координаты остаются на телефоне. Путь не записывается.</p>
+   <p>${selectedPlan.id==='free'?'GPS покажет места рядом.':'В пути доступно аудио. Текст и задания откроются в 5 м от цели. GPS работает, пока открыт квест-маршрут.'} Координаты остаются на телефоне. Путь не записывается.</p>
    <div class="dual25"><button data-act="permission25" class="soft" aria-pressed="${on}" ${on||wait?'disabled':''}>${on?'GPS разрешён':wait?'Ищем сигнал…':'Разрешить'}</button>
    <button data-act="manual25" class="soft" aria-pressed="${access==='manual'}">Пройти без GPS</button></div>
    ${geoInfo?`<small role="status">${geoInfo}</small>`:''}`
@@ -164,7 +164,7 @@ const Plans=(()=>{
   access='pending';geoInfo='Можно продолжить без GPS в любой момент.';updateGPS()
   try{
    navigator.geolocation.getCurrentPosition(v=>{
-    done(true,v.coords.accuracy>35?'Сигнал слабый. Точки можно открыть вручную.':'GPS разрешён. Звук включаете вы.')
+    done(true,v.coords.accuracy>Way32.accuracy?'Сигнал слабый. Можно пройти без GPS.':'GPS разрешён. Звук включаете вы.')
    },e=>done(false,e.code===1?'Доступ не дан. Продолжайте без GPS.':'Не удалось определить место. Повторите или идите без GPS.'),{maximumAge:5000,timeout:11000,enableHighAccuracy:true})
   }catch{done(false,'GPS недоступен. Открывайте точки кнопкой.')}
  }
@@ -252,9 +252,10 @@ const Plans=(()=>{
    Quests.select(p.id)
    if(s.finished)return openPanel('end')
    const launch=()=>{
-    if(s.started)resumeQuest(gps);else newQuest()
-    if(gps)startGPS()
-    if(!gps&&!screen)openTask()
+    s.home32=!!p.atHome
+    s.gps32=!!gps
+    if(s.started)resumeQuest(gps)
+    else{newQuest();if(gps)startGPS();openTask()}
    }
    return s.started||p.id!=='note'?launch():Curtain.start(launch)
   }
@@ -262,7 +263,7 @@ const Plans=(()=>{
    const i=position>=p.from&&position<p.to&&!state().done?.listen?position:p.from
    Desk.rememberTrip('listen');Desk.open('city-'+(i+1));return
   }
-  Desk.open(p.id,gps)
+  Desk.open(p.id,gps,!!p.atHome)
  }
  function savedPlan(){
   const saved=Prep.get('tropy.saved25')
@@ -278,8 +279,8 @@ const Plans=(()=>{
   if(StorySlots.is(v.id)){
    Quests.select(v.id)
    if(s.finished)return openPanel('end')
-   if(home())stopGPS()
-   resumeQuest();if(home()&&!screen)openTask();return
+   if(home()){stopGPS();s.gps32=false;s.home32=true}
+   resumeQuest();return
   }
   if(v.id==='listen')return Desk.open('free')
   Desk.open(v.id)

@@ -49,7 +49,7 @@ const DUSK={
 /* Local metric vector map. Geometry, GPS, hit targets and orientation share one transform. */
 class MuromMap{
  constructor(base,walk,handlers){
-  this.base=base;this.handlers=handlers
+  this.base=base;this.walk=walk;this.handlers=handlers;this.leg=[]
   this.root=document.querySelector('#atlas')
   this.pins=document.querySelector('#pins')
   this.cv=document.querySelector('#ground');this.g=this.cv.getContext('2d')
@@ -86,24 +86,51 @@ class MuromMap{
    return x<22||x>this.w-52||y<(index?65:20)||y>this.h-23
   })
  }
+ // A completed leg disappears. The dotted path is distinct from the souvenir history.
+ guide(goal,previous=null){
+  if(this.legGoal?.lat!==goal?.lat||this.legGoal?.lon!==goal?.lon)this.initialFit=null
+  this.legGoal=goal;this.manualOrigin=previous
+  this.rebuildLeg()
+ }
+ rebuildLeg(){
+  const p=this.pos||this.manualOrigin,goal=this.legGoal
+  this.leg=[]
+  if(p&&goal&&this.inside(p)&&(!this.pos||p.accuracy<=35)&&Core.distance(p,goal)>Way32.radius){
+   this.streets??=new Way32.Streets(this.base,this.walk)
+   this.leg=this.streets.route(Core.project(p),goal)
+  }
+  this.redraw()
+ }
  // Screen-space fit for a pair of geographic positions, with room for pin, labels and controls.
  frameGoal(p){
   this.trackingGoal=p;this.track=false;this.overview=false
   const a=Core.project(p),pair=this.pos&&this.pos.accuracy<=35&&this.inside(this.pos)
-  const b=pair?Core.project(this.pos):a
+  const b=pair?Core.project(this.pos):this.leg[0]||a
   const c=Math.cos(this.rotation),s=Math.sin(this.rotation)
-  const dx=Math.abs((a[0]-b[0])*c-(a[1]-b[1])*s),dy=Math.abs((a[0]-b[0])*s+(a[1]-b[1])*c)
+  let l=Infinity,r=-Infinity,t=Infinity,bt=-Infinity
+  for(const [x,y] of [a,b,...this.leg]){
+   const u=x*c-y*s,v=y*c+x*s
+   l=Math.min(l,u);r=Math.max(r,u);t=Math.min(t,v);bt=Math.max(bt,v)
+  }
+  const dx=r-l,dy=bt-t
   const w=this.w,h=this.h,short=h<340
   const left=w<580?(short?65:67):72,right=w<580?(w<366?89:105):119
   // The place name sits below the pin. Reserve room for it above the floating control.
   const fold=this.root.querySelector('.fold29:not([hidden])')
   const centered=fold?.offsetHeight&&Math.abs(fold.offsetLeft-w/2)<fold.offsetWidth/2+45
   const over=centered&&fold.offsetTop>h*.5?h-fold.offsetTop:0
-  const bottom=over?Math.min(over+55,h*.53):Math.min(short?53:71,h*.25)
-  const top=Math.min(short?100:137,h*.45,Math.max(0,h-bottom-26))
-  this.scale=Math.max(.025,Math.min(w<360?1.32:1.75,Math.max(58,w-left-right)/Math.max(dx,1),Math.max(32,h-top-bottom)/Math.max(dy,1)))
-  const X=(left-right)/2/this.scale,Y=(top-bottom)/2/this.scale
-  this.center=[(a[0]+b[0])/2-X*c-Y*s,(a[1]+b[1])/2-Y*c+X*s]
+  const bottom=over?Math.min(over+55,h*.53):Math.min(short?69:71,h*.31)
+  const top=Math.min(short?95:137,h*.47,Math.max(0,h-bottom-26))
+  const max=this.leg.length?5.4:w<360?1.32:1.75
+  const roomX=Math.max(58,w-left-right),roomY=Math.max(32,h-top-bottom)
+  const fit=Math.max(.015,Math.min(max,roomX/Math.max(dx,1),roomY/Math.max(dy,1)))
+  // Zoom more slowly than the walker advances so the remaining dashes visibly shrink.
+  if(this.leg.length){
+   if(!this.initialFit||this.initialFit.w!==w||this.initialFit.h!==h)this.initialFit={w,h,fit}
+   this.scale=Math.min(fit,Math.sqrt(this.initialFit.fit*fit))
+  }else this.scale=fit
+  const X=(l+r)/2-(left-right)/2/this.scale,Y=(t+bt)/2-(top-bottom)/2/this.scale
+  this.center=[X*c+Y*s,Y*c-X*s]
   this.redraw()
  }
  fit(){
@@ -122,7 +149,7 @@ class MuromMap{
   this.focus(this.pos,Math.max(1.18,this.scale));this.track=true;this.redraw();return true
  }
  setPosition(pos){
-  this.pos=pos
+  this.pos=pos;this.rebuildLeg()
   if(!pos||!this.inside(pos)){
    this.track=false;this.oriented=false;this.rotation=0;this.pixel=null;this.redraw();return
   }
@@ -182,7 +209,7 @@ class MuromMap{
  }
  redraw(){if(!this.frame)this.frame=requestAnimationFrame(()=>{this.frame=null;this.draw();this.handlers.viewport?.()})}
  update(points,story,selected){
-  if(!story)this.trackingGoal=null
+  if(!story){this.trackingGoal=null;this.guide(null)}
   this.root.classList.toggle('traced',!!story)
   this.points=points;this.story=story;this.selected=selected;this.redraw()
  }
@@ -235,12 +262,13 @@ class MuromMap{
   g.save();g.translate(1.6,3);fill('house',tone('#bf9d75'));fill('shrine',tone('#a8876f'));g.restore()
   fill('house',tone('#e2c39d'));stroke('house',tone('#c09e73'),Math.min(1.8,.74/z))
   fill('shrine',tone('#d89a68'));stroke('shrine',tone('#b07758'),1.8)
-  if(this.story&&this.past)Trail.line(g,this.past,z,this.night)
+  if(this.story&&this.past&&!this.points.some(p=>p.state==='now'))Trail.line(g,this.past,z,this.night)
   if(this.pixel&&this.pos){
    const radius=this.pos.accuracy
    g.fillStyle=tone('#245ecd21');g.strokeStyle=tone('#245ecda9');g.lineWidth=1.4/z
    g.beginPath();g.arc(...this.pixel,radius,0,Math.PI*2);g.fill();g.stroke()
   }
+  if(this.story&&this.leg.length)Way32.paint(g,this.leg,this.pixel,z,this.night)
   g.restore()
   const boxes=this.drawPins()
   // The sail illustration must fit entirely inside Oka's projected polygon.
@@ -332,7 +360,8 @@ class MuromMap{
    if(label&&p.state!=='now'&&p.id!==this.selected){
     label=boxes.every(([u,v,r,s],i)=>groups[i]===a||Math.abs(textX-u)>(bw+r)/2-3||Math.abs(y+12+bh/2-v)>(bh+s)/2-2)
    }
-   if(this.story)label=p.state==='now'&&x>=0&&x<=w&&y<h-57&&y>16
+   if(this.story)label=p.state==='now'&&x>=0&&x<=w&&y<h-44&&y>16&&
+     !(me&&Math.abs(me[0]-textX)<bw/2+20&&me[1]>y+10&&me[1]<y+64)
    if(label)boxes.push([textX,y+12+bh/2,bw,bh])
    const html=this.handlers.pin(p,large,ids.length,label)
    if(pin._html!==html||pin._state!==p.state||pin._chosen!==(p.id===this.selected)){

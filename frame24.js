@@ -183,9 +183,9 @@ const Desk=(()=>{
  }
  function statement(id){
   const name=pages[id]?.title||'Квест-маршрут'
-  return `<h2>Геолокация на квест-маршруте</h2><b>${name}</b><p>При открытой карте вы увидите своё положение. Возле цели откроется задание или глава. Звук сам не включится.</p>
+  return `<h2>Геолокация на квест-маршруте</h2><b>${name}</b><p>При открытой карте вы увидите своё положение. В пути доступна запись. В 5 м от цели откроются текст и задание. Звук сам не включится.</p>
   ${tip('Координаты остаются на устройстве. Траектория не записывается и не передаётся.')}
-  <p>При слабом сигнале или без разрешения можно открывать точки кнопкой.</p><div class="sticky24">${btn('locTrip:'+id,'Разрешить геолокацию','primary','gps')}${btn('trip:'+id,'Продолжить без GPS','plain','walk')}</div>`
+  <p>При слабом сигнале можно перейти в режим без GPS.</p><div class="sticky24">${btn('locTrip:'+id,'Разрешить геолокацию','primary','gps')}${btn('trip:'+id,'Продолжить без GPS','plain','walk')}</div>`
  }
  function packPage(){return Pocket.card()}
 
@@ -242,8 +242,8 @@ const Desk=(()=>{
  function modeTab(k){
   if(reading)markTab(k)
  }
- function open(id,geo=false){
-  if(!ready){pending=[id,geo];load();return}
+ function open(id,geo,atHome){
+  if(!ready){pending=[id,geo,atHome];load();return}
   if(demo)exitDemo(true)
   if(preview)endPreview(false)
   if(running()){s.active=false;save()}
@@ -253,7 +253,7 @@ const Desk=(()=>{
   shell.querySelectorAll('header,#atlas,#dock,#panel').forEach(e=>e.inert=true)
   sync();markTab(id==='diary'?'journal':'routes')
   api().style(!!s.night,!!s.enlarged)
-  api().open(id,geo)
+  api().open(id,geo,atHome)
   if(id==='return'&&lastRoute)status(lastRoute,lastRoute.startsWith('story-')?'brief':lastRoute.startsWith('trail-')?'city':'')
  }
  function status(hash,trip){
@@ -271,7 +271,7 @@ const Desk=(()=>{
     if(!ready){if(pending)toast('Не удалось открыть экскурсию. Проверьте сеть и повторите.');frame.removeAttribute('src');return}
     if(pending){const p=pending;pending=null;open(...p)}
    },{once:true})
-   frame.src='listen.html?frame=24&v=31'
+   frame.src='listen.html?frame=24&v=32'
   }
  }
  function switchTab(k){
@@ -325,6 +325,7 @@ const Desk=(()=>{
  }
  const coverFiles={0:'river',1:'view02b.webp',2:'view03c.webp',4:'view05c.webp',6:'view07b.webp',11:'view10b.webp',12:'view09b.webp',15:'view16b.webp',17:'view18b.webp',21:'view20c.webp',25:'river',27:'view28b.webp',29:'domes',32:'view33b.webp'}
  return {Parts,coverFiles,pages,epoch,eraName,act,home,load,launch,end,notes,hide,view,tasks,packRow,packPage,statement,modeTab,startRow,startPreview,previewSpot,previewDock,endPreview,diaryAdd,rememberTrip,sheet,open,sound,status,switchTab,
+  get base32(){return map.base},get walk32(){return map.walk},
   get quiet(){return !!Prep.pref.quiet},get less(){return Prep.limited(Prep.pref)},get homeMode(){return Prep.pref.where==='home'},
   audioPref:v=>Prep.sound(v),setLarge:b=>{s.enlarged=b;save();Prep.update({big:b});applyPreferences()},
   stopAt:(id,n)=>Plans.stopAt(id,n),finishPart:(id,gps)=>Plans.finish(id,gps),

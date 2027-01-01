@@ -5,7 +5,7 @@ const Stage=(()=>{
  const clock=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')
  const quiet=()=>document.documentElement.classList.contains('less25')||matchMedia('(prefers-reduced-motion: reduce)').matches
  const speedName=s=>String(s).replace('.',',')+'×'
- function markup({frame=false,body,n=0,sec=0,speed=1,title='',status=''}){
+ function markup({frame=false,body,n=0,sec=0,speed=1,title='',status='',locked=false}){
   const key=frame?'data-go':'data-act'
   const move=(back)=>`<button ${key}="${frame?(back?'back15':'next15'):'seek:'+(back?'-15':'15')}" class="jump26 ${back?'':'ahead26'}" aria-label="${back?'Назад':'Вперёд'} на 15 секунд">${icon('repeat')}<span>15</span></button>`
   return `<div class="transport station26" role="group" aria-label="Аудиогид${title?' · '+escape(title):''}">
@@ -20,11 +20,26 @@ const Stage=(()=>{
    ${move(true)}
    <button ${key}="play" class="play26 ${frame?'mainPlay':'listen'}" aria-label="Слушать">${icon('play')}</button>
    ${move(false)}
-   <button class="read26" aria-expanded="false" aria-label="Текст записи">${icon('book')}<span>Текст</span></button>
+   ${locked?`<span class="locked32" aria-label="Текст откроется у цели">${icon('lock')}<span>5 м</span></span>`:`<button class="read26" aria-expanded="false" aria-label="Текст записи">${icon('book')}<span>Текст</span></button>`}
   </div>
   ${status}
   <div class="audio-error" ${frame?'id="audioIssue"':''} role="status"></div>
-  <div class="script26 reveal26" inert aria-hidden="true"><div><div class="words26">${paragraphs(body)}</div></div></div>
+  ${locked?'':`<div class="script26 reveal26" inert aria-hidden="true"><div><div class="words26">${paragraphs(body)}</div></div></div>`}
+  </div>`
+ }
+ function approach({frame=false,name,where,stop,quiz=true,warning=''}) {
+  const cmd=frame?'data-go':'data-act'
+  return `<section class="leg32">
+    <div class="legTop32"><span>${escape(stop)}</span><strong class="meters32" role="status"></strong></div>
+    <button class="landmark32" ${cmd}="${where}">${icon('pin')}<span>${escape(name)}</span>${icon('info')}</button>
+   </section>`
+ }
+ function onWay({frame=false,quiz=true,warning=''}) {
+  const cmd=frame?'data-go':'data-act'
+  return `<div class="access32">
+   <p>${icon('lock')}<span>${quiz?'Текст и задание откроются':'Текст и фотографии откроются'} в 5 м от цели.</span></p>
+   ${warning?`<small>${escape(warning)}</small>`:''}
+   <div><button ${cmd}="retryGPS32" hidden>Включить GPS</button><button ${cmd}="manual32">Продолжить без GPS</button></div>
   </div>`
  }
  function narrative(body){
@@ -90,6 +105,6 @@ const Stage=(()=>{
   b.innerHTML=icon(a.paused?'play':'pause')
   b.setAttribute('aria-label',a.paused?(a.currentTime&&!a.ended?'Продолжить':'Слушать'):'Пауза')
  }
- return {markup,narrative,enter,fold,quiet,showText,speedName,dial}
+ return {markup,approach,onWay,narrative,enter,fold,quiet,showText,speedName,dial}
 })()
 

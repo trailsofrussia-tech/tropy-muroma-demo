@@ -21,6 +21,9 @@ const running=()=>s.active&&s.started&&!s.finished
 const step=()=>Core.current(steps,s)
 const stepBy=id=>steps.find(t=>t.stopId===id)
 const target=()=>running()?stepBy(s.inspect)||step():null
+const gpsQuest=()=>!!(running()&&!demo&&s.gps32&&!s.home32)
+const enRoute=()=>gpsQuest()&&!s.inspect&&!!step()&&s.allowed32!==step().stopId
+const splitQuest=()=>running()&&!s.inspect&&!s.home32
 const count=()=>steps.filter(t=>s.answers[t.stopId]).length
 const routeBy=id=>routes.find(r=>r.routeId===id)
 const distance=p=>pos?Core.distance(pos,p):Infinity
@@ -48,7 +51,7 @@ function remember(id){
  if(!s.opened.includes(id)){s.opened.push(id);save()}
 }
 const donePlaces=()=>Trail.unique(steps.filter(t=>s.answers[t.stopId]).map(t=>byId[t.anchor]))
-const revealed=id=>!running()||id===target()?.anchor||donePlaces().some(p=>p.id===id)
+const revealed=id=>!running()||!enRoute()&&id===target()?.anchor||donePlaces().some(p=>p.id===id)
 const readyStep=t=>!running()||s.answers[t.stopId]||t===target()
 let overview=false
 function currentPoints(){
@@ -66,6 +69,10 @@ function decorate(p,large,n,label){
 function drawMap(){
  map.past=!Desk.preview&&(running()||overview)?donePlaces():[]
  const guided=!!Desk.preview||running()||overview
+ const t=target(),prior=t&&steps[t.order-2]
+ const live=t&&!s.inspect&&!Desk.preview&&!s.home32&&(enRoute()||!gpsQuest())
+ const from=!gpsQuest()&&prior&&prior.anchor!==t.anchor?byId[prior.anchor]:null
+ map.guide(live?byId[t.anchor]:null,live&&from||null)
  map.update(currentPoints(),guided,guided?'':selected)
  shell.classList.toggle('onQuest',!!running()&&!Desk.preview)
 }
@@ -95,7 +102,7 @@ function gpsLabel(){
  if(gps==='denied')return 'GPS запрещён'
  if(gps==='unsupported')return 'GPS недоступен'
  if(pos&&!map.inside(pos))return 'Вне карты'
- return pos?(pos.accuracy>35?'Слабый · ':'GPS ' )+'±'+Math.ceil(pos.accuracy)+' м':'GPS'
+ return pos?(pos.accuracy>(gpsQuest()?Way32.accuracy:35)?'Слабый · ':'GPS ' )+'±'+Math.ceil(pos.accuracy)+' м':'GPS'
 }
 function refreshStatus(){
  const el=$('#status')
@@ -111,6 +118,11 @@ function refreshStatus(){
    const [x,y]=Core.project(p),[a,b]=Core.project(pos)
    el.textContent+=' · '+['С','СВ','В','ЮВ','Ю','ЮЗ','З','СЗ'][(Math.round(Math.atan2(x-a,b-y)*4/Math.PI)+8)%8]
   }
+ }
+ if(enRoute()&&panel.querySelector('.leg32')){
+  const meter=panel.querySelector('.meters32')
+  if(map.legGoal)meter.textContent=Way32.status(pos,map,watch===null?'GPS выключен':gps==='lost'?'Нет сигнала GPS':'Ищем сигнал GPS…')
+  panel.querySelector('[data-act=retryGPS32]').hidden=watch!==null
  }
  if($('#signal'))$('#signal').textContent=signalDescription()
  if($('#offline'))$('#offline').textContent=offlineText()
@@ -150,7 +162,7 @@ function format(width){
  if(screen==='settings')toMap()
  else{
   drawDock()
-  $('#atlas').inert=!!screen&&(shell.classList.contains('storySheet')?shell.classList.contains('paperFull'):!isWide())
+  $('#atlas').inert=!!screen&&(shell.classList.contains('storySheet')?shell.classList.contains('paperFull')&&!shell.classList.contains('split32'):!isWide())
  }
  map.resize()
 }
@@ -176,13 +188,20 @@ function mapAccess(active){
  document.querySelector('#shell>header').inert=!active&&!panel.hidden
  $('#atlas').inert=!active&&!panel.hidden&&(!isWide()||shell.classList.contains('storySheet'))
 }
-function sizeStage(full,focus=true){
+function sizeStage(full,focus=true,split=false){
  if(!shell.classList.contains('storySheet'))return
  shell.classList.toggle('paperFull',full)
+ shell.classList.toggle('split32',split&&full)
+ const foldButton=panel.querySelector('[data-act=fold32]')
+ if(foldButton)foldButton.hidden=!split
  const b=panel.querySelector('[data-act=paperSize]')
  b?.setAttribute('aria-expanded',String(!full))
  mapAccess(!full)
  if(full){
+  if(split){
+   document.querySelector('#shell>header').inert=false;$('#atlas').inert=false
+   requestAnimationFrame(()=>{if(shell.classList.contains('split32')){map.resize();bindGoal()}})
+  }
   if(focus)b?.focus({preventScroll:true})
   return
  }
@@ -208,7 +227,7 @@ function toMap(reset=false){
  if(Desk.view())Desk.hide()
 
  if(reset)overview=false
- shell.classList.remove('storySheet','paperFull')
+ shell.classList.remove('storySheet','paperFull','split32')
  releasePlayer()
  stack=[];screen='';panel.hidden=true;mapAccess(false);panel.innerHTML='';selected=reset?'':selected
  shell.classList.remove('reading');dock.inert=false
@@ -220,20 +239,20 @@ function openPanel(what,replace=false){
  if(Desk.view())Desk.hide()
  if(running()){
   const [kind,key]=what.split(':')
-  if(['reader','note','place','waypoint','past'].includes(kind)&&key!=='general'&&!revealed(key))return
+  if(['reader','note','place','past'].includes(kind)&&key!=='general'&&!revealed(key))return
   if(['treasure','result'].includes(kind)&&!s.answers[key])return
  }
- if(screen&&!replace)stack.push([screen,panel.querySelector(':scope > .body.scroll28')?.scrollTop??panel.scrollTop,shell.classList.contains('storySheet')&&!shell.classList.contains('paperFull')])
+ if(screen&&!replace)stack.push([screen,panel.querySelector(':scope > .body.scroll28')?.scrollTop??panel.scrollTop,shell.classList.contains('storySheet')&&!shell.classList.contains('paperFull'),shell.classList.contains('split32')])
  screen=what;renderPanel()
 }
 function back(){
  if(!stack.length)return mapFromStage()
- const [what,top,expanded]=stack.pop();screen=what;renderPanel();(panel.querySelector(':scope > .body.scroll28')||panel).scrollTop=top
- if(expanded)sizeStage(false)
+ const [what,top,expanded,split]=stack.pop();screen=what;renderPanel();(panel.querySelector(':scope > .body.scroll28')||panel).scrollTop=top
+ if(expanded)sizeStage(false);else if(!split&&shell.classList.contains('split32'))sizeStage(true,false)
 }
 function renderPanel(keep=false){
 
- const inStage=shell.classList.contains('storySheet'),full=shell.classList.contains('paperFull')
+ const inStage=shell.classList.contains('storySheet'),full=shell.classList.contains('paperFull'),wasSplit=shell.classList.contains('split32')
  releasePlayer()
  const scroll=keep?panel.scrollTop:0
  const [type,id]=screen.split(':'),p=byId[id]
@@ -241,6 +260,7 @@ function renderPanel(keep=false){
  const [heading,content]=page(type,id,p,route)
  panel.dataset.type=type
  const folding=running()&&['task','result'].includes(type)
+ shell.classList.remove('split32')
  shell.classList.toggle('storySheet',!!folding)
  shell.classList.toggle('paperFull',!!folding&&(!keep||full))
  if(running()&&type==='task')s.view=screen
@@ -249,14 +269,14 @@ function renderPanel(keep=false){
  panel.hidden=false;shell.classList.add('reading')
  dock.inert=true;mapAccess(false)
  const toolbar=folding?
-  ctl('back','back','Назад')+btn('paperSize','Открыть карту','glass29 openMap29','map')+ctl('timeline','layers','Пройденные задания'):
+  ctl('back','back','Назад')+btn('fold32','Свернуть карту','glass29','up')+btn('paperSize','Открыть карту','glass29 openMap29','map')+ctl('timeline','layers','Пройденные задания'):
   ctl('back','back','Назад')+'<b>'+heading+'</b>'+ctl('close','close','К карте')
  panel.innerHTML=`<div class="panelbar">${toolbar}</div><div class="body">${content}${!storeOK?tip('Браузер заблокировал хранилище. Состояние доступно только до закрытия страницы.','warn'):''}</div>`
  if(folding){
-  sizeStage(!keep||full,false)
+  sizeStage(!keep||full,false,type==='task'&&splitQuest()&&(!keep||wasSplit))
   if(!inStage&&!keep)Stage.enter(panel)
  }
- const bar24=panel.querySelector('.body>.sticky24')
+ const bar24=panel.querySelector('.body>.sticky24,.body>.next32')
  if(bar24){
   panel.appendChild(bar24)
   panel.querySelector('.body').classList.add('scroll28')
@@ -266,7 +286,9 @@ function renderPanel(keep=false){
  if(type==='book')listPlaces()
  if(type==='task')bindTask()
  if(type==='note')bindNote(id)
- bindAudio();refreshStatus()
+ bindAudio()
+ if(type==='result'&&s.inspect===id)pinRecording32()
+ refreshStatus()
  panel.scrollTop=scroll
  if(!keep){
   const bar=panel.querySelector('.panelbar')
@@ -400,13 +422,22 @@ function timeline(){
  return `${cover(routeBy(Quests.current()).scene,Quests.title(),count()+' из '+Quests.ofTotal(Quests.current()),Quests.captionNow(),'stage-cover')}
  ${s.finished?btn('end','Итоги квеста','primary','award'):btn('resume','Продолжить квест','primary','routes')}
  ${running()?btn('free','Свободный квест-маршрут','plain','walk'):''}
- <p class="smallprint">Виден только пройденный путь и одна цель. Пунктир показывает порядок открытий. Новая цель появится после разгадки.</p>
+ <p class="smallprint">Виден только пройденный путь и одна цель. Пунктир ведёт к текущей цели по карте и сокращается по мере движения. Новая цель появится после разгадки.</p>
  ${steps.filter(v=>s.answers[v.stopId]||v===t).map(v=>{
  const done=s.answers[v.stopId],now=t===v
  return `<button class="stage ${now?'active':''}" ${done?'data-act="result:'+v.stopId+'"':now?'data-act="resume"':'disabled'}><span>${v.order}</span><div>${v.title}<small>${done?(done==='ok'?'Разгадано':'Пропущено')+' · '+byId[v.anchor].short:now?'Сейчас · '+byId[v.anchor].short:'Закрыто'}</small></div>${icon(done==='skip'?'forward':done?'check':now?'flag':'lock')}</button>`
  }).join('')}${btn('replay','Пройти заново','plain','repeat')}`
 }
 function taskView(t){
+ const p=byId[t.anchor]
+ if(enRoute()){
+  const warning=p.warning||''
+  return Stage.approach({name:p.name,where:'waypoint:'+p.id,stop:'Задание '+t.order+' из '+steps.length})+
+   audioBox(t,true)+Stage.onWay({warning})+Visit.report(p.name,Quests.title())
+ }
+ return audioBox(t)+taskContent(t)
+}
+function taskContent(t){
  const p=byId[t.anchor],a=t.task,draft=s.drafts[t.stopId]
  let controls
  if(a.kind==='choice')controls=a.choices.map((o,i)=>`<button data-act="answer:${i}" class="option"><span>${String.fromCharCode(1040+i)}</span>${escapeHTML(o)}</button>`).join('')
@@ -414,7 +445,7 @@ function taskView(t){
  else controls=`<form id="answerForm">${t.pairs.map((k,j)=>`<label class="pair">${escapeHTML(k)}<select required><option value="">Выберите</option>${t.variants.map((v,i)=>`<option value="${i}" ${String(i)===draft?.[j]?'selected':''}>${escapeHTML(v)}</option>`).join('')}</select></label>`).join('')}<button class="primary">Проверить пары</button></form>`
  const clue=t.clue?`<details class="clue" ${t.ref||t.order===6||t.order===2?'open':''}><summary>${t.clueTitle||'Путевая заметка'}</summary><blockquote>${txt(t.clue)}</blockquote></details>`:''
  const reveal=t.reveal?`<section class="reveal">${btn('reveal','Проявить чернила','soft','sun')}<blockquote hidden>${txt(t.clue)}</blockquote></section>`:clue
- return `${audioBox(t)}${Stage.narrative(t.excerpt)}
+ return `${Stage.narrative(t.excerpt)}
  <h3 class="question prompt29">${txt(a.question)}</h3>
  ${t.image?`<figure><img alt="${escapeHTML(t.alt)}" src="${asset(t.image)}"></figure>`:''}
  ${reveal}
@@ -432,7 +463,7 @@ function bindTask(){
 }
 function answer(value,skip=false){
  const t=step()
- if(!t||screen!=='task:'+t.stopId)return
+ if(!t||enRoute()||screen!=='task:'+t.stopId)return
  if(!skip&&!Core.check(t.task,value)){
   const hint=t.task.kind==='text'&&!/[a-zа-яё]/i.test(value)?'Введите ответ буквами.':t.task.kind==='match'?'Проверьте выделенные пары.':'Пока не сходится. Попробуйте ещё раз.'
   $('#feedback').innerHTML=tip(hint,'warn')
@@ -445,13 +476,13 @@ function answer(value,skip=false){
  if(!skip)Trail.signal()
 }
 function resultView(t){
- const ok=s.answers[t.stopId]==='ok',next=steps[t.order],current=s.inspect===t.stopId
+ const ok=s.answers[t.stopId]==='ok',current=s.inspect===t.stopId
  const right=t.task.kind==='text'?t.task.key[0]:t.task.kind==='match'?t.task.key.map((v,i)=>t.pairs[i]+' — '+t.variants[v]).join('\n'):t.task.choices[t.task.key]
  return `${eyebrow('Задание '+t.order+' · '+(ok?'Разгадано':'Пропущено'))}<h1>${t.title}</h1>
  <div class="answer-key">${icon(ok?'check':'book')}<span>${txt(right)}</span></div>
  ${ok&&t.treasure?arrivalReward(t):''}
  <h3>Разгадка и контекст</h3><p>${txt(t.solution)}</p>
- ${current?btn('advance',demo&&t.order===3?'Завершить демо':next?(next.anchor===t.anchor?'Следующее задание':'Дальше · '+byId[next.anchor].short):'Завершить квест','primary','flag'):btn('back','Вернуться','soft')}
+ ${current?btn('advance','Дальше'+icon('forward'),'next32'):btn('back','Вернуться','soft')}
  ${row('place:'+t.anchor,'book',byId[t.anchor].name,byId[t.anchor].media.audio?'Слушать об этом месте и смотреть фотографии':'История и источники')}
  <details><summary>Прочитать задание</summary><p>${txt(t.excerpt)}</p>${t.clue?`<blockquote>${txt(t.clue)}</blockquote>`:''}${t.image?`<img src="${asset(t.image)}" alt="${escapeHTML(t.alt)}">`:''}<p class="prompt29">${txt(t.task.question)}</p></details>
  ${audioBox(t)}${Visit.report(t.title,Quests.title()+' · '+byId[t.anchor].name)}${sources(t)}`
@@ -459,10 +490,44 @@ function resultView(t){
 function openTask(){
  const t=target()
  if(!t)return
- clearTimeout(noticeTimer);$('#snack').classList.remove('visible');dismiss();remember(t.anchor);drawDock()
- if(screen==='task:'+t.stopId||screen==='result:'+t.stopId){sizeStage(true);return}
+ clearTimeout(noticeTimer);$('#snack').classList.remove('visible');dismiss()
+ if(!enRoute())remember(t.anchor)
+ drawDock()
+ if(screen==='task:'+t.stopId||screen==='result:'+t.stopId){sizeStage(true,true,enRoute());return}
  bindGoal()
  openPanel((s.inspect?'result:':'task:')+t.stopId)
+ if(enRoute())checkNearby()
+}
+function reach32(manual=false){
+ if(!running()||s.inspect||!step())return
+ const t=step()
+ if(manual){s.gps32=false;stopGPS()}
+ else if(!enRoute()||!Way32.arrived(pos,byId[t.anchor]))return
+ s.allowed32=t.stopId;remember(t.anchor);save()
+ const same=screen==='task:'+t.stopId
+ const deck=(same?panel:$('#miniAudio')).querySelector('.deck')
+ if(deck?.querySelector('.locked32')&&deck.dataset.key===t.stopId){
+  const fragment=document.createElement('template')
+  fragment.innerHTML=audioBox(t)
+  switchTranscript(deck,fragment.content)
+ }
+ drawDock()
+ if(!manual)Trail.signal()
+ if(same&&deck){
+  panel.querySelector('.leg32')?.remove()
+  panel.querySelector('.access32')?.remove()
+  panel.querySelector('.report24')?.remove()
+  deck.insertAdjacentHTML('afterend',taskContent(t));bindTask()
+  panel.scrollTop=0;sizeStage(true,false)
+ }else if(!screen||same||screen==='waypoint:'+t.anchor){
+  if(same)renderPanel()
+  else{stack=[];screen='';openTask()}
+ }
+ if(!manual&&screen==='task:'+t.stopId){
+  const status=document.createElement('span')
+  status.setAttribute('role','status');status.className='sr32';panel.append(status)
+  status.textContent='Вы на месте. Текст и задание открыты.'
+ }
 }
 function advance(){
  const last=stepBy(s.inspect)
@@ -474,9 +539,10 @@ function advance(){
   s.finished=true;s.badge=true;s.active=false;save()
   stopGPS();toMap();openPanel('end');return
  }
+ s.allowed32=gpsQuest()&&step().anchor===last.anchor&&s.allowed32===last.stopId?step().stopId:null
  save();toMap()
- if(watch===null||step().anchor===last.anchor||Prep.pref.where==='home'||demo)openTask()
- else{focusTarget();checkNearby();Trail.signal()}
+ if(demo)fakeFix(false,true)
+ openTask()
 }
 function finishView(){
  const ok=steps.filter(t=>s.answers[t.stopId]==='ok').length
@@ -491,13 +557,13 @@ function finishView(){
 function signalDescription(){
  if(demo)return 'Учебные координаты. Датчик телефона не используется.'
  if(pos&&!map.inside(pos))return 'Вы вне карты центра Мурома. Доступны расстояния и ручное открытие.'
- if(pos)return 'Точность ±'+Math.ceil(pos.accuracy)+' м. '+(pos.accuracy>35?'Сигнал слабый. Откройте точку вручную.':'Координаты обновляются.')+(pos.heading==null?' Курс движения пока неизвестен.':' Курс '+Math.round(pos.heading)+'°.')
+ if(pos)return 'Точность ±'+Math.ceil(pos.accuracy)+' м. '+(pos.accuracy>(gpsQuest()?Way32.accuracy:35)?'Сигнал слабый. Можно продолжить без GPS.':'Координаты обновляются.')+(pos.heading==null?' Курс движения пока неизвестен.':' Курс '+Math.round(pos.heading)+'°.')
  return {off:'Геолокация выключена.',waiting:'Ждём первую позицию…',denied:'Доступ запрещён. Разрешение можно изменить в настройках браузера.',lost:'Данные устарели или нет сигнала. Поиск продолжается.',unsupported:'Для живого GPS нужен браузер с геолокацией и защищённая ссылка HTTPS. Откройте полную версию в Safari или Chrome.'}[gps]
 }
 function gpsView(id){
  return `<div class="hero">${art(8)}</div><h2>Где я на карте?</h2>
  <p>Координаты остаются на устройстве. Траектория не записывается и не отправляется. Звук сам не включится.</p>
- <p>На карте появятся ваша позиция и круг точности. Рядом с целью задание или глава откроется автоматически.</p>
+ <p>На карте появятся ваша позиция и круг точности. На квест-маршруте текст и задание откроются в 5 м от цели. В пути можно слушать запись.</p>
  ${tip('<span id="signal"></span>')}
  <p>Пока экран заблокирован или браузер свёрнут, GPS может не обновляться.</p>
  <div class="sticky24">${demo?btn('exitDemo','Выйти из демо','primary'):watch!==null?btn('stop','Выключить GPS','soft','gps'):btn('allow'+(id==='start'?':start':''),'Разрешить геолокацию','primary','gps')}
@@ -523,11 +589,11 @@ function settings(){
  ${row('fit','fit','Показать весь центр')}${row('compass','compass','Ориентация карты','По курсу движения, если он доступен')}
  <div class="viewOption">${row('format:390','fit','Вид на телефоне','Открыть узкую версию на компьютере')}</div></details>
  <h3>Как пользоваться картой</h3><p>Двигайте карту пальцем и меняйте масштаб щипком. Прицел возвращает к вашей позиции. Весь центр и ориентация по курсу доступны в меню «Дополнительно».</p>
- <p>Числа со знаком «+» объединяют места. В квесте оранжевая метка отмечает текущую остановку, а галочки — пройденные. Пунктир показывает порядок открытий. Следующая цель появляется после разгадки.</p>
+ <p>Числа со знаком «+» объединяют места. В квесте оранжевая метка отмечает текущую остановку, а галочки — пройденные. Пунктир ведёт к текущей цели по карте и сокращается по мере движения. Следующая цель появляется после разгадки.</p>
  ${tip('Дорожки на карте взяты из OpenStreetMap. Путь между заданиями ещё не проверен. Переходите дороги только по разрешённым переходам. Закрытые участки и неудобные спуски можно пропустить.')}
  <h3>Без сети</h3><p id="offline"></p><p>В полной версии на iPhone откройте ссылку в Safari и выберите «Поделиться» → «На экран Домой». На Android в меню Chrome выберите установку или добавление на главный экран.</p>
  <h3>Материалы</h3><p>Пять авторских приложений «Тропы Мурома». В квестах звучат записи из аудиогида «Муром сквозь века». Сцены из авторского сценария можно прочитать под плеером. В карточках приведены источники. Обложки и рисунки созданы для игры. Они не изображают точный вид памятников. В аудиогиде использованы оригинальные записи, снимки и тексты «Троп Мурома». Для работы без сети скачайте материалы заранее.</p>
- <p>Карта центра и привязки — ${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}, ${link('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')}. Геозоны 35–45 м пока не проверены на месте. Логотип — из брендбука. Kurale и Manrope · SIL OFL.</p><small class="release24">Тропы Мурома · 3.1</small>`
+ <p>Карта центра и привязки — ${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}, ${link('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')}. Радиус открытия на маршруте — 5 м. Привязка точек не проверена на месте. Логотип — из брендбука. Kurale и Manrope · SIL OFL.</p><small class="release24">Тропы Мурома · 3.2</small>`
 }
 function dismiss(){pending=null;$('#arrival').innerHTML=''}
 function stopGPS(state='off'){
@@ -576,10 +642,7 @@ function checkNearby(){
  if(!pos||running()||overview){
   dismiss()
   const t=target()
-  if(t&&!s.inspect&&(!screen||screen==='task:'+t.stopId||screen==='waypoint:'+t.anchor)&&localFix()&&Core.invitation(seen,t.stopId,pos,byId[t.anchor],t.opening)){
-   Trail.signal()
-   if(!demo)openTask()
-  }
+  if(t&&enRoute()&&watch!==null&&!document.hidden&&localFix()&&Way32.arrived(pos,byId[t.anchor]))reach32()
   return
  }
  const place=places.slice().sort((a,b)=>distance(a)-distance(b))[0]
@@ -600,7 +663,7 @@ function focusTarget(){
 function newQuest(){
  Desk.end();Desk.rememberTrip(Quests.current())
  releasePlayer(true);overview=false;s.view='';s.said={}
- walkMode=false;selected='';Core.replay(s);save();mini=false;dismiss();seen.clear();toMap();bindGoal()
+ walkMode=false;selected='';s.allowed32=null;Core.replay(s);save();mini=false;dismiss();seen.clear();toMap();bindGoal()
 }
 function startDemo(){
  releasePlayer(true);stopGPS();demo=true;steps=Quests.list('note');s={...Core.fresh(),night:s.night,enlarged:s.enlarged};newQuest()
@@ -637,11 +700,14 @@ function action(button){
   case 'format':return format(+id)
   case 'home':return titlePage()
   case 'mapSound29':return panel.querySelector('.deck .listen')?.click()
+  case 'fold32':return sizeStage(true)
+  case 'manual32':if(enRoute())return reach32(true);return
+  case 'retryGPS32':return openPanel('gps')
   case 'paperSize':return sizeStage(!shell.classList.contains('paperFull'))
   case 'myRoute':if(s.finished){overview=true;selected='';mini=false;toMap();map.resize();Trail.fit(map,donePlaces())}return
   case 'finishMap':overview=false;toMap(true);openPanel('end');return
   case 'postcard':if(s.finished)return openPanel('postcard');return
-  case 'audioClose':return releasePlayer('mini')
+  case 'audioClose':if(restoreRecording32(true))return;return releasePlayer('mini')
   case 'audioShow':return showPlaying(id)
   case 'clip':return openPanel('recordings:'+id,screen.startsWith('recordings'))
   case 'removeClip':return openPanel(button.dataset.act)
@@ -688,7 +754,7 @@ function action(button){
    if(id)Quests.select(id)
    const restart=()=>{
     for(const t of steps)delete s.tracks[t.stopId]
-    newQuest();if(demo)fakeFix(false,true);if(watch===null||demo)openTask()
+    newQuest();if(demo)fakeFix(false,true);openTask()
    }
    return Quests.current()==='note'?Curtain.start(restart):restart()
   }
@@ -712,10 +778,21 @@ function action(button){
   case 'approach':if(screen)toMap();return fakeFix()
   case 'weak':toMap();return fakeFix(true)
   case 'exitDemo':return exitDemo()
-  case 'manualMode':case 'stop':if(demo)return exitDemo();stopGPS();toMap();return
-  case 'allow':if(id==='start')newQuest();else if(stack.at(-1)?.[0]==='book')back();else toMap();startGPS();return
+  case 'manualMode':case 'stop':
+   if(demo)return exitDemo()
+   if(running()){
+    s.gps32=false;save();stopGPS();toMap();openTask();return
+   }
+   stopGPS();toMap();return
+  case 'allow':
+   if(id==='start')newQuest()
+   if(running()){
+    s.gps32=true;s.home32=false;save();toMap();startGPS();openTask();return
+   }
+   if(stack.at(-1)?.[0]==='book')back();else toMap()
+   startGPS();return
   case 'locate':if(!pos)return openPanel('gps');if(!map.locate())toast('Ваша позиция вне карты центра Мурома.');return
-  case 'compass':if(screen)toMap();if(!map.orient())toast('Север вверху. Для поворота нужен курс движения от GPS.');return
+  case 'compass':if(screen&&!shell.classList.contains('split32'))toMap();if(!map.orient())toast('Север вверху. Для поворота нужен курс движения от GPS.');return
   case 'plus':map.zoom(1.55);return
   case 'minus':map.zoom(1/1.55);return
   case 'unselect':selected='';mini=false;return drawDock()
@@ -771,12 +848,20 @@ async function boot(){
  panel.addEventListener('change',e=>{const t=e.target;if(t.id==='filter'||t.id==='era'){if(t.id==='era')era=t.value;else filter=t.value;listPlaces()}})
  window.addEventListener('pagehide',()=>{for(const audio of $$('audio'))if(!audio.paused)audio.pause();if(!demo)stopGPS()})
  window.addEventListener('pageshow',()=>{if(!demo&&gps==='off')refreshAfterFix(false)})
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pos&&!demo&&Date.now()-pos.time>30000)dropSignal()})
+ let paused32=false
+ document.addEventListener('visibilitychange',()=>{
+  if(demo)return
+  if(document.hidden&&watch!==null){paused32=true;stopGPS();return}
+  if(!document.hidden&&paused32){
+   paused32=false
+   if(watch===null&&!Desk.view()&&(!running()||gpsQuest()))startGPS()
+  }
+ })
  window.addEventListener('offline',()=>{toast(offlineReady||window.BUNDLE?'Квест-маршрут доступен без сети':'Нет сети. Доступны загруженные материалы.');refreshStatus()})
  window.addEventListener('online',()=>{refreshStatus();Pocket.refresh()})
  matchMedia('(min-width:840px)').addEventListener?.('change',()=>{
   if(!matchMedia('(min-width:840px)').matches&&!$('#viewSelector').hidden)format(0)
-  drawDock();$('#atlas').inert=!!screen&&(shell.classList.contains('storySheet')?shell.classList.contains('paperFull'):!isWide())
+  drawDock();$('#atlas').inert=!!screen&&(shell.classList.contains('storySheet')?shell.classList.contains('paperFull')&&!shell.classList.contains('split32'):!isWide())
  })
  Prep.ready()
  if(!storeOK)toast('Хранилище недоступно. Прогресс только до закрытия.')
