@@ -9,7 +9,7 @@ const Plans=(()=>{
  const home=()=>pref.where==='home'
  const themeMap={note:'letter',brief:'domes',city:'river',listen:'river',free:'caravan',sample:'letter',book:'letter'}
  const explain={note:'Разберите тайную записку и выясните, о каких событиях XI века она рассказывает.',brief:'Рассмотрите свитки, сопоставьте улики и восстановите ход событий.',city:'Слушайте рассказы и открывайте остановки по порядку.',listen:'Слушайте записи в своём темпе. Тексты и фотографии можно открыть в любой момент.',free:'Начните где удобно и выбирайте места в любом порядке.',sample:'Первые три задания «Записки из прошлого». Пробная игра без сохранения и без GPS.',book:'Читайте истории о городе и его жителях в любом порядке.'}
- let picks=[],selectedPlan=null,access='off',geoInfo='',preloadOpen=false,ticket=0,ended=null
+ let picks=[],selectedPlan=null,access='off',preloadOpen=false,ticket=0,ended=null
  let walkSelection=null,shownList=null
  const names={...Prep.titles,sample:'Записка из прошлого',book:'Истории Мурома'}
  const nextPlace=id=>StorySlots.is(id)?Quests.next(id)?.anchor||Desk.pages[id].start:id==='brief'?TOUR.story[Math.floor((state().road?.story||0)/2)]?.poi||'ilya':'asc'
@@ -87,7 +87,7 @@ const Plans=(()=>{
  function label(p){
   if(Parts.get(p.id)?.status==='choice')return 'Выбрать, что дальше'
   if(complete(p))return 'Посмотреть итоги'
-  if(!indoors(p))return 'Перейти к подготовке'
+  if(!indoors(p))return 'Открыть маршрут'
   return started(p)?Parts.resumeLabel(p.id):homeStart(p)
  }
  const choice=(p,i)=>`<button class="tripCard24 choice25" data-act="choose25:${i}">${panorama(p.scene)}
@@ -126,7 +126,7 @@ const Plans=(()=>{
    if(StorySlots.is(p.id)){Quests.select(p.id);return openPanel('end')}
    return Desk.open(p.id)
   }
-  selectedPlan=p;access='off';geoInfo='';preloadOpen=false;ticket++
+  selectedPlan=p;access='off';preloadOpen=false;ticket++
   if(p.id==='book'){
    Desk.end();if(demo)exitDemo(true)
    stopGPS()
@@ -136,43 +136,50 @@ const Plans=(()=>{
    markTab('routes');shownList=p;return openPanel('stops25')
   }
   if(indoors(p))return begin(p,false)
-  openPanel('ready25');Pocket.refresh()
+  openPanel('route:'+p.id);Pocket.refresh()
  }
- function gpsSection(){
-  const wait=access==='pending',on=access==='on'
-  return `<div class="lineTitle25">${icon('gps')}<h3>Геолокация</h3><span class="geoNote28">По желанию</span></div>
-   <p>${selectedPlan.id==='free'?'GPS покажет места рядом.':'В пути доступно аудио. Текст и задания откроются в 5 м от цели. GPS работает, пока открыт квест-маршрут.'} Координаты остаются на телефоне. Путь не записывается.</p>
-   <div class="dual25"><button data-act="permission25" class="soft" aria-pressed="${on}" ${on||wait?'disabled':''}>${on?'GPS разрешён':wait?'Ищем сигнал…':'Разрешить'}</button>
-   <button data-act="manual25" class="soft" aria-pressed="${access==='manual'}">Пройти без GPS</button></div>
-   ${geoInfo?`<small role="status">${geoInfo}</small>`:''}`
+ // A single route card owns the download and launch actions. Only a tap may ask for GPS.
+ function forCard(id){
+  const atHome=home()&&id!=='free',key=atHome&&id==='city'?'listen':id
+  if(!selectedPlan||selectedPlan.id!==key||!!selectedPlan.atHome!==atHome){
+   selectedPlan=plan(key,Infinity,atHome);preloadOpen=false
+  }
+  ticket++;access='off'
+  return selectedPlan
  }
- function updateGPS(){
-  const el=document.querySelector('#access25')
-  if(el)el.innerHTML=gpsSection()
-  const b=document.querySelector('[data-act="depart25"]')
-  if(b){b.disabled=access==='pending';b.innerHTML=icon('forward')+departName(selectedPlan)}
+ function cardExtras(p){
+  const later=pref.where==='later'&&!p.saved&&!started(p)&&!complete(p)&&Prep.get('tropy.saved25').id!==p.id
+  return preload()+(p.id==='free'?'':prologue(p))+(later?btn('later25','Добавить в план поездки','plain planLater33','bookmark'):'')
+ }
+ function launchers(p){
+  if(complete(p))return `<div class="sticky24">${btn(StorySlots.is(p.id)?'logQuest:'+p.id:'trip:'+p.id,'Посмотреть итоги','primary','award')}</div>`
+  if(Parts.get(p.id)?.status==='choice')return `<div class="sticky24">${btn('review28:'+p.id,'Выбрать, что дальше','primary','forward')}</div>`
+  if(started(p)||indoors(p)){
+   const action=started(p)?'resume28:'+p.id:'manual25'
+   return `<div class="sticky24">${btn(action,started(p)?Parts.resumeLabel(p.id):homeStart(p),'primary','forward')}</div>`
+  }
+  const msg=p.id==='free'?'GPS покажет ваше положение на карте.':'С GPS в пути доступно аудио. Текст откроется в 5 м от цели.'
+  return `<div class="sticky24 launch33">
+   <small role="status" id="access25">${msg} Координаты остаются на телефоне.</small>
+   <div>${btn('permission25','Начать с GPS','primary','gps')}${btn('manual25','Пройти без GPS','soft')}</div>
+  </div>`
  }
  function permission(){
-  if(!selectedPlan||selectedPlan.atHome||access==='pending'||screen!=='ready25')return
+  const p=selectedPlan,button=panel.querySelector('[data-act=permission25]'),status=panel.querySelector('#access25')
+  if(!p||indoors(p)||!button||access==='pending'||!status)return
   const token=++ticket
-  const done=(on,msg)=>{
-   if(token!==ticket)return
-   if(screen!=='ready25'){access='off';geoInfo='';return}
-   access=on?'on':'manual';geoInfo=msg;updateGPS()
+  const finish=(ok,msg)=>{
+   if(token!==ticket||!button.isConnected||selectedPlan!==p)return
+   access='off';button.disabled=false;status.textContent=msg
+   if(ok)begin(p,true)
   }
-  if(!navigator.geolocation||!window.isSecureContext)return done(false,'GPS недоступен. Открывайте точки кнопкой.')
-  access='pending';geoInfo='Можно продолжить без GPS в любой момент.';updateGPS()
+  if(!navigator.geolocation||!window.isSecureContext)return finish(false,'GPS недоступен. Выберите «Пройти без GPS».')
+  access='pending';button.disabled=true;status.textContent='Ищем сигнал GPS… Можно начать без него.'
   try{
-   navigator.geolocation.getCurrentPosition(v=>{
-    done(true,v.coords.accuracy>Way32.accuracy?'Сигнал слабый. Можно пройти без GPS.':'GPS разрешён. Звук включаете вы.')
-   },e=>done(false,e.code===1?'Доступ не дан. Продолжайте без GPS.':'Не удалось определить место. Повторите или идите без GPS.'),{maximumAge:5000,timeout:11000,enableHighAccuracy:true})
-  }catch{done(false,'GPS недоступен. Открывайте точки кнопкой.')}
- }
- function departName(p){
-  if(started(p))return Parts.resumeLabel(p.id)
-  if(p.id==='free')return 'Начать квест-маршрут'
-  if(p.id==='city'||access==='on')return 'Я на месте — начать'
-  return 'Начать квест без GPS'
+   navigator.geolocation.getCurrentPosition(()=>finish(true,'GPS разрешён.'),
+    e=>finish(false,e.code===1?'Нет доступа к GPS. Можно начать без него.':'Нет сигнала. Попробуйте ещё раз или начните без GPS.'),
+    {maximumAge:5000,timeout:11000,enableHighAccuracy:true})
+  }catch{finish(false,'GPS недоступен. Можно начать без него.')}
  }
  function directions(){
   const p=selectedPlan,spot=TOUR.places[p.start]
@@ -181,24 +188,13 @@ const Plans=(()=>{
    <p>${p.id==='note'&&byId[p.start]?byId[p.start].location:spot.addr}</p>
    ${Visit.photo(p.start,true)}
    ${Visit.report(spot.name,p.title)}
-   <div class="sticky24">${btn('back','Вернуться к подготовке','primary','back')}</div>`
+   <div class="sticky24">${btn('back','К описанию маршрута','primary','back')}</div>`
  }
  function prologue(p){
   // Use the supplied introduction of this itinerary, or the selected audio chapter.
-  const text=p.id==='brief'||p.id==='note'?TOUR.prologue:p.id==='city'?TOUR.city[p.from]?.text:Quests.list(p.id)[0]?.excerpt
+  const text=p.id==='brief'||p.id==='note'?TOUR.prologue:p.id==='city'||p.id==='listen'?TOUR.city[p.from]?.text:Quests.list(p.id)[0]?.excerpt
   if(!text)return ''
   return `<details class="advice25"><summary>${icon('book')}Зачин квест-маршрута</summary><p>${txt(text.split(/\n\s*\n/)[0])}</p></details>`
- }
- function prepare(){
-  const p=selectedPlan,spot=TOUR.places[p.start]
-  const delayed=pref.where==='later'&&!p.saved
-  const where=started(p)?'Текущая точка':'Старт'
-  return `<div class="routeHead25">${eyebrow(p.how+' · Бесплатно')}<h1>${p.title}</h1>
-  <b>${length(p)} · ${StorySlots.extra.includes(p.id)?plural(Desk.pages[p.id].count,['задание','задания','заданий'])+' · '+Desk.pages[p.id].distance:p.details}</b>
-  ${spot?Desk.startRow(p.start,'preview31',where):'<p>Начните в любом удобном месте.</p>'}</div>
-  ${delayed?'<section class="prepGroup25"><p>Добавьте маршрут в план, чтобы открыть его при следующем входе. GPS можно включить на месте.</p></section>':`<section class="prepGroup25" id="access25">${gpsSection()}</section>`}
-  ${preload()}${prologue(p)}
-  <div class="sticky24">${delayed?btn('later25','Добавить в план поездки','primary','bookmark')+btn('here25','Я уже в Муроме','plain'):btn('depart25',departName(p),'primary','forward')}</div>`
  }
  function preload(){
   const list=files(selectedPlan)
@@ -233,11 +229,11 @@ const Plans=(()=>{
  }
  function savedPage(){
   return `<div class="saveHead25">${art(8)}<h1>«${selectedPlan.title}» в плане поездки</h1><p>При следующем входе откроется ваш план. Материалы можно скачать отдельно.</p></div>
-  ${preload()}<div class="sticky24">${btn('here25','Перейти к подготовке','primary','forward')}${btn('tab:map','Открыть карту','plain','map')}</div>`
+  ${preload()}<div class="sticky24">${btn('here25','Открыть маршрут','primary','forward')}${btn('tab:map','Открыть карту','plain','map')}</div>`
  }
  function begin(p,gps){
   if(!p)return
-  ticket++
+  ticket++;selectedPlan=null;preloadOpen=false
   if(p.id==='sample'){Desk.stopAudio();startDemo();openTask();return}
   if(Prep.get('tropy.saved25').id===p.id)Prep.put('tropy.saved25',null)
   const position=Parts.index(p.id,state())
@@ -334,7 +330,7 @@ const Plans=(()=>{
    case 'plan25':choose(plan(home()&&k==='city'?'listen':k,Infinity,home()&&k!=='free'));break
    case 'savedPlan25':restore({id:Prep.get('tropy.saved25').id,prepared:true});break
    case 'permission25':permission();break
-   case 'manual25':ticket++;access='manual';geoInfo='';updateGPS();break
+   case 'manual25':if(selectedPlan)begin(selectedPlan,false);break
    case 'preview31':if(selectedPlan?.start)Desk.startPreview(selectedPlan.id,selectedPlan.start,started(selectedPlan)?'Текущая точка':'Старт');break
    case 'preload31':togglePreload(!preloadOpen);break
    case 'laterPack25':togglePreload(false);break
@@ -345,8 +341,7 @@ const Plans=(()=>{
     if(saved){history.replaceState(null,'',location.pathname+location.search);preloadOpen=false;openPanel('saved25',true)}else toast('Не удалось добавить маршрут в план. Разрешите хранение данных в браузере.')
     break
    }
-   case 'here25':preloadOpen=false;selectedPlan.saved=true;openPanel('ready25',true);Pocket.refresh();break
-   case 'depart25':if(access!=='pending')begin(selectedPlan,access==='on');break
+   case 'here25':preloadOpen=false;selectedPlan.saved=true;openPanel('route:'+selectedPlan.id,true);Pocket.refresh();break
    case 'further25':
     if(ended.id==='sample')openPanel('route:note')
     else further(ended.id)
@@ -367,6 +362,6 @@ const Plans=(()=>{
    if(focused)button?.focus({preventScroll:true})
   }
  }
- return {list,directions,plan,savedPlan,label,length,get walk(){return walkSelection},setWalk:p=>{walkSelection=p},results,act,prepare,restore,suggestions,refreshBox,stopAt,finish,breakPane,savedPage,recommend,files}
+ return {list,directions,plan,savedPlan,label,length,get walk(){return walkSelection},setWalk:p=>{walkSelection=p},results,act,forCard,cardExtras,launchers,restore,suggestions,refreshBox,stopAt,finish,breakPane,savedPage,recommend,files}
 })()
 

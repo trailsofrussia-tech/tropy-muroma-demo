@@ -131,7 +131,7 @@ function journeyDock(t){
  const meters=`<span data-distance="${p.id}" data-empty="${prev}">${localFix()?distanceText(p):prev}</span>`
  return `<div class="feature progress ${near?'here':''}">
 
- <button class="stage-head" data-act="timeline">${eyebrow((demo?'Демо · ':'')+(after?'Разгадка':arrived?'На месте':was?'Остановка':'Начало тропы')+' · '+t.order+' из '+steps.length)}${icon('layers')}</button>
+ <button class="stage-head" data-act="timeline">${icon('openStage')}${eyebrow((demo?'Демо · ':'')+(after?'Разгадка':arrived?'На месте':was?'Остановка':'Начало тропы')+' · '+t.order+' из '+steps.length)}${icon('layers')}</button>
  <div class="bar"><span style="width:${100*count()/steps.length}%"></span></div>
  <div class="targetline"><button class="target" data-act="waypoint:${p.id}"><span>${p.name}</span>${icon('info')}</button></div>
  <div class="landmark">${escapeHTML(p.location)}</div>
@@ -214,7 +214,7 @@ function openTreasure(t){
  return `<div class="prize">${eyebrow('Находка · Задание '+t.order+' · '+byId[t.anchor].short)}<h1>${t.treasure.name}</h1></div>
  ${main}${btn('back',stack.at(-1)?.[0]?.startsWith('result:')?'К разгадке':'В дневник','primary','back')}
  ${running()?btn('goalMap','К цели на карте','soft','map'):''}
- <details><summary>Объяснение ответа</summary><p>${txt(t.solution)}</p></details>${sources(t)}`
+ <details><summary>Объяснение ответа</summary><p>${txt(t.solution)}</p></details>`
 }
 /* Optional souvenir. No name or file leaves the browser. */
 function postcard(){

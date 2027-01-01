@@ -82,7 +82,7 @@ const Desk=(()=>{
   const id=last(),saved=Prep.get('tropy.saved25'),suggest=Prep.recommendations
   const review=Parts.get(id)?.status==='choice'
   const action=id?'resume28:'+id:saved.id?'savedPlan25':!suggest?'route:city':Prep.pref.done?'quick28:match':'quick28:short'
-  const next=review?'Выбрать, что дальше':id?Parts.resumeLabel(id):'Перейти к подготовке'
+  const next=review?'Выбрать, что дальше':id?Parts.resumeLabel(id):'Открыть маршрут'
   const catalog=wide=>btn(suggest?'edit25':'tab:routes',suggest?'Подобрать маршрут':'Выбрать квест-маршрут',(wide?'primary ':'')+'prepMap25',suggest?'compass':'routes')
   if(!isWide()){
    if(id||saved.id)return row(action,id?'forward':'bookmark',next,Prep.titles[id||saved.id]+(id?' · '+progress(id):''))
@@ -110,40 +110,30 @@ const Desk=(()=>{
    ${row('demo','journal','Начать играть','«Записка из прошлого» без сохранения')}
    ${packRow()}`
  }
- function actions(id){
-  const home=Prep.pref.where==='home'&&id!=='free',route=home&&id==='city'?'listen':id
-  const resumable=progress(route),done=StorySlots.is(route)?Quests.state(route).finished:phase(route)>=(route==='brief'?20:70)
-  if(done)return `<div class="sticky24">${btn(StorySlots.is(id)?'logQuest:'+id:'trip:'+id,'Посмотреть итоги','primary','award')}</div>`
-  if(Parts.get(route)?.status==='choice')return `<div class="sticky24">${btn('review28:'+route,'Выбрать, что дальше','primary','forward')}</div>`
-  const label=home?(id==='city'?'Начать слушать':'Начать играть'):'Перейти к подготовке'
-  return `<div class="sticky24">${resumable?btn('resume28:'+route,Parts.resumeLabel(route),'primary','forward'):''}${resumable&&home?'':btn('plan25:'+id,label,resumable?'plain':'primary',resumable?'':'forward')}</div>`
- }
  function sheet(id){
+  const config=Plans.forCard(id)
   if(id==='free')return `${cover('river','Свободный квест-маршрут · Бесплатно','Муром в своём темпе',plural(places.length,['история','истории','историй'])+' · '+plural(places.length,['место','места','мест']),'stage-cover')}
   <p>Начните в любой точке. Выбирайте метки на карте или ищите места по эпохе. Время и расстояние зависят от вас.</p>
   ${tip('Для всей семьи. У набережной есть лестницы. Можно остаться наверху или открыть место из дома.')}
-  <p>Для первого запуска нужен интернет. Скачайте фото и звук заранее, если планируете идти без сети.</p>${actions(id)}`
+  <p>Для первого запуска нужен интернет. Скачайте фото и звук заранее, если планируете идти без сети.</p>${Plans.cardExtras(config)}${Plans.launchers(config)}`
   let r=pages[id]
   const part=id==='city'&&Parts.active(Prep.pref.where==='home'?'listen':'city')
   if(part){
    const plan=Plans.plan(part.id),walk=plan.details.split(' · ')[1]
    r={...r,kind:plan.how,subtitle:Parts.range(part.from,part.to),duration:Plans.length(plan),distance:walk,start:TOUR.city[part.from].poi,timing:Parts.progress(part.id,data())}
   }
-  const p=TOUR.places[r.start],address=id==='note'?byId.bank.location:id==='brief'?'Окский парк · смотровая площадка':p.addr
+  const place=config.start||r.start,p=TOUR.places[place]
+  const address=place==='bank'?byId.bank.location:place==='ilya'&&id==='brief'?'Окский парк · смотровая площадка':p.addr
+  const home=!!config.atHome,ongoing=progress(config.id)
   return `${cover(r.scene,eraName(id,part)+' · '+r.kind+' · Бесплатно',r.title,r.subtitle,'tripCover24')}
-   <div class="metrics24"><span>${icon('clock')}${r.duration}</span><span>${icon('walk')}${r.distance}</span></div>
-   ${startRow(r.start,'startMap:'+id,'Старт',address)}
-   ${Visit.photo(r.start,true)}
+   <div class="metrics24"><span>${icon('clock')}${home?Plans.length(config):r.duration}</span><span>${icon(home?'book':'walk')}${home?'Дома':r.distance}</span></div>
+   ${home?'':startRow(place,'preview31',ongoing?'Текущая точка':'Старт',address)}
+   ${Plans.cardExtras(config)}
+   ${home?'':Visit.photo(place,true)}
    <p>${r.about}</p>
-   ${r.edition?'<p class="smallprint">Сцены квеста читают на экране. В плеере — записи о городе из «Мурома сквозь века». Слушать их можно по желанию.</p>':''}
-   ${id==='brief'?`<details><summary>Пролог</summary><p>${txt(TOUR.prologue)}</p></details>`:''}
-   ${id==='city'?row('listen:free','headphone','Слушать свободно','Все главы доступны сразу'):id==='note'?row('demo','journal','Попробовать дома','Без GPS и сохранения прогресса'):row('home28:'+id,'book',progress(id)?'Продолжить квест':'Начать играть','Без GPS · с сохранением прогресса')}
+   ${id==='city'?row('listen:free','headphone','Слушать свободно','Все главы доступны сразу'):id==='note'?row('demo','journal','Попробовать дома','Без GPS и сохранения прогресса'):home?'':row('home28:'+id,'book',ongoing?'Продолжить дома':'Играть дома','Без GPS · с сохранением прогресса')}
    ${StorySlots.is(id)&&Quests.state(id).started?row('again30:'+id,'repeat','Пройти заново'):''}
-   <h3>Перед квест-маршрутом</h3><p>${r.level}.</p><p>${r.timing}</p>${tip(r.limits)}
-   <p>На месте можно включить GPS. Без него открывайте остановки кнопкой. Дома доступны те же материалы.</p>
-   <p>Для первого запуска нужен интернет. Карта и тексты сохраняются автоматически. Звук и фотографии можно скачать заранее.</p>
-   ${packRow()}
-   <details><summary>Оценки и источники</summary><p>Оценки времени, сложности и подходящего возраста даны для планирования. Длина рассчитана по улицам и дорожкам карты OpenStreetMap. Проходы и геозоны ещё не проверены на местности.</p><p>${r.edition?'Сценарий из приложения '+r.ref+'. Время дано без дополнительного прослушивания аудиогида.':id==='note'?'Сценарий из приложения А. Для старта выбрана точка на набережной.':'По материалам авторского путеводителя «Тропы Мурома».'}</p>${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}</details>${actions(id)}`
+   ${Plans.launchers(config)}`
  }
  function startRow(key,action,label,address){
   const spot=TOUR.places[key],prep=address==null
@@ -156,7 +146,7 @@ const Desk=(()=>{
  }
  function previewDock(){
   const {label,title,spot,address,from}=preview
-  return `<section class="ret24">${eyebrow(label+' · '+title)}<h2>${spot.name}</h2><small>${address}</small>${btn('exitStart',from==='ready25'?'Вернуться к подготовке':'К описанию маршрута','soft','back')}</section>`
+  return `<section class="ret24">${eyebrow(label+' · '+title)}<h2>${spot.name}</h2><small>${address}</small>${btn('exitStart','К описанию маршрута','soft','back')}</section>`
  }
  // A map preview may start from the catalogue or a recommendation with its own first stop.
  // Keep the user's navigation stack and GPS choice intact until they return.
@@ -271,7 +261,7 @@ const Desk=(()=>{
     if(!ready){if(pending)toast('Не удалось открыть экскурсию. Проверьте сеть и повторите.');frame.removeAttribute('src');return}
     if(pending){const p=pending;pending=null;open(...p)}
    },{once:true})
-   frame.src='listen.html?frame=24&v=32'
+   frame.src='listen.html?frame=24&v=33'
   }
  }
  function switchTab(k){

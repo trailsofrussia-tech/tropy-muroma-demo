@@ -120,7 +120,9 @@ class MuromMap{
   const centered=fold?.offsetHeight&&Math.abs(fold.offsetLeft-w/2)<fold.offsetWidth/2+45
   const over=centered&&fold.offsetTop>h*.5?h-fold.offsetTop:0
   const bottom=over?Math.min(over+55,h*.53):Math.min(short?69:71,h*.31)
-  const top=Math.min(short?95:137,h*.47,Math.max(0,h-bottom-26))
+  // Reserve only the floating controls, while allowing the artwork to extend underneath.
+  const inset=parseFloat(getComputedStyle(this.root).getPropertyValue('--float33'))||0
+  const top=inset?Math.min((h<246?69:90)+inset,Math.max(0,h-bottom-32)):Math.min(short?95:137,h*.47,Math.max(0,h-bottom-26))
   const max=this.leg.length?5.4:w<360?1.32:1.75
   const roomX=Math.max(58,w-left-right),roomY=Math.max(32,h-top-bottom)
   const fit=Math.max(.015,Math.min(max,roomX/Math.max(dx,1),roomY/Math.max(dy,1)))

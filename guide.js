@@ -21,7 +21,7 @@ function readChapter(id,replace=false){
  openPanel('reader:'+id,replace)
 }
 function readingTools(p){
- return `<div class="tools">${btn('focus:'+p.id,'Карта','plain','map')}${btn('note:'+p.id,'Заметка','plain','note')}${ctl('theme',s.night?'sun':'moon',s.night?'Дневной режим':'Вечерний режим')}</div>`
+ return `<div class="tools">${btn('focus:'+p.id,'Карта','plain','map')}${ctl('theme',s.night?'sun':'moon',s.night?'Дневной режим':'Вечерний режим')}</div>`
 }
 function storyView(p){
  const list=scenes(),i=list.findIndex(x=>x.id===p.id),prev=list[i-1],next=list[i+1]
@@ -33,7 +33,7 @@ function storyView(p){
  <p class="reading-text">${txt(p.history)}</p>
  ${readingTools(p)}${observe(p)}
  ${p.warning?tip(txt(p.warning)):''}
- ${row('place:'+p.id,'pin','Карточка места','Источники, избранное и места рядом')}
+ ${row('place:'+p.id,'pin','Карточка места','Фотографии и места рядом')}
  <div class="nextpage">${prev?ctl('turn:'+prev.id,'back','Предыдущая глава','soft iconbtn'):''}
  ${next?btn('turn:'+next.id,'Далее · '+next.chapter,'primary','forward'):btn('tab:headphone','К оглавлению','primary','book')}</div>`
 }
@@ -85,7 +85,11 @@ function bindAudio(){
    el.querySelector('.elapsed').textContent=timecode(cur)
    range.setAttribute('aria-valuetext',timecode(cur))
   }
-  const button=()=>Stage.dial(btn,a)
+  const button=()=>{
+   Stage.dial(btn,a)
+   const mirror=$('#miniAudio.mirror33 .play33')
+   if(mirror&&panel.contains(a))Stage.dial(mirror,a)
+  }
   function position(){
    if(!a.readyState)return
    const v=a.ended?0:Math.floor(a.currentTime)
@@ -106,7 +110,7 @@ function bindAudio(){
    err.textContent='';button()
   }
   a.onpause=()=>{position();button()}
-  a.onended=()=>{position();button();if(el.closest('#miniAudio')&&!restoreRecording32(true))releasePlayer('mini')}
+  a.onended=()=>{position();button();if(el.closest('#miniAudio'))releasePlayer('mini')}
   a.ontimeupdate=()=>{sync();if(Math.floor(a.currentTime)%3===0)position()}
   if(a.readyState>=1)a.onloadedmetadata()
   range.oninput=()=>{a.currentTime=+range.value;sync()}
@@ -134,24 +138,21 @@ function playerAction(button,a,id){
   s.speed=audio.playbackRate=Number(id);save()
  }
 }
-// The same audio element can continue underneath the solution while the user scrolls.
+// A second set of controls mirrors the existing player. The recording never moves on a correct answer.
 function pinRecording32(){
- const deck=panel.querySelector('.deck'),host=$('#miniAudio')
- if(!deck||host.querySelector('.deck')||!panel.querySelector(':scope > .next32'))return
- const slot=document.createElement('div')
- slot.className='recordingSlot32'
- deck.before(slot);host.append(deck);syncMini()
+ const deck=panel.querySelector('.deck'),host=$('#miniAudio'),audio=deck?.querySelector('audio')
+ if(!audio||host.querySelector('.deck')||!panel.querySelector(':scope > .next32'))return
+ const id=deck.dataset.key,o=stepBy(id)
+ host.innerHTML=btn('return33',escapeHTML(o.recordingTitle||o.title),'returnTrack','headphone')+
+  ctl('player33','play','Слушать','play33')+ctl('pause33','close','Закрыть мини-плеер')
+ host.hidden=false;host.classList.add('mirror33');shell.classList.add('with-audio')
+ Stage.dial(host.querySelector('.play33'),audio)
 }
-function restoreRecording32(stop=false){
- const slot=panel.querySelector('.recordingSlot32'),deck=$('#miniAudio .deck')
- if(!slot||!deck||deck.dataset.key!==s.inspect)return false
- if(stop)deck.querySelector('audio').pause()
- slot.replaceWith(deck);syncMini()
- if(!stop){
-  sizeStage(true,false)
-  deck.scrollIntoView({block:'center'})
- }
- return true
+function unpin33(){
+ const host=$('#miniAudio')
+ if(!host.classList.contains('mirror33'))return
+ host.classList.remove('mirror33');host.hidden=true;host.replaceChildren()
+ shell.classList.remove('with-audio')
 }
 function syncMini(){
  const host=$('#miniAudio'),deck=host.querySelector('.deck')
@@ -165,13 +166,13 @@ function syncMini(){
  }
 }
 function showPlaying(id){
- if(restoreRecording32())return
  if(byId[id])return readChapter(id)
  if(target()?.stopId===id)return openTask()
  if(s.answers[id])return openPanel('result:'+id)
  return openPanel('recordings:'+id)
 }
 function releasePlayer(stop=false){
+ unpin33()
  for(const el of $$(stop&&stop!=='mini'?'.deck audio':stop==='mini'?'#miniAudio audio':'#panel .deck audio')){
   const deck=el.closest('.deck'),key=deck.dataset.key
   if(el.readyState){s.tracks[key]=el.ended?0:Math.floor(el.currentTime);save()}

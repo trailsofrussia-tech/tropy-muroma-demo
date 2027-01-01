@@ -96,7 +96,7 @@ const Prep=(()=>{
    <div class="letter25">
    ${returning?`<div class="smallTitle25">${resume.prepared?'План поездки':resume.review?'Вы прошли выбранную часть':'Вы остановились здесь'}</div><h1>${resume.name}</h1>
    <p class="lead25">${resume.text}</p>
-   ${arrow('continue',resume.prepared?'Перейти к подготовке':resume.review?'Выбрать, что дальше':Parts.resumeLabel(resume.id))}
+   ${arrow('continue',resume.prepared?'Открыть маршрут':resume.review?'Выбрать, что дальше':Parts.resumeLabel(resume.id))}
    ${button('other','Выбрать другой квест-маршрут','outline25','routes')}${button('map','Открыть карту','light25','map')}`:
    `<h1 class="word27"><img src="title27.svg" alt="Тропы Мурома" width="1990" height="389"></h1>
     <p class="lead25">Исторические квест-маршруты, аудиогид и&nbsp;необычные места города.</p>
