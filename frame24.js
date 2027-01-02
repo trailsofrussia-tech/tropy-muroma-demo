@@ -2,9 +2,10 @@
 // A single shell owns the navigation menu. The listening document stays mounted during navigation.
 const Desk=(()=>{
  const frame=document.getElementById('listen24'),bar=document.getElementById('playing24')
+ const audioDuration=Parts.fmt(Parts.measure('listen',0).estimate)
  const pages={
  note:{title:'Записка из прошлого',scene:'letter',kind:'Уличный квест',subtitle:'11 остановок · 19 заданий',duration:'≈ 2 ч 30 мин',distance:'≈ 3 км',start:'bank',short:'Берег Оки',level:'Для подростков и взрослых · сложный',limits:'У парка есть лестницы, у родника крутой склон. Можно решить задания без спуска к воде.',about:'На берегу Оки вы находите записку. Прочитайте тайные строки и выясните, кому верить в споре о княжеской власти.',timing:'Около 1 ч 45 мин на задания, ещё 45 минут на переходы.'},
- city:{title:'Муром сквозь века',scene:'river',kind:'Квест-маршрут с аудиогидом',subtitle:'35 глав · 18 вопросов',duration:'≈ 3 ч 30 мин',distance:'≈ 6 км',start:'asc',short:'Вознесенская церковь',level:'Для всей семьи · длинный квест-маршрут',limits:'По пути есть спуски к набережной и лестницы. Записи можно слушать у верхней площадки или дома.',about:'От Вознесенской церкви через купеческие улицы к Оке. Можно идти по порядку или слушать отдельные главы.',timing:'1 ч 53 мин записей. С переходами и вопросами заложите около трёх с половиной часов.'},
+ city:{title:'Муром сквозь века',scene:'river',kind:'Квест-маршрут с аудиогидом',subtitle:'35 глав · 18 вопросов',duration:'≈ 3 ч 30 мин',distance:'≈ 6 км',start:'asc',short:'Вознесенская церковь',level:'Для всей семьи · длинный квест-маршрут',limits:'По пути есть спуски к набережной и лестницы. Записи можно слушать у верхней площадки или дома.',about:'От Вознесенской церкви через купеческие улицы к Оке. Можно идти по порядку или слушать отдельные главы.',timing:audioDuration+' записей. С переходами и вопросами заложите около трёх с половиной часов.'},
  brief:{title:'По следам записки',scene:'domes',kind:'Короткий квест',subtitle:'10 эпизодов · 6 остановок',duration:'≈ 1 ч',distance:'≈ 1,4 км',start:'ilya',short:'Илья Муромец',level:'Для подростков и взрослых · средний',limits:'Старт наверху, на смотровой площадке. Подход со стороны реки по лестнице можно заменить входом через парк.',about:'Короткая версия «Записки из прошлого» с другим стартом. Изучите старый план и свитки, чтобы сопоставить версии событий.',timing:'Около 40 минут на улики и 20 минут на переходы.'}
  }
  let ready=false,pending,reading='',active='',preview=null,track=null,lastRoute=''
@@ -105,7 +106,7 @@ const Desk=(()=>{
   return `${Prep.recommendations?`<div class="pickAgain25">${btn('edit25','Подобрать маршрут','primary','compass')}</div>`:''}<h1 class="erasHeading29">Муром по векам</h1>${centuries()}${entry('city')}
    <section aria-labelledby="stories31"><h2 id="stories31">Сюжетные квест-маршруты</h2>${entry('note')}${entry('brief')}${all}</section>
    ${row('route:free','walk','Свободный квест-маршрут',plural(places.length,['место','места','мест'])+' · откуда угодно · бесплатно')}
-   <h3>Истории для дома</h3>${row('plan25:listen','headphone',Plans.label(Plans.plan('listen')),progress('listen')||'Муром сквозь века · 35 глав · 1 ч 53 мин')}
+   <h3>Истории для дома</h3>${row('plan25:listen','headphone',Plans.label(Plans.plan('listen')),progress('listen')||'Муром сквозь века · 35 глав · '+audioDuration)}
    ${row('tab:headphone','book','Читать истории',plural(places.length,['история','истории','историй'])+' о городе и его жителях')}
    ${row('demo','journal','Начать играть','«Записка из прошлого» без сохранения')}
    ${packRow()}`
@@ -261,7 +262,7 @@ const Desk=(()=>{
     if(!ready){if(pending)toast('Не удалось открыть экскурсию. Проверьте сеть и повторите.');frame.removeAttribute('src');return}
     if(pending){const p=pending;pending=null;open(...p)}
    },{once:true})
-   frame.src='listen.html?frame=24&v=35'
+   frame.src='listen.html?frame=24&v=36'
   }
  }
  function switchTab(k){

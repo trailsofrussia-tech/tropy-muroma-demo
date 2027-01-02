@@ -654,7 +654,7 @@ function settings(){
  <p>Числа со знаком «+» объединяют места. В квесте оранжевая метка отмечает текущую остановку, а галочки — пройденные. Пунктир ведёт к текущей цели по карте и сокращается по мере движения. Следующая цель появляется после разгадки.</p>
  ${tip('Дорожки на карте взяты из OpenStreetMap. Путь между заданиями ещё не проверен. Переходите дороги только по разрешённым переходам. Закрытые участки и неудобные спуски можно пропустить.')}
  <h3>Без сети</h3><p id="menuOffline34">${offlineText()}</p><p>В полной версии на iPhone откройте ссылку в Safari и выберите «Поделиться» → «На экран Домой». На Android в меню Chrome выберите установку или добавление на главный экран.</p>
- <p>Карта ${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}, ${link('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')}. Радиус открытия — 5 м. Точность меток на местности ещё не проверена. Kurale и Manrope · SIL OFL.</p><small class="release24">Тропы Мурома · 3.5</small></details>`
+ <p>Карта ${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}, ${link('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')}. Радиус открытия — 5 м. Точность меток на местности ещё не проверена. Kurale и Manrope · SIL OFL.</p><small class="release24">Тропы Мурома · 3.6</small></details>`
 }
 function dismiss(){pending=null;$('#arrival').innerHTML=''}
 function stopGPS(state='off'){
